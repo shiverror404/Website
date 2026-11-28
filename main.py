@@ -226,6 +226,8 @@ def track(req, request: Request) -> bool:
     name = (req.user_name or "").strip()[:24]
     device = device_from_ua(request.headers.get("user-agent", ""))
     mode = req.mode if (req.mode in MODE_NOTES or req.mode == "image") else "normal"
+    if getattr(req, "voice", False):
+        mode = "voice"  # admin panel mein Voice Assistant alag dikhe
     with db() as c:
         row = c.execute("SELECT blocked FROM users WHERE client_id=?", (cid,)).fetchone()
         if row is None:
@@ -811,12 +813,41 @@ async def speech_to_text(request: Request, lang: str = "hi", x_client_id: str = 
         return fail("Awaaz samajhne mein der lag gayi. Dobara bolo.", 504)
     except requests.exceptions.HTTPError as e:
         code = e.response.status_code if e.response is not None else 0
-        log.warning("stt http error %s", code)
+        log.warning("stt http error %s: %s", code, (e.response.text[:200] if e.response is not None else ""))
+        if code in (401, 403):
+            return fail(f"GROQ_API_KEY galat ya expire hai (code {code}). Render > Environment mein nayi key daalo.", 502)
+        if code == 429:
+            return fail("Groq ki free limit poori ho gayi (code 429). Thodi der baad try karo.", 502)
         return fail(f"Awaaz samajhne wala server busy hai (code {code}). Thodi der baad try karo.", 502)
     except Exception:
         log.exception("stt failed")
         return fail("Awaaz samajh nahi aayi. Dobara bolo.", 502)
 
+
+@app.get("/stt/check")
+def stt_check():
+    """Browser mein kholo: https://<render-url>/stt/check -> Groq ka asli jawab (chat aur awaaz dono ka) dikhata hai."""
+    import io, wave
+    k = GROQ_API_KEY
+    res = {"key_set": bool(k), "key_len": len(k), "key_starts_gsk": k.startswith("gsk_"),
+           "key_has_space_or_quote": bool(re.search(r"[\s'\"]", k)), "stt_model": STT_MODEL}
+    try:
+        r = http.post(GROQ_URL, headers={"Authorization": f"Bearer {k}", "Content-Type": "application/json"},
+                      json={"model": "llama-3.1-8b-instant", "messages": [{"role": "user", "content": "hi"}], "max_tokens": 5}, timeout=15)
+        res["chat"] = f"{r.status_code} {r.text[:150]}"
+    except Exception as e:
+        res["chat"] = f"FAIL {type(e).__name__}"
+    try:
+        buf = io.BytesIO()
+        with wave.open(buf, "wb") as w:
+            w.setnchannels(1); w.setsampwidth(2); w.setframerate(16000); w.writeframes(b"\x00\x00" * 16000)
+        r = http.post(STT_URL, headers={"Authorization": f"Bearer {k}"},
+                      files={"file": ("speech.wav", buf.getvalue(), "audio/wav")},
+                      data={"model": STT_MODEL, "response_format": "json"}, timeout=20)
+        res["stt"] = f"{r.status_code} {r.text[:250]}"
+    except Exception as e:
+        res["stt"] = f"FAIL {type(e).__name__}"
+    return res
 
 TTS_VOICES = {
     "madhur": "hi-IN-MadhurNeural",    # Hindi male

@@ -1,357 +1,423 @@
-<!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<!doctype html>
+<html lang="hi">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="robots" content="noindex, nofollow">
-<meta name="color-scheme" content="dark light">
-<title>JARVIS Admin</title>
-<link rel="icon" href="icon-192.png">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#050a17">
+<title>JARVIS Admin Panel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-  :root {
-    color-scheme: dark;
-    --bg:#07111f; --card:rgba(16,30,48,.82); --card-2:rgba(24,44,68,.6); --line:rgba(112,190,235,.18);
-    --text:#e7edf6; --muted:#8fa3ba; --accent:#43dcff; --accent-2:#7baeff; --on-accent:#05202c;
-    --good:#4be3b0; --bad:#ff8a7a; --warn:#ffc46b;
-    --font: system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
-  }
-  @media (prefers-color-scheme: light) {
-    :root:not([data-theme="dark"]) {
-      color-scheme: light;
-      --bg:#e9f1fa; --card:rgba(255,255,255,.9); --card-2:rgba(236,244,252,.9); --line:rgba(28,117,158,.2);
-      --text:#0e1a2c; --muted:#56677f; --accent:#087fa8; --accent-2:#4d9fd2; --on-accent:#fff;
-      --good:#0b8f6a; --bad:#c43c3c; --warn:#a86a00;
-    }
-  }
-  *{box-sizing:border-box;margin:0;padding:0}
-  body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:100vh;
-    background-image:radial-gradient(ellipse at 50% -10%,color-mix(in srgb,var(--accent) 18%,transparent),transparent 55%);
-    padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
-  button,input{font:inherit;color:inherit}
-  button{cursor:pointer;border:0;background:none}
-  [hidden]{display:none!important}
-  .wrap{max-width:1100px;margin:0 auto;padding:18px 14px 40px}
-
-  .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;backdrop-filter:blur(14px)}
-  .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:8px 14px;border-radius:12px;
-    border:1px solid var(--line);background:var(--card-2);font-weight:600;font-size:.88rem}
-  .btn:hover{border-color:var(--accent)}
-  .btn.primary{background:linear-gradient(115deg,var(--accent),var(--accent-2));color:var(--on-accent);border-color:transparent}
-  .btn.danger{color:var(--bad)}
-  .btn.sm{min-height:32px;padding:5px 11px;font-size:.8rem;border-radius:10px}
-  .btn:disabled{opacity:.55;cursor:wait}
-  input[type=text],input[type=password],input[type=search]{width:100%;min-height:42px;padding:9px 13px;border-radius:12px;
-    border:1px solid var(--line);background:var(--card-2);outline:none}
-  input:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)}
-
-  /* login */
-  .login{min-height:100vh;display:grid;place-items:center;padding:20px}
-  .login .card{width:min(100%,380px);display:grid;gap:12px;padding:24px}
-  .login h1{font-size:1.35rem}
-  .login p{color:var(--muted);font-size:.9rem}
-  .err{color:var(--bad);font-size:.88rem;min-height:1.2em}
-
-  /* header */
-  .top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
-  .top h1{font-size:1.3rem;flex:1;min-width:140px;display:flex;align-items:center;gap:9px}
-  .dot{width:9px;height:9px;border-radius:50%;background:var(--good);box-shadow:0 0 10px var(--good)}
-  .dot.off{background:var(--bad);box-shadow:0 0 10px var(--bad)}
-  .sync{color:var(--muted);font-size:.78rem}
-
-  /* stats */
-  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:12px}
-  .stat{padding:14px}
-  .stat .n{font-size:1.8rem;font-weight:800;letter-spacing:-.02em;line-height:1.1}
-  .stat .l{color:var(--muted);font-size:.78rem;margin-top:4px;text-transform:uppercase;letter-spacing:.07em}
-  .stat.live .n{color:var(--good)}
-
-  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
-  @media (max-width:760px){.grid2{grid-template-columns:1fr}}
-  .card h2{font-size:.95rem;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;gap:8px}
-  .card h2 small{color:var(--muted);font-weight:500;font-size:.78rem}
-  svg.chart{width:100%;height:auto;display:block}
-  svg.chart text{fill:var(--muted);font-size:10px}
-  svg.chart rect.bar{fill:var(--accent);opacity:.85}
-  svg.chart rect.bar:hover{opacity:1}
-  svg.chart.alt rect.bar{fill:var(--accent-2)}
-  svg.chart line{stroke:var(--line)}
-
-  .mode-row{display:grid;grid-template-columns:70px 1fr 44px;align-items:center;gap:10px;margin:8px 0;font-size:.86rem}
-  .track{height:10px;border-radius:99px;background:var(--card-2);overflow:hidden}
-  .track i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--accent),var(--accent-2))}
-  .mode-row b{text-align:right}
-
-  /* maintenance */
-  .maint{display:grid;gap:10px;margin-bottom:12px}
-  .maint-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-  .switch{display:inline-flex;align-items:center;gap:10px;font-weight:600}
-  .switch input{appearance:none;width:44px;height:26px;border-radius:99px;background:var(--card-2);border:1px solid var(--line);position:relative;cursor:pointer;transition:.2s}
-  .switch input::after{content:"";position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:var(--muted);transition:.2s}
-  .switch input:checked{background:color-mix(in srgb,var(--warn) 35%,transparent);border-color:var(--warn)}
-  .switch input:checked::after{left:20px;background:var(--warn)}
-  .switch.good input:checked{background:color-mix(in srgb,var(--good) 35%,transparent);border-color:var(--good)}
-  .switch.good input:checked::after{background:var(--good)}
-  .hint{color:var(--muted);font-size:.78rem}
-  .banner{padding:9px 13px;border-radius:12px;background:color-mix(in srgb,var(--warn) 16%,transparent);border:1px solid color-mix(in srgb,var(--warn) 45%,transparent);font-size:.88rem}
-
-  /* users */
-  .tools{display:flex;gap:10px;margin-bottom:10px;flex-wrap:wrap}
-  .tools input{flex:1;min-width:180px}
-  .tablewrap{overflow-x:auto;border-radius:12px;border:1px solid var(--line)}
-  table{width:100%;border-collapse:collapse;font-size:.88rem;min-width:620px}
-  th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
-  th{color:var(--muted);font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;position:sticky;top:0;background:var(--card-2);cursor:pointer;user-select:none}
-  tr:last-child td{border-bottom:0}
-  td.name{white-space:normal}
-  td.name .nm{font-weight:700}
-  td.name .id{color:var(--muted);font-size:.74rem;font-family:ui-monospace,Menlo,Consolas,monospace}
-  .pill{display:inline-block;padding:2px 9px;border-radius:99px;font-size:.72rem;font-weight:700;border:1px solid var(--line)}
-  .pill.on{color:var(--good);border-color:color-mix(in srgb,var(--good) 50%,transparent)}
-  .pill.blk{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 50%,transparent)}
-  .empty{padding:26px;text-align:center;color:var(--muted)}
-  .foot{color:var(--muted);font-size:.78rem;margin-top:14px;line-height:1.5}
-  .toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translate(-50%,20px);opacity:0;pointer-events:none;
-    background:var(--card);border:1px solid var(--line);padding:10px 16px;border-radius:12px;transition:.25s;z-index:9}
-  .toast.show{opacity:1;transform:translate(-50%,0)}
+:root{--bg:#050a17;--panel:#0a1226;--panel2:#0d1730;--line:rgba(70,130,255,.18);--tx:#e8eefc;--mut:#7f8db0;--blue:#2f8bff;--purple:#8b5cf6;--green:#22c55e;--orange:#f59e0b;--red:#ef4444;--r:16px}
+*{box-sizing:border-box;margin:0}
+html,body{min-height:100%}
+body{font:500 14px/1.45 Manrope,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--tx);background:radial-gradient(900px 500px at 70% -10%,rgba(47,139,255,.13),transparent 60%),var(--bg);-webkit-font-smoothing:antialiased}
+[hidden]{display:none!important}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.card{background:linear-gradient(160deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:var(--r);padding:18px;box-shadow:0 0 0 1px rgba(255,255,255,.02) inset,0 10px 30px rgba(0,0,0,.35)}
+.card h3{font-size:17px;font-weight:700;margin-bottom:12px}
+.btn{background:rgba(47,139,255,.12);border:1px solid var(--line);border-radius:12px;padding:9px 14px;font-weight:600;display:inline-flex;align-items:center;gap:8px;transition:background .15s}
+.btn:hover{background:rgba(47,139,255,.22)}
+.btn.pri{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn.danger{color:#ff8b8b;border-color:rgba(239,68,68,.35);background:rgba(239,68,68,.08)}
+.btn.sm{padding:5px 11px;font-size:12.5px}
+.btn:disabled{opacity:.5;cursor:default}
+/* login */
+#login{min-height:100vh;display:grid;place-items:center;padding:20px}
+.lg{width:min(380px,100%);text-align:center}
+.logo{width:76px;height:76px;margin:0 auto 12px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle,#0b1f45,#050a17);border:2px solid var(--blue);box-shadow:0 0 28px rgba(47,139,255,.55),inset 0 0 18px rgba(47,139,255,.35);overflow:hidden;font-size:32px;font-weight:800;color:var(--blue)}
+.logo img{width:100%;height:100%;object-fit:cover}
+.lg h1{font-size:26px;font-weight:800;letter-spacing:.02em;color:#4aa3ff}
+.lg p{color:var(--mut);margin:4px 0 18px}
+.lg input{width:100%;background:#060d1e;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px}
+.lg .btn{width:100%;justify-content:center;padding:12px}
+#login-err{color:#ff8b8b;min-height:20px;margin-top:10px;font-size:13px}
+/* layout */
+.app{display:grid;grid-template-columns:250px 1fr;min-height:100vh}
+.side{position:sticky;top:0;height:100vh;padding:20px 14px;display:flex;flex-direction:column;gap:6px;background:linear-gradient(180deg,#07102a,#050a17);border-right:1px solid var(--line);z-index:30}
+.brand{text-align:center;margin-bottom:14px}
+.brand .logo{width:84px;height:84px;font-size:36px}
+.brand b{display:block;font-size:24px;font-weight:800;color:#4aa3ff;letter-spacing:.03em}
+.brand span{color:var(--mut);font-size:13px}
+.nav{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;background:none;border:0;color:#aab6d6;font-weight:600;text-align:left;width:100%}
+.nav svg{width:20px;height:20px;flex:none}
+.nav:hover{background:rgba(47,139,255,.1)}
+.nav.on{background:linear-gradient(90deg,rgba(47,139,255,.35),rgba(47,139,255,.1));color:#fff;box-shadow:inset 0 0 0 1px rgba(47,139,255,.4)}
+.sstat{margin-top:auto;border:1px solid var(--line);border-radius:14px;padding:14px;background:rgba(47,139,255,.05)}
+.sstat b{color:var(--green)}
+.sstat small{display:block;color:var(--green);margin:2px 0 6px}
+.main{padding:18px 22px 40px;min-width:0}
+.top{display:flex;align-items:center;gap:12px;margin-bottom:20px}
+.burger{display:none;width:42px;height:42px;padding:0;justify-content:center}
+.search{flex:1;display:flex;align-items:center;gap:10px;background:rgba(10,18,38,.8);border:1px solid var(--line);border-radius:14px;padding:0 14px;height:46px;min-width:0}
+.search input{flex:1;background:none;border:0;outline:0;min-width:0}
+.search svg{width:18px;height:18px;color:var(--mut);flex:none}
+.live{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:12px;background:rgba(34,197,94,.12);border:1px solid rgba(34,197,94,.35);color:var(--green);font-weight:700;font-size:13px}
+.live i{width:8px;height:8px;border-radius:50%;background:currentColor;box-shadow:0 0 8px currentColor}
+.live.off{color:#ff8b8b;background:rgba(239,68,68,.1);border-color:rgba(239,68,68,.35)}
+.adm{display:flex;align-items:center;gap:8px;font-weight:600}
+.av{width:36px;height:36px;border-radius:50%;background:var(--blue);display:grid;place-items:center;font-weight:800}
+.hello{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;margin-bottom:18px;flex-wrap:wrap}
+.hello div.t{border-left:4px solid var(--blue);padding-left:12px}
+.hello h1{font-size:24px;font-weight:800}
+.hello p{color:var(--mut)}
+.date{padding:8px 14px;border:1px solid var(--line);border-radius:12px;background:rgba(10,18,38,.8);color:#c5d0ee;font-weight:600}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:14px}
+.stat{position:relative;overflow:hidden;min-height:112px}
+.stat .ic{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;font-size:22px;float:left;margin-right:12px}
+.stat .n{font-size:28px;font-weight:800;line-height:1.1}
+.stat .l{color:#b4c0df}
+.stat .d{position:absolute;top:16px;right:16px;font-size:12px;font-weight:700;color:var(--green)}
+.stat svg.sp{position:absolute;left:0;right:0;bottom:0;width:100%;height:46px;opacity:.9}
+.c1{--c:var(--blue)}.c2{--c:var(--purple)}.c3{--c:var(--green)}.c4{--c:var(--orange)}
+.stat .ic{background:color-mix(in srgb,var(--c) 18%,transparent);color:var(--c)}
+.stat{border-color:color-mix(in srgb,var(--c) 35%,transparent)}
+.row2{display:grid;grid-template-columns:1.9fr 1fr;gap:14px;margin-bottom:14px}
+.row3{display:grid;grid-template-columns:1.1fr 1fr 1fr;gap:14px}
+.hd{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.hd h3{margin:0}
+.seg{display:inline-flex;background:rgba(5,10,23,.7);border-radius:10px;padding:3px;gap:2px}
+.seg button{background:none;border:0;border-radius:8px;padding:5px 11px;color:var(--mut);font-weight:700;font-size:13px}
+.seg button.on{background:var(--blue);color:#fff}
+.chart{position:relative}
+.chart svg{width:100%;height:auto;display:block;touch-action:pan-y}
+.tip{position:absolute;pointer-events:none;transform:translate(-50%,-125%);background:#0d1c3d;border:1px solid var(--line);border-radius:10px;padding:5px 10px;font-weight:700;white-space:nowrap;font-size:13px}
+.donutw{display:flex;align-items:center;gap:18px;flex-wrap:wrap;justify-content:center}
+.donut{width:176px;height:176px;position:relative;flex:none}
+.donut svg{width:100%;height:100%;transform:rotate(-90deg)}
+.donut div{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.donut b{font-size:28px;font-weight:800}
+.donut small{color:var(--mut)}
+.leg{display:grid;gap:10px;flex:1;min-width:150px}
+.leg div{display:flex;align-items:center;gap:9px}
+.leg i{width:11px;height:11px;border-radius:50%}
+.leg span{flex:1}
+.act{list-style:none;padding:0;display:grid;gap:11px}
+.act li{display:flex;align-items:center;gap:12px}
+.act .ai{width:30px;height:30px;border-radius:9px;background:rgba(47,139,255,.14);display:grid;place-items:center;flex:none}
+.act .at{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.act time{color:var(--mut);font-size:12.5px;white-space:nowrap}
+.qa{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.qa .btn{justify-content:flex-start;padding:16px 14px;background:rgba(47,139,255,.08)}
+.srv{display:flex;flex-direction:column;justify-content:space-between;gap:14px;background:radial-gradient(400px 200px at 90% 80%,rgba(47,139,255,.3),transparent 70%),linear-gradient(160deg,#0b1a3d,#0a1226)}
+.srv h2{font-size:26px;font-weight:800}
+.srv p{color:#b4c0df}
+.empty{color:var(--mut);padding:14px 0;text-align:center}
+.pill{display:inline-block;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:700;background:rgba(127,141,176,.15);color:var(--mut)}
+.pill.on{background:rgba(34,197,94,.14);color:var(--green)}
+.pill.blk{background:rgba(239,68,68,.14);color:#ff8b8b}
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:680px}
+th,td{padding:11px 10px;text-align:left;border-bottom:1px solid rgba(70,130,255,.1);white-space:nowrap}
+th{color:var(--mut);font-weight:600;font-size:13px;cursor:pointer;user-select:none}
+td .id{color:var(--mut);font-size:12px;font-family:ui-monospace,monospace}
+.uhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:10px;flex-wrap:wrap}
+.field{display:grid;gap:8px;max-width:520px}
+.field textarea{background:#060d1e;border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-height:80px;resize:vertical}
+.sw{display:flex;align-items:center;gap:10px;font-weight:600}
+.sw input{width:20px;height:20px;accent-color:var(--blue)}
+.banner{background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.4);color:#fbbf24;border-radius:12px;padding:10px 14px;margin-bottom:14px;font-weight:600}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);background:#10224a;border:1px solid var(--line);padding:10px 18px;border-radius:12px;opacity:0;pointer-events:none;transition:.2s;z-index:80}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.ov{display:none}
+@media(max-width:1180px){.stats{grid-template-columns:repeat(2,1fr)}.row3{grid-template-columns:1fr 1fr}.row3>.srv{grid-column:1/-1}}
+@media(max-width:900px){
+ .app{grid-template-columns:1fr}
+ .side{position:fixed;left:0;top:0;width:260px;transform:translateX(-105%);transition:transform .22s}
+ .app.open .side{transform:none}
+ .app.open .ov{display:block;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:25}
+ .burger{display:inline-flex}.row2{grid-template-columns:1fr}.main{padding:14px 12px 40px}.adm span{display:none}
+}
+@media(max-width:560px){.row3{grid-template-columns:1fr}.stats{gap:10px}.stat{padding:14px 12px}.stat .ic{width:38px;height:38px;font-size:18px;margin-right:9px}.stat .n{font-size:22px}.stat .l{font-size:13px}.stat .d{position:static;display:block;clear:both;padding-top:6px;font-size:11.5px}.live{display:none}.hello h1{font-size:20px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
-
-<section class="login" id="login">
-  <form class="card" id="login-form" autocomplete="off">
-    <h1>JARVIS Admin</h1>
-    <p>Admin password daalo. Ye wahi hai jo Render ke <b>ADMIN_PASSWORD</b> mein set hai.</p>
-    <input type="password" id="pw" placeholder="Password" autocomplete="current-password" required>
-    <div class="err" id="login-err" role="alert"></div>
-    <button class="btn primary" id="login-btn" type="submit">Login</button>
+<div id="login" hidden>
+  <form class="lg card" id="login-form" autocomplete="off">
+    <div class="logo" data-logo>J</div>
+    <h1>JARVIS</h1><p>Admin Panel</p>
+    <input id="pw" type="password" placeholder="Admin password" autocomplete="current-password" required>
+    <button class="btn pri" id="login-btn" type="submit">Login</button>
+    <div id="login-err" role="alert"></div>
   </form>
-</section>
+</div>
 
-<main class="wrap" id="dash" hidden>
-  <div class="top">
-    <h1><span class="dot" id="srv-dot"></span>JARVIS Admin</h1>
-    <span class="sync" id="sync">—</span>
-    <button class="btn" id="refresh" type="button">Refresh</button>
-    <button class="btn" id="logout" type="button">Logout</button>
-  </div>
+<div class="app" id="dash" hidden>
+  <div class="ov" id="ov"></div>
+  <aside class="side" id="side">
+    <div class="brand"><div class="logo" data-logo>J</div><b>JARVIS</b><span>Admin Panel</span></div>
+    <button class="nav on" data-view="dash"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Dashboard</button>
+    <button class="nav" data-view="users"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.8c2 .6 3.2 2.3 3.5 5.2"/></svg>Users</button>
+    <button class="nav" data-view="set"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</button>
+    <div class="sstat"><b>JARVIS</b><small id="s-state">All Systems Online</small><svg id="s-spark" viewBox="0 0 200 50" width="100%" height="50" preserveAspectRatio="none"></svg></div>
+  </aside>
 
-  <div class="card maint" id="maint">
-    <div class="maint-row">
-      <label class="switch"><input type="checkbox" id="paused"><span>Maintenance mode (chat band)</span></label>
+  <main class="main">
+    <div class="top">
+      <button class="btn burger" id="burger" aria-label="Menu">☰</button>
+      <label class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="q" placeholder="Users search karo… (Ctrl + K)"></label>
+      <span class="live" id="live"><i></i><span id="live-t">Live</span></span>
+      <button class="btn" id="refresh" title="Refresh">⟳</button>
+      <div class="adm"><div class="av">A</div><span>Admin</span></div>
+      <button class="btn sm" id="logout">Logout</button>
     </div>
-    <div class="maint-row">
-      <input type="text" id="pause-msg" maxlength="200" placeholder="Users ko dikhne wala message (optional)">
-      <button class="btn primary sm" id="save-maint" type="button">Save</button>
-    </div>
-    <div class="maint-row">
-      <label class="switch good"><input type="checkbox" id="images-on"><span>Image generation ON</span></label>
-      <span class="hint" id="img-hint"></span>
-    </div>
-    <div class="banner" id="maint-banner" hidden>Maintenance ON hai: abhi koi bhi user chat nahi kar sakta.</div>
-  </div>
+    <div class="banner" id="maint-banner" hidden>Maintenance mode ON hai. Users abhi chat nahi kar sakte.</div>
 
-  <div class="stats" id="stats"></div>
+    <section id="v-dash">
+      <div class="hello"><div class="t"><h1>Welcome back, Admin! 👋</h1><p>Yeh raha aaj JARVIS mein kya chal raha hai.</p></div><div class="date" id="date"></div></div>
+      <div class="stats" id="stats"></div>
+      <div class="row2">
+        <div class="card"><div class="hd"><h3>Growth Overview</h3><div class="seg" id="range"><button data-d="7">7D</button><button data-d="30" class="on">30D</button><button data-d="60">60D</button></div></div>
+          <div class="seg" id="metric" style="margin-bottom:6px"><button data-m="messages" class="on">Messages</button><button data-m="users">Users</button></div>
+          <div class="chart" id="chart"></div></div>
+        <div class="card"><h3>Feature Usage</h3><div class="donutw"><div class="donut" id="donut"></div><div class="leg" id="leg"></div></div></div>
+      </div>
+      <div class="row3">
+        <div class="card"><div class="hd"><h3>Recent Activity</h3><button class="btn sm" data-go="users">View All</button></div><ul class="act" id="act"></ul></div>
+        <div class="card"><h3>Quick Actions</h3><div class="qa">
+          <button class="btn" data-go="users">👥 Manage Users</button>
+          <button class="btn" data-go="set">🛠 Maintenance</button>
+          <button class="btn" id="qa-ref">⟳ Refresh Data</button>
+          <button class="btn" id="qa-out">⎋ Logout</button></div></div>
+        <div class="card srv"><div><h2>JARVIS</h2><p id="srv-t">Server chal raha hai.</p></div><button class="btn pri" id="srv-btn" style="justify-self:start"></button></div>
+      </div>
+    </section>
 
-  <div class="grid2">
-    <div class="card"><h2>Messages per day <small id="c1-note"></small></h2><svg class="chart" id="chart-msgs" viewBox="0 0 600 170" role="img" aria-label="Messages per day"></svg></div>
-    <div class="card"><h2>Active users per day <small id="c2-note"></small></h2><svg class="chart alt" id="chart-users" viewBox="0 0 600 170" role="img" aria-label="Active users per day"></svg></div>
-  </div>
+    <section id="v-users" hidden><div class="card">
+      <div class="uhead"><h3 style="margin:0">Users</h3><span id="user-count" style="color:var(--mut)"></span></div>
+      <div class="tw"><table><thead><tr>
+        <th data-sort="name">Name</th><th data-sort="device">Device</th><th data-sort="messages">Msgs</th><th data-sort="first_seen">Joined</th><th data-sort="last_seen">Last seen</th><th>Status</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
+    </div></section>
 
-  <div class="card" style="margin-bottom:12px"><h2>Modes <small>kis mode mein kitne messages</small></h2><div id="modes"></div></div>
-
-  <div class="card">
-    <h2>Users <small id="user-count"></small></h2>
-    <div class="tools"><input type="search" id="q" placeholder="Naam ya ID se dhundo" autocomplete="off"></div>
-    <div class="tablewrap">
-      <table>
-        <thead><tr>
-          <th data-sort="name">User</th><th data-sort="device">Device</th><th data-sort="messages">Messages</th>
-          <th data-sort="first_seen">First seen</th><th data-sort="last_seen">Last seen</th><th>Status</th><th></th>
-        </tr></thead>
-        <tbody id="rows"></tbody>
-      </table>
-    </div>
-  </div>
-
-  <p class="foot">Yahan sirf anonymous device ID, jo naam user ne khud daala, device type aur messages ki ginti dikhti hai. Chat ka text save nahi hota.
-  "Messages" ka matlab hai kitni baar JARVIS ko request gayi (Regenerate bhi gina jaata hai). Ek user = ek browser/device (alag browser = alag user).</p>
-</main>
-<div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <section id="v-set" hidden><div class="card"><h3>Maintenance</h3><div class="field">
+      <label class="sw"><input type="checkbox" id="paused"> Maintenance mode ON (chat band)</label>
+      <textarea id="pause-msg" maxlength="200" placeholder="Users ko kya message dikhana hai?"></textarea>
+      <button class="btn pri" id="save-maint" style="justify-self:start">Save</button></div></div></section>
+  </main>
+</div>
+<div class="toast" id="toast" role="status"></div>
 
 <script>
 (() => {
   'use strict';
   const API = (new URLSearchParams(location.search).get('api') || 'https://website-1wy5.onrender.com').replace(/\/$/, '');
   const $ = (id) => document.getElementById(id);
-  let KEY = '';
-  try { KEY = sessionStorage.getItem('jv_admin') || ''; } catch (e) {}
-  let DATA = null, sortKey = 'last_seen', sortDir = -1, timer = 0, loading = false;
+  const NS = 'http://www.w3.org/2000/svg';
+  let KEY = ''; try { KEY = sessionStorage.getItem('jv_admin') || ''; } catch (e) {}
+  let DATA = null, days = 30, metric = 'messages', sortKey = 'last_seen', sortDir = -1, timer = 0, loading = false, view = 'dash';
+
+  const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
+  const sv = (n, a) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); return e; };
+  const num = (n) => Number(n || 0).toLocaleString('en-IN');
+  const short = (n) => n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e4 ? (n / 1e3).toFixed(1) + 'K' : num(n);
+  let tt; const toast = (m) => { const t = $('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), 2200); };
 
   async function api(path, opts = {}) {
-    const r = await fetch(API + path, Object.assign({}, opts, { headers: Object.assign({ 'Content-Type': 'application/json', 'X-Admin-Key': KEY }, opts.headers || {}) }));
-    let data = null; try { data = await r.json(); } catch (e) {}
-    if (!r.ok) { const err = new Error((data && (data.detail || data.error)) || ('HTTP ' + r.status)); err.status = r.status; throw err; }
-    return data;
+    const r = await fetch(API + path, Object.assign({}, opts, { headers: { 'Content-Type': 'application/json', 'X-Admin-Key': KEY } }));
+    let d = null; try { d = await r.json(); } catch (e) {}
+    if (!r.ok) { const err = new Error((d && (d.detail || d.error)) || 'HTTP ' + r.status); err.status = r.status; throw err; }
+    return d;
   }
-  let toastT;
-  function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2200); }
-  function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
-  const fmtNum = (n) => Number(n || 0).toLocaleString('en-IN');
-
   function ago(ts, now) {
     if (!ts) return '—';
     const s = Math.max(0, now - ts);
     if (s < 60) return 'abhi abhi';
     if (s < 3600) return Math.floor(s / 60) + ' min pehle';
     if (s < 86400) return Math.floor(s / 3600) + ' ghante pehle';
-    if (s < 86400 * 30) return Math.floor(s / 86400) + ' din pehle';
+    if (s < 2592000) return Math.floor(s / 86400) + ' din pehle';
     return new Date(ts * 1000).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
   }
-  const fullTime = (ts) => ts ? new Date(ts * 1000).toLocaleString('en-IN') : '';
 
-  function showLogin(msg) {
-    $('dash').hidden = true; $('login').hidden = false; $('login-err').textContent = msg || '';
-    clearInterval(timer); $('pw').focus();
-  }
+  // logo: logo.png ho to wahi, warna J
+  document.querySelectorAll('[data-logo]').forEach((s) => { const i = new Image(); i.alt = ''; i.onload = () => { s.textContent = ''; s.appendChild(i); }; i.src = 'logo.png'; });
+  $('date').textContent = new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+
+  function showLogin(msg) { $('dash').hidden = true; $('login').hidden = false; $('login-err').textContent = msg || ''; clearInterval(timer); $('pw').focus(); }
   function showDash() { $('login').hidden = true; $('dash').hidden = false; }
 
   async function load(manual) {
     if (loading) return; loading = true;
-    const btn = $('refresh'); btn.disabled = true;
-    const slow = setTimeout(() => { $('sync').textContent = 'Server jaag raha hai, thoda ruko…'; }, 6000);
+    const slow = setTimeout(() => { $('live-t').textContent = 'Server jaag raha hai…'; }, 6000);
     try {
-      DATA = await api('/admin/stats?days=14');
+      DATA = await api('/admin/stats?days=' + days);
       showDash(); render();
-      $('srv-dot').classList.remove('off');
-      $('sync').textContent = 'Updated ' + new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+      $('live').classList.remove('off'); $('live-t').textContent = 'Live';
       if (manual) toast('Refreshed');
     } catch (err) {
       if (err.status === 401 || err.status === 429 || err.status === 503) { try { sessionStorage.removeItem('jv_admin'); } catch (e) {} KEY = ''; showLogin(err.message); }
-      else { $('srv-dot').classList.add('off'); $('sync').textContent = 'Server se connect nahi hua'; if (manual || !DATA) toast("Couldn't reach the server"); }
-    } finally { clearTimeout(slow); btn.disabled = false; loading = false; }
+      else { $('live').classList.add('off'); $('live-t').textContent = 'Offline'; if (manual || !DATA) toast('Server se connect nahi hua'); }
+    } finally { clearTimeout(slow); loading = false; }
+  }
+
+  function spark(svg, vals, color) {
+    svg.replaceChildren();
+    const w = 200, h = 50, max = Math.max(1, ...vals), n = vals.length;
+    const pts = vals.map((v, i) => [n > 1 ? i * w / (n - 1) : w / 2, h - 6 - (v / max) * (h - 16)]);
+    const d = pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('');
+    const id = 'g' + Math.random().toString(36).slice(2, 7);
+    const defs = sv('defs', {}), g = sv('linearGradient', { id, x1: 0, y1: 0, x2: 0, y2: 1 });
+    g.append(sv('stop', { offset: 0, 'stop-color': color, 'stop-opacity': .35 }), sv('stop', { offset: 1, 'stop-color': color, 'stop-opacity': 0 }));
+    defs.appendChild(g);
+    svg.append(defs, sv('path', { d: d + `L${w} ${h}L0 ${h}Z`, fill: `url(#${id})` }), sv('path', { d, fill: 'none', stroke: color, 'stroke-width': 2, 'stroke-linejoin': 'round' }));
   }
 
   function render() {
-    const t = DATA.totals, now = DATA.server_time;
+    const t = DATA.totals, S = DATA.series, now = DATA.server_time;
     const cards = [
-      ['Online now', t.online_now, 'live'], ['Active today', t.active_today], ['New users today', t.new_today],
-      ['Messages today', t.messages_today], ['Active (7 days)', t.active_7d], ['Total users', t.users],
-      ['Total messages', t.messages], ['Images today', t.images_today], ['Total images', t.images_total], ['Blocked', t.blocked]
+      ['c1', '👥', t.users, 'Total Users', '+' + num(t.new_today) + ' aaj', S.map((d) => d.users)],
+      ['c2', '💬', t.messages, 'Total Messages', '+' + num(t.messages_today) + ' aaj', S.map((d) => d.messages)],
+      ['c3', '⚡', t.online_now, 'Online Now', num(t.active_7d) + ' (7 din)', S.map((d) => d.users)],
+      ['c4', '📈', t.active_today, 'Active Today', t.blocked ? num(t.blocked) + ' blocked' : '', S.map((d) => d.messages)]
     ];
     const box = $('stats'); box.replaceChildren();
-    cards.forEach(([l, n, cls]) => { const c = el('div', 'card stat ' + (cls || '')); c.append(el('div', 'n', fmtNum(n)), el('div', 'l', l)); box.appendChild(c); });
-
-    $('paused').checked = !!DATA.settings.paused;
-    if (document.activeElement !== $('pause-msg')) $('pause-msg').value = DATA.settings.pause_message || '';
-    $('maint-banner').hidden = !DATA.settings.paused;
-    $('images-on').checked = DATA.settings.images_enabled !== false;
-    $('img-hint').textContent = DATA.settings.image_provider === 'none'
-      ? 'Setup baaki: Render mein TOGETHER_API_KEY ya HF_TOKEN daalo'
-      : 'Provider: ' + DATA.settings.image_provider;
-
-    barChart($('chart-msgs'), DATA.series, 'messages'); barChart($('chart-users'), DATA.series, 'users');
-    const sum = (k) => DATA.series.reduce((a, d) => a + d[k], 0);
-    $('c1-note').textContent = 'last 14 days: ' + fmtNum(sum('messages'));
-    $('c2-note').textContent = 'peak: ' + fmtNum(Math.max(0, ...DATA.series.map((d) => d.users)));
-
-    const modes = $('modes'); modes.replaceChildren();
-    const entries = Object.entries(DATA.modes).sort((a, b) => b[1] - a[1]);
-    const total = entries.reduce((a, [, n]) => a + n, 0);
-    if (!entries.length) modes.appendChild(el('div', 'empty', 'Abhi koi data nahi'));
-    entries.forEach(([m, n]) => {
-      const row = el('div', 'mode-row'); const tr = el('div', 'track'); const bar = el('i'); bar.style.width = (total ? (n / total) * 100 : 0).toFixed(1) + '%'; tr.appendChild(bar);
-      row.append(el('span', '', m), tr, el('b', '', fmtNum(n))); modes.appendChild(row);
+    cards.forEach(([c, ic, n, l, d, vals]) => {
+      const e = el('div', 'card stat ' + c), i = el('div', 'ic', ic), s = sv('svg', { class: 'sp', viewBox: '0 0 200 50', preserveAspectRatio: 'none' });
+      e.append(i, el('div', 'n', short(n)), el('div', 'l', l));
+      if (d) e.appendChild(el('div', 'd', d));
+      e.appendChild(s); box.appendChild(e);
+      spark(s, vals, getComputedStyle(e).getPropertyValue('--c').trim() || '#2f8bff');
     });
-    renderUsers();
+    spark($('s-spark'), S.map((d) => d.messages), '#22c55e');
+
+    const paused = !!DATA.settings.paused;
+    $('maint-banner').hidden = !paused;
+    $('s-state').textContent = paused ? 'Maintenance ON' : 'All Systems Online';
+    $('srv-t').textContent = paused ? 'Maintenance chal raha hai, chat band hai.' : 'Sab kuch theek chal raha hai.';
+    $('srv-btn').textContent = paused ? 'Maintenance band karo' : 'Maintenance chalu karo';
+    $('paused').checked = paused;
+    if (document.activeElement !== $('pause-msg')) $('pause-msg').value = DATA.settings.pause_message || '';
+
+    drawChart(); drawDonut(); drawActivity(now); renderUsers();
   }
 
-  function barChart(svg, series, key) {
-    const NS = 'http://www.w3.org/2000/svg', W = 600, H = 170, padB = 22, padT = 18;
-    svg.replaceChildren();
-    const max = Math.max(1, ...series.map((d) => d[key]));
-    const bw = W / series.length, inner = H - padB - padT;
-    const mk = (n, attrs) => { const e = document.createElementNS(NS, n); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; };
-    svg.appendChild(mk('line', { x1: 0, x2: W, y1: H - padB, y2: H - padB }));
-    series.forEach((d, i) => {
-      const h = d[key] ? Math.max(3, (d[key] / max) * inner) : 0;
-      const g = mk('g', {});
-      const r = mk('rect', { class: 'bar', x: i * bw + bw * 0.18, y: H - padB - h, width: bw * 0.64, height: h, rx: 4 });
-      const tt = document.createElementNS(NS, 'title'); tt.textContent = d.date + ': ' + d[key]; r.appendChild(tt); g.appendChild(r);
-      if (d[key]) { const v = mk('text', { x: i * bw + bw / 2, y: H - padB - h - 3, 'text-anchor': 'middle' }); v.textContent = d[key]; g.appendChild(v); }
-      if (i % 3 === 0 || i === series.length - 1) { const l = mk('text', { x: i * bw + bw / 2, y: H - 6, 'text-anchor': 'middle' }); l.textContent = d.date.slice(8) + '/' + d.date.slice(5, 7); g.appendChild(l); }
-      svg.appendChild(g);
+  function drawChart() {
+    const S = DATA.series, key = metric, W = 640, H = 240, L = 38, B = 28, T = 14, R = 14;
+    const host = $('chart'); host.replaceChildren();
+    const max = Math.max(4, ...S.map((d) => d[key])), top = Math.ceil(max / 4) * 4;
+    const X = (i) => L + (S.length > 1 ? i * (W - L - R) / (S.length - 1) : 0), Y = (v) => H - B - (v / top) * (H - B - T);
+    const svg = sv('svg', { viewBox: `0 0 ${W} ${H}` });
+    for (let k = 0; k <= 4; k++) {
+      const v = top / 4 * k, y = Y(v);
+      svg.appendChild(sv('line', { x1: L, x2: W - R, y1: y, y2: y, stroke: 'rgba(120,150,220,.12)' }));
+      const tx = sv('text', { x: L - 8, y: y + 4, 'text-anchor': 'end', fill: '#7f8db0', 'font-size': 11 }); tx.textContent = short(Math.round(v)); svg.appendChild(tx);
+    }
+    const step = Math.max(1, Math.ceil(S.length / 6));
+    S.forEach((d, i) => { if (i % step === 0 || i === S.length - 1) { const tx = sv('text', { x: X(i), y: H - 8, 'text-anchor': 'middle', fill: '#7f8db0', 'font-size': 11 }); tx.textContent = d.date.slice(8) + '/' + d.date.slice(5, 7); svg.appendChild(tx); } });
+    const pts = S.map((d, i) => [X(i), Y(d[key])]);
+    let p = pts.length ? 'M' + pts[0][0] + ' ' + pts[0][1] : '';
+    for (let i = 1; i < pts.length; i++) { const mx = (pts[i - 1][0] + pts[i][0]) / 2; p += `C${mx} ${pts[i - 1][1]} ${mx} ${pts[i][1]} ${pts[i][0]} ${pts[i][1]}`; }
+    const col = key === 'users' ? '#8b5cf6' : '#2f8bff';
+    const defs = sv('defs', {}), g = sv('linearGradient', { id: 'ga', x1: 0, y1: 0, x2: 0, y2: 1 });
+    g.append(sv('stop', { offset: 0, 'stop-color': col, 'stop-opacity': .4 }), sv('stop', { offset: 1, 'stop-color': col, 'stop-opacity': 0 })); defs.appendChild(g);
+    svg.append(defs);
+    if (pts.length) svg.append(sv('path', { d: p + `L${pts[pts.length - 1][0]} ${H - B}L${pts[0][0]} ${H - B}Z`, fill: 'url(#ga)' }), sv('path', { d: p, fill: 'none', stroke: col, 'stroke-width': 3, 'stroke-linecap': 'round', style: `filter:drop-shadow(0 0 6px ${col})` }));
+    const dot = sv('circle', { r: 5, fill: '#fff', stroke: col, 'stroke-width': 3 }); const last = pts[pts.length - 1]; if (last) { dot.setAttribute('cx', last[0]); dot.setAttribute('cy', last[1]); } svg.appendChild(dot);
+    const tip = el('div', 'tip'); host.append(svg, tip);
+    const show = (i) => {
+      const d = S[i]; if (!d) return; dot.setAttribute('cx', pts[i][0]); dot.setAttribute('cy', pts[i][1]);
+      tip.textContent = d.date.slice(5) + ': ' + num(d[key]) + (key === 'users' ? ' users' : ' msgs');
+      const fx = pts[i][0] / W; tip.style.left = (fx * 100) + '%'; tip.style.top = (pts[i][1] / H * 100) + '%';
+      tip.style.transform = fx > .8 ? 'translate(-88%,-125%)' : fx < .12 ? 'translate(-12%,-125%)' : 'translate(-50%,-125%)';
+    };
+    show(S.length - 1);
+    const move = (ev) => { const r = svg.getBoundingClientRect(), x = (ev.clientX - r.left) / r.width * W; let bi = 0, bd = 1e9; pts.forEach((q, i) => { const dd = Math.abs(q[0] - x); if (dd < bd) { bd = dd; bi = i; } }); show(bi); };
+    svg.addEventListener('pointermove', move); svg.addEventListener('pointerdown', move);
+  }
+
+  const MODES = { normal: ['Chat Assistant', '#2f8bff'], voice: ['Voice Assistant', '#8b5cf6'], coder: ['Coding Mode', '#22c55e'], study: ['Study Mode', '#f59e0b'], funny: ['Funny Mode', '#ec4899'], image: ['Image Maker', '#06b6d4'] };
+  function drawDonut() {
+    const entries = Object.entries(DATA.modes).sort((a, b) => b[1] - a[1]), total = entries.reduce((a, [, n]) => a + n, 0);
+    const host = $('donut'), leg = $('leg'); host.replaceChildren(); leg.replaceChildren();
+    if (!total) { host.appendChild(el('div', 'empty', 'Abhi data nahi')); return; }
+    const r = 70, C = 2 * Math.PI * r, svg = sv('svg', { viewBox: '0 0 176 176' });
+    svg.appendChild(sv('circle', { cx: 88, cy: 88, r, fill: 'none', stroke: 'rgba(120,150,220,.1)', 'stroke-width': 22 }));
+    let off = 0;
+    entries.forEach(([m, n]) => {
+      const info = MODES[m] || [m, '#64748b'], len = n / total * C;
+      svg.appendChild(sv('circle', { cx: 88, cy: 88, r, fill: 'none', stroke: info[1], 'stroke-width': 22, 'stroke-dasharray': `${Math.max(0, len - 2)} ${C}`, 'stroke-dashoffset': -off }));
+      off += len;
+      const row = el('div'), dotI = el('i'); dotI.style.background = info[1];
+      row.append(dotI, el('span', '', info[0]), el('b', '', Math.round(n / total * 100) + '%')); leg.appendChild(row);
     });
+    const c = el('div'); c.append(el('b', '', Math.round(entries[0][1] / total * 100) + '%'), el('small', '', (MODES[entries[0][0]] || [entries[0][0]])[0]));
+    host.append(svg, c);
+  }
+
+  function drawActivity(now) {
+    const ev = [];
+    DATA.users.forEach((u) => {
+      const nm = u.name || 'Anonymous';
+      ev.push({ t: u.last_seen, i: '💬', x: nm + ' ne chat kiya' });
+      if (u.first_seen && u.first_seen > now - 86400) ev.push({ t: u.first_seen, i: '🆕', x: 'Naya user: ' + nm });
+    });
+    ev.sort((a, b) => b.t - a.t);
+    const ul = $('act'); ul.replaceChildren();
+    if (!ev.length) { ul.appendChild(el('li', 'empty', 'Abhi koi activity nahi')); return; }
+    ev.slice(0, 6).forEach((e) => { const li = el('li'), t = el('time', '', ago(e.t, now)); li.append(el('span', 'ai', e.i), el('span', 'at', e.x), t); ul.appendChild(li); });
   }
 
   function renderUsers() {
     const now = DATA.server_time, q = $('q').value.trim().toLowerCase();
-    let list = DATA.users.filter((u) => !q || (u.name || '').toLowerCase().includes(q) || u.client_id.toLowerCase().includes(q));
-    list.sort((a, b) => {
-      const x = a[sortKey], y = b[sortKey];
-      if (typeof x === 'string') return sortDir * String(x || '').localeCompare(String(y || ''));
-      return sortDir * ((x || 0) - (y || 0));
-    });
-    $('user-count').textContent = fmtNum(list.length) + (list.length !== DATA.users.length ? ' of ' + fmtNum(DATA.users.length) : '') + ' users';
+    const list = DATA.users.filter((u) => !q || (u.name || '').toLowerCase().includes(q) || u.client_id.toLowerCase().includes(q));
+    list.sort((a, b) => { const x = a[sortKey], y = b[sortKey]; return typeof x === 'string' ? sortDir * String(x || '').localeCompare(String(y || '')) : sortDir * ((x || 0) - (y || 0)); });
+    $('user-count').textContent = num(list.length) + (list.length !== DATA.users.length ? ' / ' + num(DATA.users.length) : '') + ' users';
     const body = $('rows'); body.replaceChildren();
-    if (!list.length) { const tr = el('tr'); const td = el('td', 'empty', DATA.users.length ? 'Koi match nahi mila' : 'Abhi koi user nahi. Website use hone ke baad yahan dikhenge.'); td.colSpan = 7; tr.appendChild(td); body.appendChild(tr); return; }
+    if (!list.length) { const tr = el('tr'), td = el('td', 'empty', DATA.users.length ? 'Koi match nahi mila' : 'Abhi koi user nahi.'); td.colSpan = 7; tr.appendChild(td); body.appendChild(tr); return; }
     list.forEach((u) => {
-      const tr = el('tr');
-      const nameTd = el('td', 'name');
-      nameTd.append(el('div', 'nm', u.name || 'Anonymous'), el('div', 'id', u.client_id.slice(0, 8)));
-      const online = now - u.last_seen < 300;
-      const status = el('td'); const pill = el('span', 'pill ' + (u.blocked ? 'blk' : online ? 'on' : ''), u.blocked ? 'Blocked' : online ? 'Online' : 'Offline'); status.appendChild(pill);
-      const first = el('td', '', ago(u.first_seen, now)); first.title = fullTime(u.first_seen);
-      const last = el('td', '', ago(u.last_seen, now)); last.title = fullTime(u.last_seen);
-      const act = el('td'); const b = el('button', 'btn sm ' + (u.blocked ? '' : 'danger'), u.blocked ? 'Unblock' : 'Block'); b.type = 'button';
+      const tr = el('tr'), nameTd = el('td'), online = now - u.last_seen < 300;
+      nameTd.append(el('div', '', u.name || 'Anonymous'), el('div', 'id', u.client_id.slice(0, 8)));
+      const st = el('td'); st.appendChild(el('span', 'pill ' + (u.blocked ? 'blk' : online ? 'on' : ''), u.blocked ? 'Blocked' : online ? 'Online' : 'Offline'));
+      const act = el('td'), b = el('button', 'btn sm ' + (u.blocked ? '' : 'danger'), u.blocked ? 'Unblock' : 'Block'); b.type = 'button';
       b.addEventListener('click', () => toggleBlock(u, b)); act.appendChild(b);
-      tr.append(nameTd, el('td', '', u.device || '—'), el('td', '', fmtNum(u.messages)), first, last, status, act);
+      tr.append(nameTd, el('td', '', u.device || '—'), el('td', '', num(u.messages)), el('td', '', ago(u.first_seen, now)), el('td', '', ago(u.last_seen, now)), st, act);
       body.appendChild(tr);
     });
   }
-
   async function toggleBlock(u, btn) {
     const want = !u.blocked;
-    if (want && !confirm('"' + (u.name || 'Anonymous') + '" (' + u.client_id.slice(0, 8) + ') ko block karna hai?\nWo is device se chat nahi kar payega.')) return;
+    if (want && !confirm((u.name || 'Anonymous') + ' (' + u.client_id.slice(0, 8) + ') ko block karna hai?')) return;
     btn.disabled = true;
-    try {
-      await api('/admin/block', { method: 'POST', body: JSON.stringify({ client_id: u.client_id, blocked: want }) });
-      u.blocked = want; DATA.totals.blocked += want ? 1 : -1; render(); toast(want ? 'Blocked' : 'Unblocked');
-    } catch (err) { toast(err.message || 'Failed'); btn.disabled = false; }
+    try { await api('/admin/block', { method: 'POST', body: JSON.stringify({ client_id: u.client_id, blocked: want }) }); u.blocked = want; DATA.totals.blocked += want ? 1 : -1; render(); toast(want ? 'Blocked' : 'Unblocked'); }
+    catch (err) { toast(err.message || 'Failed'); btn.disabled = false; }
+  }
+  async function saveMaint(paused, msg) {
+    try { await api('/admin/settings', { method: 'POST', body: JSON.stringify({ paused, pause_message: msg }) }); DATA.settings.paused = paused; DATA.settings.pause_message = msg; render(); toast(paused ? 'Maintenance ON' : 'Maintenance OFF'); }
+    catch (err) { toast(err.message || 'Failed'); }
   }
 
+  function go(v) {
+    view = v;
+    ['dash', 'users', 'set'].forEach((k) => { $('v-' + k).hidden = k !== v; });
+    document.querySelectorAll('.nav').forEach((n) => n.classList.toggle('on', n.dataset.view === v));
+    $('dash').classList.remove('open'); scrollTo(0, 0);
+  }
+  document.querySelectorAll('[data-view],[data-go]').forEach((b) => b.addEventListener('click', () => go(b.dataset.view || b.dataset.go)));
+  $('burger').addEventListener('click', () => $('dash').classList.toggle('open'));
+  $('ov').addEventListener('click', () => $('dash').classList.remove('open'));
+  $('range').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; days = +b.dataset.d; document.querySelectorAll('#range button').forEach((x) => x.classList.toggle('on', x === b)); load(false); });
+  $('metric').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; metric = b.dataset.m; document.querySelectorAll('#metric button').forEach((x) => x.classList.toggle('on', x === b)); if (DATA) drawChart(); });
+  $('q').addEventListener('input', () => { if (!DATA) return; if (view !== 'users') go('users'); renderUsers(); });
+  document.addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); $('q').focus(); } });
+  document.querySelectorAll('th[data-sort]').forEach((th) => th.addEventListener('click', () => { const k = th.dataset.sort; if (sortKey === k) sortDir *= -1; else { sortKey = k; sortDir = k === 'name' || k === 'device' ? 1 : -1; } if (DATA) renderUsers(); }));
+  $('refresh').addEventListener('click', () => load(true));
+  $('qa-ref').addEventListener('click', () => load(true));
+  const out = () => { try { sessionStorage.removeItem('jv_admin'); } catch (e) {} KEY = ''; DATA = null; showLogin(''); };
+  $('logout').addEventListener('click', out); $('qa-out').addEventListener('click', out);
+  $('save-maint').addEventListener('click', () => saveMaint($('paused').checked, $('pause-msg').value));
+  $('srv-btn').addEventListener('click', () => { if (DATA) saveMaint(!DATA.settings.paused, DATA.settings.pause_message || ''); });
   $('login-form').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    KEY = $('pw').value; if (!KEY) return;
+    e.preventDefault(); KEY = $('pw').value; if (!KEY) return;
     $('login-btn').disabled = true; $('login-err').textContent = '';
     try { sessionStorage.setItem('jv_admin', KEY); } catch (err) {}
-    await load(false);
-    $('login-btn').disabled = false; $('pw').value = '';
+    await load(false); $('login-btn').disabled = false; $('pw').value = '';
     if (!$('dash').hidden) startTimer();
   });
-  $('refresh').addEventListener('click', () => load(true));
-  $('logout').addEventListener('click', () => { try { sessionStorage.removeItem('jv_admin'); } catch (e) {} KEY = ''; DATA = null; showLogin(''); });
-  $('q').addEventListener('input', () => DATA && renderUsers());
-  document.querySelectorAll('th[data-sort]').forEach((th) => th.addEventListener('click', () => {
-    const k = th.dataset.sort; if (sortKey === k) sortDir *= -1; else { sortKey = k; sortDir = k === 'name' || k === 'device' ? 1 : -1; }
-    if (DATA) renderUsers();
-  }));
-  $('save-maint').addEventListener('click', async () => {
-    try {
-      await api('/admin/settings', { method: 'POST', body: JSON.stringify({ paused: $('paused').checked, pause_message: $('pause-msg').value, images_enabled: $('images-on').checked }) });
-      DATA.settings.paused = $('paused').checked; DATA.settings.pause_message = $('pause-msg').value;
-      $('maint-banner').hidden = !DATA.settings.paused; toast($('paused').checked ? 'Maintenance ON' : 'Saved');
-    } catch (err) { toast(err.message || 'Failed'); }
-  });
-  $('images-on').addEventListener('change', async () => {
-    const on = $('images-on').checked;
-    try {
-      await api('/admin/settings', { method: 'POST', body: JSON.stringify({ paused: DATA.settings.paused, pause_message: DATA.settings.pause_message || '', images_enabled: on }) });
-      DATA.settings.images_enabled = on; toast(on ? 'Image generation ON' : 'Image generation OFF');
-    } catch (err) { $('images-on').checked = !on; toast(err.message || 'Failed'); }
-  });
   function startTimer() { clearInterval(timer); timer = setInterval(() => { if (document.visibilityState === 'visible') load(false); }, 30000); }
-
-  if (KEY) { load(false).then(() => { if (!$('dash').hidden) startTimer(); }); } else showLogin('');
+  if (KEY) load(false).then(() => { if (!$('dash').hidden) startTimer(); }); else showLogin('');
 })();
 </script>
 </body>
