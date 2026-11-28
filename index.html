@@ -335,6 +335,14 @@
   .plus-menu button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 46px; padding: 0 12px; border-radius: 10px; text-align: left; font-weight: 600; }
   .plus-menu button:hover, .plus-menu button:active { background: var(--surface-2); }
   .plus-menu .ic { color: var(--accent); }
+  .mode-chips { display: flex; gap: 8px; padding: 0 4px 8px; overflow-x: auto; scrollbar-width: none; }
+  .mode-chips::-webkit-scrollbar { display: none; }
+  .mode-chips button { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border-radius: 999px; font-size: .78rem; font-weight: 600; color: var(--muted); border: 1px solid color-mix(in srgb, var(--accent) 16%, var(--line)); background: color-mix(in srgb, var(--surface) 80%, transparent); transition: color .15s, border-color .15s, background .15s, box-shadow .15s; }
+  .mode-chips button .ic { width: 14px; height: 14px; }
+  .mode-chips button[aria-pressed="true"] { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 65%, transparent); background: color-mix(in srgb, var(--accent) 14%, var(--surface)); box-shadow: 0 0 16px var(--glow-soft); }
+  @media (hover: hover) { .mode-chips button:hover { color: var(--text); border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); } .mode-chips button[aria-pressed="true"]:hover { color: var(--accent); } }
+  .main:has(.thread > .msg) .mode-chips:not(.open) button:not([aria-pressed="true"]) { display: none; }
+  @media (max-height: 520px) { .mode-chips { display: none; } }
   .foot-note { margin-top: 8px; text-align: center; font-size: .72rem; color: var(--muted); }
   .jump { position: absolute; right: 16px; top: -48px; width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow), 0 0 16px var(--glow-soft); color: var(--text); }
   .jump:hover { border-color: var(--accent); }
@@ -487,6 +495,10 @@
   <symbol id="i-thumbup" viewBox="0 0 24 24"><path d="M7 10v12M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"/></symbol>
   <symbol id="i-thumbdown" viewBox="0 0 24 24"><path d="M17 14V2M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88Z"/></symbol>
   <symbol id="i-imagine" viewBox="0 0 24 24"><path d="m21.64 3.64-1.28-1.28a1.21 1.21 0 0 0-1.72 0L2.36 18.64a1.21 1.21 0 0 0 0 1.72l1.28 1.28a1.2 1.2 0 0 0 1.72 0L21.64 5.36a1.2 1.2 0 0 0 0-1.72M14 7l3 3M5 6v4M19 14v4M10 2v2M7 8H3M21 16h-4M11 3H9"/></symbol>
+  <symbol id="i-smile" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 7v14M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></symbol>
+  <symbol id="i-heart" viewBox="0 0 24 24"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></symbol>
+  <symbol id="i-utensils" viewBox="0 0 24 24"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2M7 2v20M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></symbol>
   <symbol id="i-expand" viewBox="0 0 24 24"><path d="M15 3h6v6M21 3l-7 7M3 21l7-7M9 21H3v-6"/></symbol>
 </svg>
 
@@ -534,6 +546,12 @@
     <div class="composer">
       <button class="jump" id="jump-btn" type="button" aria-label="Scroll to latest message" hidden><svg class="ic"><use href="#i-down"/></svg></button>
       <div class="composer-inner">
+        <div class="mode-chips" id="mode-chips" role="group" aria-label="Mode">
+          <button type="button" data-val="normal" aria-pressed="true"><svg class="ic" aria-hidden="true"><use href="#i-spark"/></svg>Normal</button>
+          <button type="button" data-val="study" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-book"/></svg>Study</button>
+          <button type="button" data-val="coder" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-code"/></svg>Coder</button>
+          <button type="button" data-val="funny" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-smile"/></svg>Funny</button>
+        </div>
         <div class="field" id="field">
           <div class="plus-menu" id="plus-menu" hidden>
             <button type="button" id="pm-photo"><svg class="ic"><use href="#i-image"/></svg>Photo upload</button>
@@ -902,6 +920,19 @@ function getRandomPrompts(count = 4) {
     return el;
   }
 
+  function promptIcon(t) {
+    if (IMAGE_PROMPTS.includes(t)) return 'imagine';
+    const s = t.toLowerCase();
+    if (/python|html|css|script|code|program/.test(s)) return 'code';
+    if (/joke|funny/.test(s)) return 'smile';
+    if (/dinner|khana|recipe/.test(s)) return 'utensils';
+    if (/workout|fitness|health/.test(s)) return 'heart';
+    if (/study|timetable|english|word/.test(s)) return 'book';
+    if (/email|story|shayari|poem|likho/.test(s)) return 'edit';
+    if (/space|fact|duniya|world/.test(s)) return 'globe';
+    if (/focus|concentration|motivation|idea/.test(s)) return 'bulb';
+    return 'spark';
+  }
   function buildEmpty() {
     const wrap = document.createElement('div');
     wrap.className = 'empty';
@@ -917,7 +948,7 @@ function getRandomPrompts(count = 4) {
     getRandomPrompts(4).forEach((t, i) => {
       const btn = document.createElement('button');
       btn.type = 'button'; btn.className = 'prompt'; btn.dataset.prompt = t;
-      btn.innerHTML = '<span class="p-ic">' + icon(IMAGE_PROMPTS.includes(t) ? 'imagine' : ['spark', 'code', 'bulb', 'globe'][i % 4]) + '</span><span class="p-tx"></span>';
+      btn.innerHTML = '<span class="p-ic">' + icon(promptIcon(t)) + '</span><span class="p-tx"></span>';
       btn.querySelector('.p-tx').textContent = t;
       grid.appendChild(btn);
     });
@@ -2099,6 +2130,7 @@ function getRandomPrompts(count = 4) {
     document.documentElement.style.setProperty('--fs', S.size);
     document.documentElement.dataset.accent = S.accent;
     const sn = $('set-name'); if (sn && document.activeElement !== sn) sn.value = S.name || '';
+    document.querySelectorAll('#mode-chips button').forEach(b => b.setAttribute('aria-pressed', String(S.mode === b.dataset.val)));
   }
   setDlg.addEventListener('click', (e) => {
     const b = e.target.closest('.seg button');
@@ -2106,6 +2138,19 @@ function getRandomPrompts(count = 4) {
     S[b.parentElement.dataset.key] = b.dataset.val;
     try { localStorage.setItem(SET_KEY, JSON.stringify(S)); } catch (err) {}
     syncSettingsUI();
+  });
+  const modeChips = $('mode-chips');
+  modeChips.addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    const collapsed = !!thread.querySelector('.msg') && !modeChips.classList.contains('open');
+    if (collapsed) { modeChips.classList.add('open'); return; }
+    modeChips.classList.remove('open');
+    if (S.mode === b.dataset.val) return;
+    S.mode = b.dataset.val;
+    saveSettings();
+    syncSettingsUI();
+    toast('Mode: ' + b.textContent.trim());
   });
   $('settings-btn').addEventListener('click', () => { syncSettingsUI(); if (setDlg.showModal) setDlg.showModal(); });
   syncSettingsUI();
