@@ -218,9 +218,6 @@
   .bubble-imgs { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; }
   .bubble-imgs img { flex: 1 1 calc(50% - 6px); min-width: 84px; max-height: 170px; object-fit: cover; border-radius: 12px; display: block; }
   .bubble-imgs img:only-child { flex-basis: 100%; max-height: 240px; }
-  .msg-edit { align-self: center; width: 32px; height: 32px; padding: 0; display: grid; place-items: center; border-radius: 10px; color: var(--muted); opacity: 0; transition: opacity .15s; }
-  .msg-edit .ic { width: 16px; height: 16px; }
-  .msg-user:hover .msg-edit, .msg-edit:focus-visible { opacity: 1; }
   .msg-user.editing { display: block; }
   .edit-box { width: min(100%, 560px); margin-left: auto; display: flex; flex-direction: column; gap: 8px; padding: 10px; border: 1px solid var(--accent); border-radius: 16px; background: var(--surface); box-shadow: 0 0 0 3px var(--focus); }
   .edit-box textarea { width: 100%; resize: none; background: none; border: 0; outline: 0; font-size: 16px; line-height: 1.5; max-height: 200px; }
@@ -252,7 +249,7 @@
   .codeblock pre code { padding: 0; background: none; font-size: inherit; line-height: inherit; white-space: pre; }
   .tk-c { color: var(--tk-c); font-style: italic; } .tk-s { color: var(--tk-s); } .tk-n { color: var(--tk-n); } .tk-k { color: var(--tk-k); } .tk-f { color: var(--tk-f); }
 
-  .msg-actions { display: flex; align-items: center; gap: 2px; margin-top: 6px; }
+  .msg-actions { display: none; }
   .streaming .msg-actions { display: none; }
   .chip-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 34px; height: 34px; padding: 0 8px; border-radius: 10px; font-size: .8rem; color: var(--muted); transition: background .15s, color .15s; }
   .chip-btn:hover { background: var(--surface-2); color: var(--text); }
@@ -387,6 +384,33 @@
   .seg.swatch button[aria-pressed="true"] { background: var(--c); box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--c); }
   .txt { width: 100%; min-height: 44px; padding: 0 14px; border-radius: 12px; background: var(--bg); border: 1px solid var(--line); outline: 0; font-size: 16px; }
   .txt:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--focus); }
+  /* ---------- long-press message sheet ---------- */
+  .msg { transition: transform .16s ease; }
+  .msg.pressing { transform: scale(.985); }
+  .msg-hot .msg-col { outline: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); outline-offset: 8px; border-radius: 14px; box-shadow: 0 0 28px var(--glow-soft); }
+  .msg-hot .bubble { box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 70%, transparent), 0 0 30px var(--glow); }
+  @media (pointer: coarse) {
+    .msg { -webkit-touch-callout: none; }
+    .msg-user .bubble, .msg-bot .prose { -webkit-user-select: none; user-select: none; }
+    .msg-bot .prose .codeblock { -webkit-user-select: text; user-select: text; }
+  }
+  .sheet-scrim { position: fixed; inset: 0; z-index: 60; background: rgba(2, 6, 14, .42); opacity: 0; transition: opacity .2s; }
+  .sheet-scrim.open { opacity: 1; }
+  .msg-sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 61; width: min(100%, 460px); margin: 0 auto; padding: 0 14px calc(14px + env(safe-area-inset-bottom)); background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 9%, var(--surface)), var(--surface) 55%); border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--line)); border-bottom: 0; border-radius: 24px 24px 0 0; box-shadow: 0 -18px 50px rgba(0, 0, 0, .45), 0 -2px 34px var(--glow-soft); transform: translateY(105%); transition: transform .26s cubic-bezier(.2, .8, .2, 1); }
+  .msg-sheet.open { transform: none; }
+  .sheet-grab { padding: 8px 4px 10px; touch-action: none; cursor: grab; }
+  .sheet-handle { width: 40px; height: 4px; margin: 0 auto 12px; border-radius: 4px; background: color-mix(in srgb, var(--accent) 50%, var(--line)); box-shadow: 0 0 12px var(--glow-soft); }
+  .sheet-who { font-size: .7rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); }
+  .sheet-text { margin-top: 2px; font-size: .88rem; line-height: 1.4; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+  .sheet-list { display: flex; flex-direction: column; gap: 2px; padding-top: 6px; border-top: 1px solid var(--line); }
+  .sheet-item { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 54px; padding: 6px 8px; border-radius: 14px; font-size: .96rem; font-weight: 600; text-align: left; color: var(--text); transition: background .15s; }
+  .sheet-item:active, .sheet-item:focus-visible { background: color-mix(in srgb, var(--accent) 12%, transparent); outline: 0; }
+  @media (hover: hover) { .sheet-item:hover { background: color-mix(in srgb, var(--accent) 10%, transparent); } }
+  .sheet-react { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; padding-top: 12px; border-top: 1px solid var(--line); }
+  .sheet-react button { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; border-radius: 14px; border: 1px solid color-mix(in srgb, var(--accent) 18%, var(--line)); background: color-mix(in srgb, var(--surface-2) 70%, transparent); color: var(--muted); font-size: .88rem; font-weight: 600; transition: color .15s, border-color .15s, background .15s, box-shadow .15s; }
+  .sheet-react button .ic { width: 18px; height: 18px; }
+  .sheet-react button[aria-pressed="true"] { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 65%, transparent); background: color-mix(in srgb, var(--accent) 14%, var(--surface)); box-shadow: 0 0 18px var(--glow-soft); }
+  .sheet-react button[data-feedback="down"][aria-pressed="true"] { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 55%, transparent); background: color-mix(in srgb, var(--danger) 12%, var(--surface)); box-shadow: none; }
   .toast { position: fixed; left: 50%; bottom: calc(120px + env(safe-area-inset-bottom)); transform: translate(-50%, 8px); padding: 9px 16px; border-radius: 999px; background: var(--text); color: var(--bg); font-size: .86rem; font-weight: 600; box-shadow: 0 0 22px var(--glow); opacity: 0; pointer-events: none; transition: opacity .18s, transform .18s; z-index: 80; white-space: nowrap; }
   .toast.show { opacity: 1; transform: translate(-50%, 0); }
 
@@ -436,7 +460,6 @@
     /* touch: only the open chat shows its pin / rename / delete buttons */
     .hist-act { display: none; opacity: 1; }
     .hist-item.active .hist-act { display: grid; }
-    .msg-edit { opacity: .7; }
     .hero-orb { width: 74px; height: 74px; margin: 12px 0 8px; }
     .avatar.lg { width: 56px; height: 56px; }
     .empty { gap: 10px; padding: 2px 0 6px; }
@@ -617,6 +640,12 @@
   <p class="v-text" id="v-text"></p>
   <p class="v-hint">Orb par tap karke beech mein bol sakte ho</p>
 </div>
+<div class="sheet-scrim" id="sheet-scrim" hidden></div>
+<div class="msg-sheet" id="msg-sheet" role="dialog" aria-modal="true" aria-label="Message actions" hidden>
+  <div class="sheet-grab" id="sheet-grab"><div class="sheet-handle"></div><div class="sheet-who" id="sheet-who"></div><div class="sheet-text" id="sheet-text"></div></div>
+  <div class="sheet-list" id="sheet-list"></div>
+  <div class="sheet-react" id="sheet-react" hidden></div>
+</div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <noscript><p style="padding:24px;font-family:sans-serif">JARVIS AI needs JavaScript to run.</p></noscript>
@@ -748,11 +777,11 @@ function getRandomPrompts(count = 4) {
   function makeRing() { const r = document.createElement('span'); r.className = 'ring'; r.setAttribute('aria-hidden', 'true'); return r; }
 
   let toastTimer;
-  function toast(msg) {
+  function toast(msg, ms) {
     toastEl.textContent = msg;
     toastEl.classList.add('show');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 1600);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), ms || 1600);
   }
 
   async function copyText(text) {
@@ -887,10 +916,7 @@ function getRandomPrompts(count = 4) {
         });
         b.prepend(g);
       }
-      const eb = document.createElement('button');
-      eb.type = 'button'; eb.className = 'msg-edit'; eb.dataset.edit = '1';
-      eb.setAttribute('aria-label', 'Edit message'); eb.innerHTML = icon('edit');
-      el.append(eb, b);
+      el.append(b);
     } else {
       el.appendChild(makeAvatar('sm'));
       const col = document.createElement('div'); col.className = 'msg-col';
@@ -1586,6 +1612,152 @@ function getRandomPrompts(count = 4) {
     if (e.target.closest('[data-retry]') && retryAction) retryAction();
   });
 
+  // ---- Long-press (ya right-click) par message actions sheet
+  const msgSheet = $('msg-sheet'), sheetScrim = $('sheet-scrim'), sheetList = $('sheet-list'), sheetReact = $('sheet-react');
+  let sheetEl = null, sheetOpenedAt = 0, sheetT = 0, lpTimer = 0, lpPressT = 0, lpStart = null, lpFired = false;
+  const LP_KEY = 'jarvis_lp_hint';
+  function lpHint() {
+    try { if (localStorage.getItem(LP_KEY)) return; localStorage.setItem(LP_KEY, '1'); } catch (e) { return; }
+    setTimeout(() => toast('Message par long press karo', 3200), 900);
+  }
+  function lpTarget(e) {
+    const t = e.target;
+    if (!t || !t.closest) return null;
+    if (t.closest('button, a, textarea, input, .codeblock, .edit-box')) return null;
+    const el = t.closest('.msg');
+    if (!el || el.parentElement !== thread || el.classList.contains('editing') || el.classList.contains('streaming')) return null;
+    return el;
+  }
+  function lpCancel() {
+    clearTimeout(lpTimer); clearTimeout(lpPressT);
+    if (lpStart) { lpStart.el.classList.remove('pressing'); lpStart = null; }
+  }
+  function sheetItem(ic, label, run) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'sheet-item';
+    b.innerHTML = '<span class="p-ic">' + icon(ic) + '</span><span></span>';
+    b.lastChild.textContent = label;
+    b.addEventListener('click', () => { lpFired = false; closeSheet(); run(); });
+    return b;
+  }
+  function openSheet(el) {
+    if (sheetEl) return;
+    const isUser = el.classList.contains('msg-user');
+    const acts = (sel) => el.querySelector('.msg-actions ' + sel);
+    const press = (sel) => () => { const b = acts(sel); if (b) b.click(); };
+    const items = [];
+    let preview = '';
+    if (isUser) {
+      const bubble = el.querySelector('.bubble');
+      preview = (bubble && bubble.textContent || '').trim();
+      if (preview) items.push(['copy', 'Copy', async () => { const ok = await copyText(preview); toast(ok ? 'Copied' : "Couldn't copy"); }]);
+      items.push(['edit', 'Edit message', () => startEdit(el)]);
+    } else {
+      preview = (el._raw || '').replace(/[#*`>_\[\]]/g, '');
+      if (acts('[data-dl]')) items.push(['download', 'Download image', press('[data-dl]')]);
+      if (acts('[data-zoom]')) items.push(['expand', 'View larger', press('[data-zoom]')]);
+      if (acts('[data-copy-msg]')) items.push(['copy', 'Copy', press('[data-copy-msg]')]);
+      const sp = acts('[data-speak]');
+      if (sp) items.push([sp.dataset.on ? 'stop' : 'speaker', sp.dataset.on ? 'Stop listening' : 'Listen', press('[data-speak]')]);
+      const bots = thread.querySelectorAll('.msg-bot');
+      if (acts('[data-regen]') && bots[bots.length - 1] === el && !busy) items.push(['retry', 'Regenerate', press('[data-regen]')]);
+    }
+    if (!items.length) return;
+    sheetEl = el; sheetOpenedAt = Date.now();
+    lpHintDone();
+    $('sheet-who').textContent = isUser ? 'Aap' : 'JARVIS';
+    $('sheet-text').textContent = preview.replace(/\s+/g, ' ').trim().slice(0, 140);
+    sheetList.replaceChildren(...items.map((it) => sheetItem(it[0], it[1], it[2])));
+    sheetReact.replaceChildren();
+    sheetReact.hidden = true;
+    if (!isUser && el._message) {
+      [['up', 'thumbup', 'Helpful'], ['down', 'thumbdown', 'Not helpful']].forEach(([k, ic, label]) => {
+        const b = document.createElement('button');
+        b.type = 'button'; b.dataset.feedback = k;
+        b.setAttribute('aria-pressed', String(el._message.feedback === k));
+        b.innerHTML = icon(ic) + '<span>' + label + '</span>';
+        b.addEventListener('click', () => { lpFired = false; closeSheet(); press('[data-feedback="' + k + '"]')(); });
+        sheetReact.appendChild(b);
+      });
+      sheetReact.hidden = false;
+    }
+    el.classList.remove('pressing');
+    el.classList.add('msg-hot');
+    clearTimeout(sheetT);
+    msgSheet.hidden = false; sheetScrim.hidden = false;
+    void msgSheet.offsetWidth;
+    msgSheet.classList.add('open'); sheetScrim.classList.add('open');
+    try { if (navigator.vibrate) navigator.vibrate(14); } catch (e) {}
+    // message sheet ke peeche na chhup jaye
+    requestAnimationFrame(() => {
+      if (!sheetEl) return;
+      const r = el.getBoundingClientRect();
+      const limit = window.innerHeight - msgSheet.offsetHeight - 14;
+      const dy = Math.min(r.bottom - limit, r.top - 70);
+      if (dy > 4) messagesEl.scrollBy({ top: dy, behavior: 'smooth' });
+    });
+    const first = sheetList.querySelector('button');
+    if (first && matchMedia('(hover: hover)').matches) first.focus({ preventScroll: true });
+  }
+  function lpHintDone() { try { localStorage.setItem(LP_KEY, '1'); } catch (e) {} }
+  function closeSheet() {
+    if (!sheetEl) return;
+    sheetEl.classList.remove('msg-hot'); sheetEl = null;
+    msgSheet.style.transition = ''; msgSheet.style.transform = '';
+    msgSheet.classList.remove('open'); sheetScrim.classList.remove('open');
+    clearTimeout(sheetT);
+    sheetT = setTimeout(() => { if (!sheetEl) { msgSheet.hidden = true; sheetScrim.hidden = true; } }, 280);
+  }
+  sheetScrim.addEventListener('click', () => { if (Date.now() - sheetOpenedAt > 300) closeSheet(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && sheetEl) closeSheet(); });
+
+  // neeche swipe karke band karo
+  (function () {
+    const grab = $('sheet-grab');
+    let y0 = null, dy = 0;
+    grab.addEventListener('pointerdown', (e) => { y0 = e.clientY; dy = 0; msgSheet.style.transition = 'none'; try { grab.setPointerCapture(e.pointerId); } catch (err) {} });
+    grab.addEventListener('pointermove', (e) => { if (y0 === null) return; dy = Math.max(0, e.clientY - y0); msgSheet.style.transform = 'translateY(' + dy + 'px)'; });
+    const end = () => {
+      if (y0 === null) return;
+      const d = dy; y0 = null; dy = 0;
+      msgSheet.style.transition = '';
+      if (d > 70) closeSheet(); else msgSheet.style.transform = '';
+    };
+    grab.addEventListener('pointerup', end);
+    grab.addEventListener('pointercancel', end);
+  })();
+
+  thread.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'mouse' || (e.button && e.button !== 0)) return;
+    const el = lpTarget(e);
+    if (!el) return;
+    lpCancel();
+    lpStart = { x: e.clientX, y: e.clientY, el };
+    lpPressT = setTimeout(() => { if (lpStart) el.classList.add('pressing'); }, 140);
+    lpTimer = setTimeout(() => {
+      if (!lpStart) return;
+      lpStart = null; lpFired = true;
+      setTimeout(() => { lpFired = false; }, 700);
+      el.classList.remove('pressing');
+      openSheet(el);
+    }, 380);
+  });
+  thread.addEventListener('pointermove', (e) => {
+    if (lpStart && Math.hypot(e.clientX - lpStart.x, e.clientY - lpStart.y) > 10) lpCancel();
+  });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach((n) => thread.addEventListener(n, lpCancel));
+  messagesEl.addEventListener('scroll', lpCancel, { passive: true });
+  thread.addEventListener('contextmenu', (e) => {
+    const el = lpTarget(e);
+    if (!el) return;
+    e.preventDefault();
+    if (sheetEl || lpFired) return;
+    lpCancel();
+    openSheet(el);
+  });
+  // long press chhodne par jo click bane use nigal lo
+  thread.addEventListener('click', (e) => { if (lpFired) { e.stopPropagation(); e.preventDefault(); lpFired = false; } }, true);
+
   function syncSidebarA11y() {
     const hidden = !desktopMQ.matches && !app.classList.contains('sidebar-open');
     if ('inert' in sidebar) sidebar.inert = hidden;
@@ -1648,7 +1820,7 @@ function getRandomPrompts(count = 4) {
       if (timer) { clearTimeout(timer); timer = 0; }
       if (!acc) return;
       const storedBot = pushMessage(chatId, 'bot', acc);
-      if (el && el.isConnected) { draw(); el.classList.remove('streaming'); el._raw = acc; if (storedBot) el._message = storedBot; }
+      if (el && el.isConnected) { draw(); el.classList.remove('streaming'); el._raw = acc; if (storedBot) el._message = storedBot; lpHint(); }
       else if (chatId === currentChatId) appendMessage(storedBot || { role: 'bot', content: acc });
       if (live) player.end();
     };
