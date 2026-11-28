@@ -11,7 +11,7 @@ import threading
 import time
 from collections import OrderedDict
 from contextlib import contextmanager
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from urllib.parse import quote
 
 import requests
@@ -189,6 +189,9 @@ def init_db():
         c.execute("CREATE TABLE IF NOT EXISTS events (ts INTEGER, client_id TEXT, mode TEXT)")
         c.execute("CREATE INDEX IF NOT EXISTS idx_events_ts ON events (ts)")
         c.execute("CREATE TABLE IF NOT EXISTS settings (k TEXT PRIMARY KEY, v TEXT)")
+        # Helpful / Not helpful feedback. Sirf rating + mode save hota hai, chat ka text kabhi nahi.
+        c.execute("CREATE TABLE IF NOT EXISTS feedback (client_id TEXT, msg_id TEXT, rating TEXT, mode TEXT, ts INTEGER, PRIMARY KEY (client_id, msg_id))")
+        c.execute("CREATE INDEX IF NOT EXISTS idx_feedback_ts ON feedback (ts)")
 
 def get_setting(key: str, default: str = "") -> str:
     with db() as c:
@@ -1128,6 +1131,130 @@ def admin_settings(body: SettingsRequest, request: Request, x_admin_key: str = H
     set_setting("paused", "1" if body.paused else "0")
     set_setting("pause_message", body.pause_message.strip()[:200])
     return {"ok": True}
+
+# ---------------------------------------------------------------------------
+# FEEDBACK: chat ke Helpful / Not helpful buttons ka data (admin panel ke Feedback page ke liye)
+# ---------------------------------------------------------------------------
+class FeedbackRequest(BaseModel):
+    client_id: str
+    msg_id: str
+    rating: str = ""      # "up", "down", ya "" (feedback hata diya)
+    mode: str = "normal"
+
+_fb_hits = {}
+
+def fb_rate_ok(ip: str, limit: int = 120) -> bool:
+    now = time.time()
+    recent = [t for t in _fb_hits.get(ip, []) if now - t < 60]
+    ok = len(recent) < limit
+    if ok:
+        recent.append(now)
+    _fb_hits[ip] = recent
+    if len(_fb_hits) > 5000:
+        for k in [k for k, v in _fb_hits.items() if not v or now - v[-1] > 120]:
+            _fb_hits.pop(k, None)
+    return ok
+
+@app.post("/feedback")
+def post_feedback(req: FeedbackRequest, request: Request):
+    ip = request.client.host if request.client else "?"
+    if not fb_rate_ok(ip):
+        return fail("Bahut jaldi jaldi feedback aa raha hai. Thoda ruko.", 429)
+    cid = clean_cid(req.client_id)
+    mid = re.sub(r"[^A-Za-z0-9-]", "", req.msg_id or "")[:40]
+    if not cid or len(mid) < 4:
+        return fail("Feedback sahi format mein nahi hai.", 400)
+    if req.rating not in ("up", "down", ""):
+        return fail("Rating sahi nahi hai.", 400)
+    mode = req.mode if req.mode in MODE_NOTES else "normal"
+    try:
+        with db() as c:
+            if req.rating == "":
+                c.execute("DELETE FROM feedback WHERE client_id=? AND msg_id=?", (cid, mid))
+            else:
+                # sirf wahi device jo pehle chat kar chuka hai (random ID se spam na ho)
+                if not c.execute("SELECT 1 FROM users WHERE client_id=?", (cid,)).fetchone():
+                    return fail("Device pehchana nahi gaya.", 404)
+                c.execute(
+                    "INSERT INTO feedback (client_id, msg_id, rating, mode, ts) VALUES (?,?,?,?,?) "
+                    "ON CONFLICT(client_id, msg_id) DO UPDATE SET rating=excluded.rating, mode=excluded.mode, ts=excluded.ts",
+                    (cid, mid, req.rating, mode, int(time.time())))
+    except Exception:
+        log.exception("feedback save failed")
+        return fail("Feedback save nahi hua.", 500)
+    return {"ok": True}
+
+def ist_days(days: int) -> list:
+    base = datetime.utcnow() + IST
+    return [(base - timedelta(days=i)).strftime("%Y-%m-%d") for i in range(days - 1, -1, -1)]
+
+def ist_day_start_ts(date_str: str) -> int:
+    """IST ke us din ki shuruaat (00:00) ka unix timestamp."""
+    return int((datetime.strptime(date_str, "%Y-%m-%d") - IST).replace(tzinfo=timezone.utc).timestamp())
+
+@app.get("/admin/feedback")
+def admin_feedback(request: Request, days: int = 30, x_admin_key: str = Header(default="")):
+    require_admin(request, x_admin_key)
+    days = max(1, min(days, 60))
+    dates = ist_days(days)
+    since = ist_day_start_ts(dates[0])
+    day_expr = "date(ts + 19800, 'unixepoch')"
+    with db() as c:
+        all_time = {r: n for r, n in c.execute("SELECT rating, COUNT(*) FROM feedback GROUP BY rating")}
+        in_range = {r: n for r, n in c.execute("SELECT rating, COUNT(*) FROM feedback WHERE ts >= ? GROUP BY rating", (since,))}
+        by_mode = {}
+        for m, r, n in c.execute("SELECT mode, rating, COUNT(*) FROM feedback WHERE ts >= ? GROUP BY mode, rating", (since,)):
+            by_mode.setdefault(m, {"up": 0, "down": 0})[r] = n
+        per_day = {}
+        for d, r, n in c.execute(f"SELECT {day_expr}, rating, COUNT(*) FROM feedback WHERE ts >= ? GROUP BY 1, 2", (since,)):
+            per_day.setdefault(d, {"up": 0, "down": 0})[r] = n
+        recent = [{"ts": r[0], "rating": r[1], "mode": r[2], "name": r[3] or "", "client_id": (r[4] or "")[:8]}
+                  for r in c.execute(
+                      "SELECT f.ts, f.rating, f.mode, u.name, f.client_id FROM feedback f "
+                      "LEFT JOIN users u ON u.client_id = f.client_id ORDER BY f.ts DESC LIMIT 25")]
+    series = [{"date": d, "up": per_day.get(d, {}).get("up", 0), "down": per_day.get(d, {}).get("down", 0)} for d in dates]
+    return {
+        "days": days,
+        "all_time": {"up": all_time.get("up", 0), "down": all_time.get("down", 0)},
+        "range": {"up": in_range.get("up", 0), "down": in_range.get("down", 0)},
+        "by_mode": by_mode, "series": series, "recent": recent, "server_time": int(time.time()),
+    }
+
+@app.get("/admin/analytics")
+def admin_analytics(request: Request, days: int = 30, x_admin_key: str = Header(default="")):
+    require_admin(request, x_admin_key)
+    days = max(1, min(days, 60))
+    dates = ist_days(days)
+    since = ist_day_start_ts(dates[0])
+    prev_since = since - days * 86400
+    day_expr = "date(ts + 19800, 'unixepoch')"
+    with db() as c:
+        modes = {m: {"messages": n, "users": u} for m, n, u in c.execute(
+            "SELECT mode, COUNT(*), COUNT(DISTINCT client_id) FROM events WHERE ts >= ? GROUP BY mode", (since,))}
+        prev_modes = {m: n for m, n in c.execute(
+            "SELECT mode, COUNT(*) FROM events WHERE ts >= ? AND ts < ? GROUP BY mode", (prev_since, since))}
+        per_day = {}
+        for d, m, n in c.execute(f"SELECT {day_expr}, mode, COUNT(*) FROM events WHERE ts >= ? GROUP BY 1, 2", (since,)):
+            per_day.setdefault(d, {})[m] = n
+        users_day = {d: u for d, u in c.execute(f"SELECT {day_expr}, COUNT(DISTINCT client_id) FROM events WHERE ts >= ? GROUP BY 1", (since,))}
+        hours = [0] * 24
+        for h, n in c.execute("SELECT CAST(strftime('%H', ts + 19800, 'unixepoch') AS INTEGER), COUNT(*) FROM events WHERE ts >= ? GROUP BY 1", (since,)):
+            if 0 <= h < 24:
+                hours[h] = n
+        active_users = c.execute("SELECT COUNT(DISTINCT client_id) FROM events WHERE ts >= ?", (since,)).fetchone()[0]
+        prev_total = c.execute("SELECT COUNT(*) FROM events WHERE ts >= ? AND ts < ?", (prev_since, since)).fetchone()[0]
+        devices = {(d or "Other"): n for d, n in c.execute("SELECT device, COUNT(*) FROM users GROUP BY device")}
+    series = []
+    for d in dates:
+        mm = per_day.get(d, {})
+        series.append({"date": d, "total": sum(mm.values()), "users": users_day.get(d, 0), "modes": mm})
+    return {
+        "days": days,
+        "totals": {"messages": sum(v["messages"] for v in modes.values()), "users": active_users, "prev_messages": prev_total},
+        "modes": modes, "prev_modes": prev_modes, "series": series, "hours": hours, "devices": devices,
+        "server_time": int(time.time()),
+    }
+
 
 if __name__ == "__main__":
     import uvicorn

@@ -123,6 +123,29 @@ td .id{color:var(--mut);font-size:12px;font-family:ui-monospace,monospace}
 .toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);background:#10224a;border:1px solid var(--line);padding:10px 18px;border-radius:12px;opacity:0;pointer-events:none;transition:.2s;z-index:80}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 .ov{display:none}
+.br{margin:0 0 15px}
+.br .bh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:6px;flex-wrap:wrap}
+.br .bh b{font-weight:700}
+.br small{color:var(--mut);font-size:12.5px}
+.br .dl{font-weight:700;font-size:12.5px;color:var(--green)}
+.br .dl.neg{color:#ff8b8b}
+.bt{height:10px;border-radius:99px;background:rgba(120,150,220,.1);overflow:hidden;display:flex}
+.bt i{display:block;height:100%;transition:width .4s}
+.bt i:first-child{border-radius:99px 0 0 99px}.bt i:last-child{border-radius:0 99px 99px 0}.bt i:only-child{border-radius:99px}
+.lgd{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;color:#b4c0df;font-size:13px}
+.lgd span{display:inline-flex;align-items:center;gap:6px}
+.lgd i{width:10px;height:10px;border-radius:50%}
+.pgh{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.pgh .t{border-left:4px solid var(--blue);padding-left:12px}
+.pgh h1{font-size:24px;font-weight:800}
+.pgh p{color:var(--mut)}
+.grid2{display:grid;grid-template-columns:1.4fr 1fr;gap:14px;margin-bottom:14px}
+.grid2e{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
+.fbi{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:700;background:rgba(127,141,176,.15);color:var(--mut)}
+.note{color:var(--mut);font-size:12.5px;margin-top:10px}
+#ana-stats .stat,#fb-stats .stat{padding-bottom:52px}
+#ana-stats .stat .d,#fb-stats .stat .d{position:static;display:block;clear:both;padding-top:6px;font-size:12px}
+@media(max-width:900px){.grid2,.grid2e{grid-template-columns:1fr}}
 @media(max-width:1180px){.stats{grid-template-columns:repeat(2,1fr)}.row3{grid-template-columns:1fr 1fr}.row3>.srv{grid-column:1/-1}}
 @media(max-width:900px){
  .app{grid-template-columns:1fr}
@@ -152,6 +175,8 @@ td .id{color:var(--mut);font-size:12px;font-family:ui-monospace,monospace}
     <div class="brand"><div class="logo" data-logo>J</div><b>JARVIS</b><span>Admin Panel</span></div>
     <button class="nav on" data-view="dash"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Dashboard</button>
     <button class="nav" data-view="users"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.8c2 .6 3.2 2.3 3.5 5.2"/></svg>Users</button>
+    <button class="nav" data-view="ana"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Analytics</button>
+    <button class="nav" data-view="fb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 11v9H4a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1zM7 11l4-8a2.5 2.5 0 0 1 2.5 2.7L13 9h5.5a2 2 0 0 1 2 2.3l-1.2 7A2 2 0 0 1 17.3 20H7"/></svg>Feedback</button>
     <button class="nav" data-view="set"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</button>
     <div class="sstat"><b>JARVIS</b><small id="s-state">All Systems Online</small><svg id="s-spark" viewBox="0 0 200 50" width="100%" height="50" preserveAspectRatio="none"></svg></div>
   </aside>
@@ -180,6 +205,8 @@ td .id{color:var(--mut);font-size:12px;font-family:ui-monospace,monospace}
         <div class="card"><div class="hd"><h3>Recent Activity</h3><button class="btn sm" data-go="users">View All</button></div><ul class="act" id="act"></ul></div>
         <div class="card"><h3>Quick Actions</h3><div class="qa">
           <button class="btn" data-go="users">👥 Manage Users</button>
+          <button class="btn" data-go="ana">📊 Analytics</button>
+          <button class="btn" data-go="fb">👍 Feedback</button>
           <button class="btn" data-go="set">🛠 Maintenance</button>
           <button class="btn" id="qa-ref">⟳ Refresh Data</button>
           <button class="btn" id="qa-out">⎋ Logout</button></div></div>
@@ -192,6 +219,35 @@ td .id{color:var(--mut);font-size:12px;font-family:ui-monospace,monospace}
       <div class="tw"><table><thead><tr>
         <th data-sort="name">Name</th><th data-sort="device">Device</th><th data-sort="messages">Msgs</th><th data-sort="first_seen">Joined</th><th data-sort="last_seen">Last seen</th><th>Status</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
     </div></section>
+
+    <section id="v-ana" hidden>
+      <div class="pgh"><div class="t"><h1>Analytics 📊</h1><p>Kaun sa mode kitna use ho raha hai, aur kab.</p></div>
+        <div class="seg" id="ana-range"><button data-d="7">7D</button><button data-d="30" class="on">30D</button><button data-d="60">60D</button></div></div>
+      <div class="stats" id="ana-stats"></div>
+      <div class="grid2">
+        <div class="card"><h3>Mode Usage</h3><div id="ana-modes"></div><div class="note">Percent = kul requests mein hissa. Tir (▲▼) = pichhle same-length period se badlav.</div></div>
+        <div class="card"><h3>Feature Share</h3><div class="donutw"><div class="donut" id="ana-donut"></div><div class="leg" id="ana-leg"></div></div></div>
+      </div>
+      <div class="card" style="margin-bottom:14px"><h3>Daily Mode Trend</h3><div class="chart" id="ana-trend"></div><div class="lgd" id="ana-trend-leg"></div></div>
+      <div class="grid2e">
+        <div class="card"><h3>Peak Hours (IST)</h3><div class="chart" id="ana-hours"></div><div class="note" id="ana-peak"></div></div>
+        <div class="card"><h3>Devices</h3><div id="ana-dev"></div></div>
+      </div>
+    </section>
+
+    <section id="v-fb" hidden>
+      <div class="pgh"><div class="t"><h1>Feedback 👍</h1><p>Users ne Helpful / Not helpful kitna dabaya.</p></div>
+        <div class="seg" id="fb-range"><button data-d="7">7D</button><button data-d="30" class="on">30D</button><button data-d="60">60D</button></div></div>
+      <div class="stats" id="fb-stats"></div>
+      <div class="grid2">
+        <div class="card"><h3>Feedback Trend</h3><div class="chart" id="fb-trend"></div><div class="lgd"><span><i style="background:#22c55e"></i>Helpful</span><span><i style="background:#ef4444"></i>Not helpful</span></div></div>
+        <div class="card"><h3>Satisfaction</h3><div class="donutw"><div class="donut" id="fb-donut"></div><div class="leg" id="fb-leg"></div></div></div>
+      </div>
+      <div class="grid2e">
+        <div class="card"><h3>Mode ke hisaab se</h3><div id="fb-modes"></div></div>
+        <div class="card"><h3>Recent Feedback</h3><ul class="act" id="fb-recent"></ul><div class="note">Chat ka text save nahi hota, sirf rating aur mode.</div></div>
+      </div>
+    </section>
 
     <section id="v-set" hidden><div class="card"><h3>Maintenance</h3><div class="field">
       <label class="sw"><input type="checkbox" id="paused"> Maintenance mode ON (chat band)</label>
@@ -208,6 +264,7 @@ td .id{color:var(--mut);font-size:12px;font-family:ui-monospace,monospace}
   const $ = (id) => document.getElementById(id);
   const NS = 'http://www.w3.org/2000/svg';
   let KEY = ''; try { KEY = sessionStorage.getItem('jv_admin') || ''; } catch (e) {}
+  let ANA = null, FB = null, anaDays = 30, fbDays = 30;
   let DATA = null, days = 30, metric = 'messages', sortKey = 'last_seen', sortDir = -1, timer = 0, loading = false, view = 'dash';
 
   const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
@@ -265,6 +322,17 @@ td .id{color:var(--mut);font-size:12px;font-family:ui-monospace,monospace}
     svg.append(defs, sv('path', { d: d + `L${w} ${h}L0 ${h}Z`, fill: `url(#${id})` }), sv('path', { d, fill: 'none', stroke: color, 'stroke-width': 2, 'stroke-linejoin': 'round' }));
   }
 
+  function statCards(box, cards) {
+    box.replaceChildren();
+    cards.forEach(([c, ic, n, l, d, vals]) => {
+      const e = el('div', 'card stat ' + c), i = el('div', 'ic', ic), s = sv('svg', { class: 'sp', viewBox: '0 0 200 50', preserveAspectRatio: 'none' });
+      e.append(i, el('div', 'n', typeof n === 'string' ? n : short(n)), el('div', 'l', l));
+      if (d) { const dd = el('div', 'd', d); if (String(d).startsWith('▼')) dd.style.color = '#ff8b8b'; e.appendChild(dd); }
+      e.appendChild(s); box.appendChild(e);
+      spark(s, vals && vals.length ? vals : [0, 0], getComputedStyle(e).getPropertyValue('--c').trim() || '#2f8bff');
+    });
+  }
+
   function render() {
     const t = DATA.totals, S = DATA.series, now = DATA.server_time;
     const cards = [
@@ -273,14 +341,7 @@ td .id{color:var(--mut);font-size:12px;font-family:ui-monospace,monospace}
       ['c3', '⚡', t.online_now, 'Online Now', num(t.active_7d) + ' (7 din)', S.map((d) => d.users)],
       ['c4', '📈', t.active_today, 'Active Today', t.blocked ? num(t.blocked) + ' blocked' : '', S.map((d) => d.messages)]
     ];
-    const box = $('stats'); box.replaceChildren();
-    cards.forEach(([c, ic, n, l, d, vals]) => {
-      const e = el('div', 'card stat ' + c), i = el('div', 'ic', ic), s = sv('svg', { class: 'sp', viewBox: '0 0 200 50', preserveAspectRatio: 'none' });
-      e.append(i, el('div', 'n', short(n)), el('div', 'l', l));
-      if (d) e.appendChild(el('div', 'd', d));
-      e.appendChild(s); box.appendChild(e);
-      spark(s, vals, getComputedStyle(e).getPropertyValue('--c').trim() || '#2f8bff');
-    });
+    statCards($('stats'), cards);
     spark($('s-spark'), S.map((d) => d.messages), '#22c55e');
 
     const paused = !!DATA.settings.paused;
@@ -389,11 +450,187 @@ td .id{color:var(--mut);font-size:12px;font-family:ui-monospace,monospace}
     catch (err) { toast(err.message || 'Failed'); }
   }
 
+  // ---------- Analytics + Feedback pages ----------
+  const modeInfo = (m) => MODES[m] || [m, '#64748b'];
+  const shortMode = (m) => modeInfo(m)[0].replace(' Assistant', '').replace(' Mode', '');
+  const pct = (a, b) => (b ? Math.round(a / b * 100) : 0);
+  const emptyNote = (host, t) => { host.replaceChildren(el('div', 'empty', t)); };
+  function delta(now, prev) {
+    if (!prev) return now ? 'naya' : '';
+    const p = Math.round((now - prev) / prev * 100);
+    return (p >= 0 ? '▲ ' : '▼ ') + Math.abs(p) + '% vs pichhla';
+  }
+  const dmy = (d) => d.slice(8) + '/' + d.slice(5, 7);
+
+  function donutInto(host, leg, items, big, small) {
+    host.replaceChildren(); leg.replaceChildren();
+    const total = items.reduce((a, x) => a + x[1], 0);
+    if (!total) { host.appendChild(el('div', 'empty', 'Abhi data nahi')); return; }
+    const r = 70, C = 2 * Math.PI * r, svg = sv('svg', { viewBox: '0 0 176 176' });
+    svg.appendChild(sv('circle', { cx: 88, cy: 88, r, fill: 'none', stroke: 'rgba(120,150,220,.1)', 'stroke-width': 22 }));
+    let off = 0;
+    items.forEach(([label, n, color]) => {
+      if (!n) return;
+      const len = n / total * C;
+      svg.appendChild(sv('circle', { cx: 88, cy: 88, r, fill: 'none', stroke: color, 'stroke-width': 22, 'stroke-dasharray': `${Math.max(0, len - 2)} ${C}`, 'stroke-dashoffset': -off }));
+      off += len;
+    });
+    items.forEach(([label, n, color]) => {
+      const row = el('div'), dotI = el('i'); dotI.style.background = color;
+      row.append(dotI, el('span', '', label), el('b', '', num(n) + ' · ' + pct(n, total) + '%')); leg.appendChild(row);
+    });
+    const c = el('div'); c.append(el('b', '', big), el('small', '', small)); host.append(svg, c);
+  }
+
+  // Stacked bar chart: S = [{label, tipLabel, v:{key:n}}], keys = order of stacking
+  function stackChart(host, S, keys, color, name, xl) {
+    host.replaceChildren();
+    const W = 640, H = 240, L = 38, B = 28, T = 14, R = 14, n = S.length;
+    const tot = S.map((d) => keys.reduce((a, k) => a + (d.v[k] || 0), 0));
+    const top = Math.ceil(Math.max(4, ...tot) / 4) * 4, bw = (W - L - R) / Math.max(1, n), gap = Math.min(4, bw * .25);
+    const Y = (v) => H - B - (v / top) * (H - B - T);
+    const svg = sv('svg', { viewBox: `0 0 ${W} ${H}` });
+    for (let k = 0; k <= 4; k++) {
+      const v = top / 4 * k, y = Y(v);
+      svg.appendChild(sv('line', { x1: L, x2: W - R, y1: y, y2: y, stroke: 'rgba(120,150,220,.12)' }));
+      const tx = sv('text', { x: L - 8, y: y + 4, 'text-anchor': 'end', fill: '#7f8db0', 'font-size': 11 }); tx.textContent = short(Math.round(v)); svg.appendChild(tx);
+    }
+    S.forEach((d, i) => {
+      let y = H - B;
+      keys.forEach((k) => {
+        const v = d.v[k] || 0; if (!v) return;
+        const h = v / top * (H - B - T); y -= h;
+        svg.appendChild(sv('rect', { x: L + i * bw + gap / 2, y, width: Math.max(1, bw - gap), height: Math.max(1, h), rx: 2, fill: color(k) }));
+      });
+      if (xl(d, i, n)) { const tx = sv('text', { x: L + i * bw + bw / 2, y: H - 8, 'text-anchor': 'middle', fill: '#7f8db0', 'font-size': 11 }); tx.textContent = d.label; svg.appendChild(tx); }
+    });
+    const tip = el('div', 'tip'); tip.hidden = true; host.append(svg, tip);
+    const show = (ev) => {
+      const r = svg.getBoundingClientRect(), x = (ev.clientX - r.left) / r.width * W, i = Math.floor((x - L) / bw);
+      if (i < 0 || i >= n) { tip.hidden = true; return; }
+      const d = S[i], parts = keys.filter((k) => d.v[k]).map((k) => name(k) + ' ' + num(d.v[k]));
+      tip.textContent = d.tip + ': ' + num(tot[i]) + (parts.length > 1 ? ' (' + parts.join(', ') + ')' : '');
+      const fx = (L + i * bw + bw / 2) / W, fy = Y(tot[i]) / H;
+      tip.style.left = (fx * 100) + '%'; tip.style.top = (fy * 100) + '%'; tip.hidden = false;
+      tip.style.transform = fx > .78 ? 'translate(-88%,-125%)' : fx < .15 ? 'translate(-12%,-125%)' : 'translate(-50%,-125%)';
+    };
+    svg.addEventListener('pointermove', show); svg.addEventListener('pointerdown', show);
+    svg.addEventListener('pointerleave', () => { tip.hidden = true; });
+  }
+  const labelStep = (n) => Math.max(1, Math.ceil(n / 7));
+
+  function barRows(host, items, total, withDelta) {
+    host.replaceChildren();
+    if (!items.length) { emptyNote(host, 'Abhi data nahi'); return; }
+    const mx = Math.max(1, ...items.map((x) => x.n));
+    items.forEach((x) => {
+      const row = el('div', 'br'), h = el('div', 'bh'), l = el('b', '', x.name), r = el('span');
+      r.append(el('small', '', num(x.n) + ' · ' + pct(x.n, total) + '%' + (x.users != null ? ' · ' + num(x.users) + ' users' : '') + (withDelta ? ' ' : '')));
+      if (withDelta && x.dl) { const dl = el('span', 'dl' + (x.dl.startsWith('▼') ? ' neg' : ''), x.dl.replace(' vs pichhla', '')); r.appendChild(dl); }
+      h.append(l, r);
+      const bar = el('div', 'bt'), i = el('i'); i.style.width = Math.max(3, x.n / mx * 100) + '%'; i.style.background = x.color; i.style.boxShadow = '0 0 10px ' + x.color + '77'; bar.appendChild(i);
+      row.append(h, bar); host.appendChild(row);
+    });
+  }
+
+  function drawAna() {
+    const A = ANA, T = A.totals, S = A.series;
+    const rows = Object.entries(A.modes).sort((a, b) => b[1].messages - a[1].messages);
+    const top = rows[0], avg = T.users ? (T.messages / T.users).toFixed(1) : '0';
+    statCards($('ana-stats'), [
+      ['c1', '📊', T.messages, 'Total Requests', delta(T.messages, T.prev_messages), S.map((d) => d.total)],
+      ['c2', '👥', T.users, 'Active Users', '', S.map((d) => d.users)],
+      ['c3', '⚖️', avg, 'Avg / User', '', S.map((d) => d.total)],
+      ['c4', '🏆', top ? shortMode(top[0]) : '—', 'Top Mode', top ? pct(top[1].messages, T.messages) + '% share' : '', S.map((d) => d.total)]
+    ]);
+    barRows($('ana-modes'), rows.map(([m, v]) => ({ name: modeInfo(m)[0], n: v.messages, users: v.users, color: modeInfo(m)[1], dl: delta(v.messages, A.prev_modes[m] || 0) })), T.messages, true);
+    donutInto($('ana-donut'), $('ana-leg'), rows.map(([m, v]) => [modeInfo(m)[0], v.messages, modeInfo(m)[1]]),
+      top ? pct(top[1].messages, T.messages) + '%' : '0%', top ? shortMode(top[0]) : '');
+
+    const keys = rows.map((r) => r[0]);
+    const tdata = S.map((d) => ({ label: dmy(d.date), tip: d.date.slice(5), v: d.modes }));
+    const st = labelStep(S.length);
+    if (!T.messages) emptyNote($('ana-trend'), 'Is period mein koi data nahi');
+    else stackChart($('ana-trend'), tdata, keys, (k) => modeInfo(k)[1], (k) => shortMode(k), (d, i, n) => i % st === 0 || i === n - 1);
+    const lg = $('ana-trend-leg'); lg.replaceChildren();
+    keys.forEach((k) => { const sp = el('span'), i = el('i'); i.style.background = modeInfo(k)[1]; sp.append(i, document.createTextNode(modeInfo(k)[0])); lg.appendChild(sp); });
+
+    const hd = A.hours.map((n, h) => ({ label: String(h).padStart(2, '0'), tip: String(h).padStart(2, '0') + ':00 - ' + String(h).padStart(2, '0') + ':59', v: { n } }));
+    if (!T.messages) { emptyNote($('ana-hours'), 'Abhi data nahi'); $('ana-peak').textContent = ''; }
+    else {
+      stackChart($('ana-hours'), hd, ['n'], () => '#2f8bff', () => 'msgs', (d, i) => i % 3 === 0);
+      const pk = A.hours.indexOf(Math.max(...A.hours));
+      $('ana-peak').textContent = 'Sabse busy time: ' + String(pk).padStart(2, '0') + ':00 - ' + String(pk).padStart(2, '0') + ':59 (' + num(A.hours[pk]) + ' requests)';
+    }
+    const dev = Object.entries(A.devices).sort((a, b) => b[1] - a[1]), dt = dev.reduce((a, [, n]) => a + n, 0);
+    const pal = ['#2f8bff', '#8b5cf6', '#22c55e', '#f59e0b', '#ec4899', '#06b6d4'];
+    barRows($('ana-dev'), dev.map(([d, n], i) => ({ name: d, n, color: pal[i % pal.length] })), dt, false);
+  }
+
+  function drawFb() {
+    const F = FB, R = F.range, A = F.all_time, tot = R.up + R.down, S = F.series;
+    const sat = tot ? Math.round(R.up / tot * 100) : 0;
+    statCards($('fb-stats'), [
+      ['c3', '👍', R.up, 'Helpful', 'kul ' + num(A.up), S.map((d) => d.up)],
+      ['c4', '👎', R.down, 'Not helpful', 'kul ' + num(A.down), S.map((d) => d.down)],
+      ['c1', '😊', tot ? sat + '%' : '—', 'Satisfaction', '', S.map((d) => d.up)],
+      ['c2', '💬', tot, 'Total Feedback', 'kul ' + num(A.up + A.down), S.map((d) => d.up + d.down)]
+    ]);
+    const st = labelStep(S.length);
+    if (!tot) emptyNote($('fb-trend'), 'Is period mein koi feedback nahi');
+    else stackChart($('fb-trend'), S.map((d) => ({ label: dmy(d.date), tip: d.date.slice(5), v: { up: d.up, down: d.down } })), ['up', 'down'],
+      (k) => (k === 'up' ? '#22c55e' : '#ef4444'), (k) => (k === 'up' ? 'Helpful' : 'Not helpful'), (d, i, n) => i % st === 0 || i === n - 1);
+    donutInto($('fb-donut'), $('fb-leg'), [['Helpful', R.up, '#22c55e'], ['Not helpful', R.down, '#ef4444']], sat + '%', 'Helpful');
+
+    const host = $('fb-modes'); host.replaceChildren();
+    const ms = Object.entries(F.by_mode).sort((a, b) => (b[1].up + b[1].down) - (a[1].up + a[1].down));
+    if (!ms.length) emptyNote(host, 'Abhi data nahi');
+    ms.forEach(([m, v]) => {
+      const t = v.up + v.down, row = el('div', 'br'), h = el('div', 'bh'), r = el('span');
+      r.append(el('small', '', '👍 ' + num(v.up) + '  👎 ' + num(v.down) + ' · '), el('span', 'dl' + (pct(v.up, t) < 50 ? ' neg' : ''), pct(v.up, t) + '% khush'));
+      h.append(el('b', '', modeInfo(m)[0]), r);
+      const bar = el('div', 'bt'), a = el('i'), b = el('i'); a.style.width = pct(v.up, t) + '%'; a.style.background = '#22c55e'; b.style.width = (100 - pct(v.up, t)) + '%'; b.style.background = '#ef4444';
+      if (v.up) bar.appendChild(a); if (v.down) bar.appendChild(b);
+      row.append(h, bar); host.appendChild(row);
+    });
+
+    const ul = $('fb-recent'); ul.replaceChildren();
+    if (!F.recent.length) ul.appendChild(el('li', 'empty', 'Abhi koi feedback nahi aaya'));
+    F.recent.slice(0, 10).forEach((e) => {
+      const li = el('li'), ic = el('span', 'ai', e.rating === 'up' ? '👍' : '👎'), tx = el('span', 'at');
+      tx.append(document.createTextNode((e.name || 'Anonymous') + ' '), el('span', 'fbi', shortMode(e.mode)));
+      li.append(ic, tx, el('time', '', ago(e.ts, F.server_time))); ul.appendChild(li);
+    });
+  }
+
+  function viewError(err) {
+    if (err.status === 401 || err.status === 429 || err.status === 503) { try { sessionStorage.removeItem('jv_admin'); } catch (e) {} KEY = ''; showLogin(err.message); }
+    else toast('Server se data nahi aaya');
+  }
+  let anaBusy = false, fbBusy = false;
+  async function loadAna(manual) {
+    if (anaBusy) return; anaBusy = true;
+    try { ANA = await api('/admin/analytics?days=' + anaDays); drawAna(); if (manual) toast('Refreshed'); }
+    catch (err) { viewError(err); } finally { anaBusy = false; }
+  }
+  async function loadFb(manual) {
+    if (fbBusy) return; fbBusy = true;
+    try { FB = await api('/admin/feedback?days=' + fbDays); drawFb(); if (manual) toast('Refreshed'); }
+    catch (err) { viewError(err); } finally { fbBusy = false; }
+  }
+  const loadView = (manual) => { if (view === 'ana') loadAna(manual); else if (view === 'fb') loadFb(manual); };
+  document.querySelectorAll('#ana-range,#fb-range').forEach((box) => box.addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    box.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
+    if (box.id === 'ana-range') { anaDays = +b.dataset.d; loadAna(false); } else { fbDays = +b.dataset.d; loadFb(false); }
+  }));
+
   function go(v) {
     view = v;
-    ['dash', 'users', 'set'].forEach((k) => { $('v-' + k).hidden = k !== v; });
+    ['dash', 'users', 'ana', 'fb', 'set'].forEach((k) => { $('v-' + k).hidden = k !== v; });
     document.querySelectorAll('.nav').forEach((n) => n.classList.toggle('on', n.dataset.view === v));
     $('dash').classList.remove('open'); scrollTo(0, 0);
+    loadView(false);
   }
   document.querySelectorAll('[data-view],[data-go]').forEach((b) => b.addEventListener('click', () => go(b.dataset.view || b.dataset.go)));
   $('burger').addEventListener('click', () => $('dash').classList.toggle('open'));
@@ -403,9 +640,9 @@ td .id{color:var(--mut);font-size:12px;font-family:ui-monospace,monospace}
   $('q').addEventListener('input', () => { if (!DATA) return; if (view !== 'users') go('users'); renderUsers(); });
   document.addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); $('q').focus(); } });
   document.querySelectorAll('th[data-sort]').forEach((th) => th.addEventListener('click', () => { const k = th.dataset.sort; if (sortKey === k) sortDir *= -1; else { sortKey = k; sortDir = k === 'name' || k === 'device' ? 1 : -1; } if (DATA) renderUsers(); }));
-  $('refresh').addEventListener('click', () => load(true));
-  $('qa-ref').addEventListener('click', () => load(true));
-  const out = () => { try { sessionStorage.removeItem('jv_admin'); } catch (e) {} KEY = ''; DATA = null; showLogin(''); };
+  $('refresh').addEventListener('click', () => { load(true); loadView(false); });
+  $('qa-ref').addEventListener('click', () => { load(true); loadView(false); });
+  const out = () => { try { sessionStorage.removeItem('jv_admin'); } catch (e) {} KEY = ''; DATA = null; ANA = null; FB = null; showLogin(''); };
   $('logout').addEventListener('click', out); $('qa-out').addEventListener('click', out);
   $('save-maint').addEventListener('click', () => saveMaint($('paused').checked, $('pause-msg').value));
   $('srv-btn').addEventListener('click', () => { if (DATA) saveMaint(!DATA.settings.paused, DATA.settings.pause_message || ''); });
@@ -416,7 +653,7 @@ td .id{color:var(--mut);font-size:12px;font-family:ui-monospace,monospace}
     await load(false); $('login-btn').disabled = false; $('pw').value = '';
     if (!$('dash').hidden) startTimer();
   });
-  function startTimer() { clearInterval(timer); timer = setInterval(() => { if (document.visibilityState === 'visible') load(false); }, 30000); }
+  function startTimer() { clearInterval(timer); timer = setInterval(() => { if (document.visibilityState === 'visible') { load(false); loadView(false); } }, 30000); }
   if (KEY) load(false).then(() => { if (!$('dash').hidden) startTimer(); }); else showLogin('');
 })();
 </script>

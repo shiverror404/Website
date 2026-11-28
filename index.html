@@ -1157,6 +1157,7 @@ function getRandomPrompts(count = 4) {
     const chat = getChat(chatId);
     if (!chat) return false;
     const stored = { role, content };
+    if (role === 'bot') { stored.mid = newMsgId(); stored.mode = S.mode || 'normal'; }
     chat.messages.push(stored);
     if (role === 'user' && chat.messages.length === 1) {
       chat.title = content.substring(0, 25) + (content.length > 25 ? '...' : '');
@@ -1165,6 +1166,33 @@ function getRandomPrompts(count = 4) {
     }
     saveSoon();
     return stored;
+  }
+
+  // Feedback ko admin panel tak bhejna. Chat ka text nahi jata, sirf rating + mode + anonymous ID.
+  const FB_URL = API_URL.replace(/\/chat$/, '/feedback');
+  function newMsgId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+  async function sendFeedback(message) {
+    if (!CLIENT_ID || !message) return false;
+    if (!message.mid) message.mid = newMsgId();
+    try {
+      const r = await fetch(FB_URL, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, keepalive: true,
+        body: JSON.stringify({ client_id: CLIENT_ID, msg_id: message.mid, rating: message.feedback || '', mode: message.mode || S.mode || 'normal' })
+      });
+      return r.ok;
+    } catch (e) { return false; }
+  }
+  // Purana feedback (jo sirf phone mein tha) ek baar server par bhej do. Ek run mein max 40, baaki agli baar.
+  async function syncOldFeedback() {
+    if (!CLIENT_ID) return;
+    const todo = [];
+    allChats.forEach((c) => (c.messages || []).forEach((m) => { if (m && m.role === 'bot' && m.feedback && !m.mid) todo.push(m); }));
+    let changed = false;
+    for (const m of todo.slice(0, 40)) {
+      m.mid = newMsgId(); m.mode = m.mode || 'normal';
+      if (await sendFeedback(m)) changed = true; else { delete m.mid; break; }
+    }
+    if (changed) saveSoon();
   }
 
   const NATIVE_SIZING = !!(window.CSS && CSS.supports && CSS.supports('field-sizing', 'content'));
@@ -1591,6 +1619,7 @@ function getRandomPrompts(count = 4) {
         button.setAttribute('aria-pressed', String(active));
       });
       writeStore();
+      sendFeedback(message);
       toast(message.feedback === 'up' ? 'Thanks for the feedback!' : message.feedback === 'down' ? 'Feedback saved' : 'Feedback cleared');
       return;
     }
@@ -2412,6 +2441,7 @@ function getRandomPrompts(count = 4) {
 
   if (allChats.length === 0) createNewChat();
   else { currentChatId = allChats[allChats.length - 1].id; renderChat(); renderHistoryList(); }
+  setTimeout(syncOldFeedback, 5000);
   autosize();
 })();
 </script>
