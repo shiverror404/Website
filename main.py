@@ -102,6 +102,9 @@ NO_FAKE_IMAGE_RULE = (
     "- The app creates the image automatically when the user clearly asks for one, for example: ek robot ki image banao.\n"
     "- If the user asks whether you can make images, say yes and tell them to just describe what they want, with one short example.\n"
     "- You never draw inside chat text. NEVER write markdown images, image links or fake attachments.\n"
+    "- NEVER say an image is being created, generated, ready, or will appear. NEVER promise or write download links, imgur links or file names. "
+    "Image creation is done by the app itself, not by your chat reply. If the user asks for a picture and you are replying in text, "
+    "say in one short line: just describe the image, for example: ek neon robot ki image banao.\n"
 )
 
 LANGUAGE_RULE = (

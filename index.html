@@ -359,6 +359,17 @@
   .imgwait { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 16px; text-align: center; color: var(--accent); }
   .imgwait .ic { width: 38px; height: 38px; animation: pulse 1.4s ease-in-out infinite; }
   .imgstatus { font-size: .84rem; color: var(--muted); min-height: 1.3em; }
+  .imgpr { max-width: 92%; font-size: .8rem; line-height: 1.4; color: var(--text); opacity: .85; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+  .imgprog { width: min(70%, 240px); height: 6px; border-radius: 99px; background: color-mix(in srgb, var(--accent) 16%, transparent); overflow: hidden; }
+  .imgprog i { display: block; height: 100%; width: 0; border-radius: 99px; background: linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 55%, #fff)); box-shadow: 0 0 12px var(--glow-soft); transition: width .35s ease-out; }
+  .imgtime { font-size: .74rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .imgbar { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .imgbtn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 38px; padding: 0 16px; border-radius: 12px; font-size: .86rem; font-weight: 600; color: var(--text); background: color-mix(in srgb, var(--accent) 12%, var(--surface-2)); border: 1px solid color-mix(in srgb, var(--accent) 38%, var(--line)); transition: background .15s, transform .1s; }
+  .imgbtn:hover { background: color-mix(in srgb, var(--accent) 22%, var(--surface-2)); }
+  .imgbtn:active { transform: scale(.97); }
+  .imgbtn.pri { background: var(--accent); color: #04121c; border-color: transparent; }
+  .imgbtn .ic { width: 17px; height: 17px; }
+  .msg-actions [data-dl], .msg-actions [data-zoom] { display: none; }
   .imgcap { margin-top: 8px; font-size: .84rem; line-height: 1.45; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
   .imggone { position: absolute; inset: 0; display: grid; place-items: center; padding: 18px; text-align: center; color: var(--muted); font-size: .86rem; line-height: 1.5; }
   dialog.lightbox { width: min(96vw, 920px); max-height: 96dvh; padding: 10px; }
@@ -1302,6 +1313,43 @@ function getRandomPrompts(count = 4) {
   const IMG_VERB = /\b(ban[aeiou]\w*|bn[aeiou]\w*|generate|create|make|draw|design|paint|imagine|render)\b/i;
   const IMG_NOT = /\b(kaise|kaisey|kese|how|explain|samjhao|code|script|program|python|html|css|svg|javascript|tutorial|api|photoshop|canva|powerpoint|ppt|excel|flowchart|diagram|graph|chart|table)\b/i;
   const fullImg = new WeakMap();
+  // Full quality image IndexedDB mein rakhte hain (localStorage mein sirf chhoti thumbnail), taaki reload ke baad bhi HD download mile.
+  const idb = (() => {
+    let p;
+    const open = () => p || (p = new Promise((res, rej) => {
+      try { const r = indexedDB.open('jarvis_imgs', 1); r.onupgradeneeded = () => r.result.createObjectStore('full'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }
+      catch (e) { rej(e); }
+    }));
+    const run = (mode, fn) => open().then((db) => new Promise((res, rej) => {
+      const tx = db.transaction('full', mode); const out = fn(tx.objectStore('full'));
+      tx.oncomplete = () => res(out ? out.result : undefined); tx.onerror = () => rej(tx.error);
+    }));
+    return {
+      put: (k, v) => run('readwrite', (st) => st.put(v, k)).catch(() => {}),
+      get: (k) => run('readonly', (st) => st.get(k)).catch(() => null),
+      keys: () => run('readonly', (st) => st.getAllKeys()).catch(() => []),
+      del: (k) => run('readwrite', (st) => st.delete(k)).catch(() => {})
+    };
+  })();
+  async function pruneImgDb() {
+    const keep = new Set(imageMsgs().map((m) => m.mid).filter(Boolean));
+    (await idb.keys() || []).forEach((k) => { if (!keep.has(k)) idb.del(k); });
+  }
+  // AI kabhi kabhi chat mein jhooth bolta hai ki "image ban rahi hai / yeh lo link". Aisa jawab pakadne ke patterns:
+  const IMG_RETRY = /\b(again|dobara|dubara|phir|fir|where|kahan|kidhar|nahi dikh\w*|nhi dikh\w*|not showing|can'?t see|cannot see|send|bhej\w*|show|dikha\w*|ok+a?y*|haan|han|yes|yep|go ahead|karo|kar do|retry|try|ready|wait)\b/i;
+  const IMG_ABILITY_Q = /\b(can you|could you|kya tum|kya aap|kar sakte|bana sakte|sakta hai|sakte ho|possible)\b/i;
+  const FAKE_IMG_CLAIM = /(imgur\.com|download link|direct link|https?:\/\/\S+\.(png|jpe?g|webp)\b|!\[[^\]]*\]\()|(\b(being (created|generated|made)|is (ready|generated|created)|has been (generated|created)|i['\u2019]?ll generate|i['\u2019]?m generating|hang tight|appear (right )?here|pop up|will show|ban raha hai|ban rahi hai|bana raha hoon|bana diya|ban gayi|ban gaya)\b)/i;
+  const claimsFakeImage = (t) => FAKE_IMG_CLAIM.test(String(t || ''));
+  function rescuePrompt(chat, text) {
+    const users = chat.messages.filter((m) => m && m.role === 'user').slice(-8).reverse();
+    for (const m of users) {
+      const c = String(m.content || '').trim();
+      if (!c) continue;
+      if (c.length < 60 && IMG_RETRY.test(c) && !IMG_VERB.test(c)) continue;
+      return cleanImgPrompt(c).slice(0, 500);
+    }
+    return cleanImgPrompt(text).slice(0, 500);
+  }
   const INTENT_URL = API_URL.replace(/\/chat$/, '/intent');
   let imaging = false, imgPh = null;
 
@@ -1345,6 +1393,7 @@ function getRandomPrompts(count = 4) {
       const im = new Image(); im.alt = msg.userPrompt || 'Generated image'; im.decoding = 'async'; im.src = src;
       im.addEventListener('load', () => { if (im.naturalWidth && im.naturalHeight) fr.style.setProperty('--ar', im.naturalWidth + ' / ' + im.naturalHeight); });
       fr.appendChild(im);
+      if (msg.mid && !fullImg.get(msg)) idb.get(msg.mid).then((v) => { if (v && typeof v === 'string') { fullImg.set(msg, v); im.src = v; } });
     } else {
       const g = document.createElement('div'); g.className = 'imggone';
       g.textContent = 'Ye image storage bachane ke liye hata di gayi. Dobara banane ke liye wahi prompt phir bhejo.';
@@ -1352,19 +1401,27 @@ function getRandomPrompts(count = 4) {
     }
     card.appendChild(fr);
     if (msg.userPrompt) { const cap = document.createElement('div'); cap.className = 'imgcap'; cap.textContent = msg.userPrompt; card.appendChild(cap); }
+    if (src) {
+      const bar = document.createElement('div'); bar.className = 'imgbar';
+      const mk = (attr, label, ic, pri) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'imgbtn' + (pri ? ' pri' : ''); b.setAttribute(attr, '1'); b.innerHTML = icon(ic) + '<span>' + label + '</span>'; return b; };
+      bar.append(mk('data-dl', 'Download', 'download', true), mk('data-zoom', 'Bada dekho', 'expand', false));
+      card.appendChild(bar);
+    }
     return card;
   }
 
-  function buildImgPlaceholder(ratio) {
+  function buildImgPlaceholder(ratio, prompt) {
     const el = document.createElement('div'); el.className = 'msg msg-bot enter';
     el.appendChild(makeAvatar('sm'));
     const col = document.createElement('div'); col.className = 'msg-col';
     const card = document.createElement('div'); card.className = 'imgcard';
     const fr = document.createElement('div'); fr.className = 'imgframe loading';
     fr.style.setProperty('--ar', RATIO_CSS[ratio] || RATIO_CSS.square);
-    fr.innerHTML = '<div class="imgwait">' + icon('imagine') + '<span class="imgstatus"></span></div>';
+    fr.innerHTML = '<div class="imgwait">' + icon('imagine') + '<span class="imgstatus"></span><div class="imgprog"><i></i></div><span class="imgtime"></span><span class="imgpr"></span></div>';
     card.appendChild(fr); col.appendChild(card); el.appendChild(col);
     el._status = fr.querySelector('.imgstatus');
+    el._bar = fr.querySelector('.imgprog i'); el._time = fr.querySelector('.imgtime');
+    fr.querySelector('.imgpr').textContent = prompt ? '\u201c' + String(prompt).slice(0, 120) + '\u201d' : '';
     return el;
   }
 
@@ -1372,20 +1429,25 @@ function getRandomPrompts(count = 4) {
     if (images && images.length) return;
     const chat = getChat(chatId); if (!chat) return;
     const last = chat.messages[chat.messages.length - 1];
-    if (!last || last.role !== 'bot' || last.imgPrompt || !/!\[[^\]]*\]\((?!https?:\/\/)[^)]*\)/.test(last.content)) return;
+    if (!last || last.role !== 'bot' || last.imgPrompt) return;
+    const md = /!\[[^\]]*\]\((?!https?:\/\/)[^)]*\)/.test(last.content);
+    const claim = claimsFakeImage(last.content) && !IMG_ABILITY_Q.test(text) && mayWantImage(chat, text, 3);
+    if (!md && !claim) return;
     chat.messages.pop();
     if (chatId === currentChatId && thread.lastElementChild) thread.lastElementChild.remove();
     const um = chat.messages[chat.messages.length - 1];
     const gen = { style: 'auto', ratio: 'square' };
     if (um && um.role === 'user') { um.gen = gen; um.intent = 'image'; }
     persist();
-    await generateImage(chatId, text, gen);
+    await generateImage(chatId, rescuePrompt(chat, text), gen);
   }
 
-  function mayWantImage(chat, text) {
+  function mayWantImage(chat, text, back = 2) {
     if (IMG_PREFIX.test(text) || IMG_NOUN.test(text)) return true;
-    const lb = chat.messages[chat.messages.length - 2];
-    return !!(lb && lb.imgPrompt && text.length < 160);
+    // "Make a neon robot dancing in city" jaise message mein 'image' shabd nahi hota, par ye image hi hai
+    if (text.length <= 300 && IMG_VERB.test(text) && !IMG_NOT.test(text)) return true;
+    const lb = chat.messages[chat.messages.length - back];
+    return !!(lb && lb.role === 'bot' && text.length < 160 && (lb.imgPrompt || claimsFakeImage(lb.content)));
   }
   async function classifyImage(chat, text) {
     if (IMG_PREFIX.test(text)) return { intent: 'image', style: 'auto', ratio: 'square' };
@@ -1410,7 +1472,7 @@ function getRandomPrompts(count = 4) {
     const prompt = (gen.prompt || typed).slice(0, 500);
     busy = true; imaging = true; pendingChatId = chatId;
     autosize(); clearError(); updateTyping();
-    imgPh = buildImgPlaceholder(gen.ratio);
+    imgPh = buildImgPlaceholder(gen.ratio, prompt);
     if (chatId === currentChatId) {
       const empty = thread.querySelector('.empty'); if (empty) empty.remove();
       thread.appendChild(imgPh); scrollToBottom(false);
@@ -1419,6 +1481,13 @@ function getRandomPrompts(count = 4) {
     const tick = () => { if (imgPh && imgPh._status) imgPh._status.textContent = IMG_STAGES[Math.min(k++, IMG_STAGES.length - 1)]; };
     tick();
     const stageTimer = setInterval(tick, 4500);
+    const t0 = Date.now();
+    const progTimer = setInterval(() => {
+      if (!imgPh || !imgPh._bar) return;
+      const sec = (Date.now() - t0) / 1000;
+      imgPh._bar.style.width = (92 * (1 - Math.exp(-sec / 22))).toFixed(1) + '%';
+      imgPh._time.textContent = Math.floor(sec) + 's';
+    }, 300);
     const controller = new AbortController();
     activeController = controller;
     const timeoutId = setTimeout(() => controller.abort(), IMG_TIMEOUT_MS);
@@ -1439,8 +1508,10 @@ function getRandomPrompts(count = 4) {
           stored.img = thumb; stored.ratio = gen.ratio || 'square'; stored.style = gen.style || 'auto'; stored.ts = Date.now();
           if (!thumb) stored.imgGone = true;
           fullImg.set(stored, data.image);
+          idb.put(stored.mid, data.image);
           dropOldImages(IMG_KEEP);
           writeStore();
+          pruneImgDb();
         }
         if (imgPh) { imgPh.remove(); imgPh = null; }
         if (chatId === currentChatId && stored) appendMessage(stored);
@@ -1455,7 +1526,7 @@ function getRandomPrompts(count = 4) {
         showError(timedOut ? 'Image banne mein bahut time lag gaya.' : "Couldn't reach the server.", timedOut ? 'Dobara try karo.' : 'Check your connection and try again.', retry);
       }
     } finally {
-      clearInterval(stageTimer); clearTimeout(timeoutId);
+      clearInterval(stageTimer); clearInterval(progTimer); clearTimeout(timeoutId);
       if (imgPh) { imgPh.remove(); imgPh = null; }
       busy = false; imaging = false; pendingChatId = null; stoppedByUser = false;
       updateTyping(); autosize();
@@ -1463,14 +1534,20 @@ function getRandomPrompts(count = 4) {
     }
   }
 
-  function downloadImage(msg) {
-    const src = fullImg.get(msg) || msg.img;
+  async function downloadImage(msg) {
+    let src = fullImg.get(msg);
+    if (!src && msg.mid) { src = await idb.get(msg.mid); if (src) fullImg.set(msg, src); }
+    src = src || msg.img;
     if (!src) { toast('Image available nahi hai'); return; }
     const ext = /^data:image\/png/.test(src) ? 'png' : /^data:image\/webp/.test(src) ? 'webp' : 'jpg';
     const slug = String(msg.userPrompt || 'image').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 30) || 'image';
     const a = document.createElement('a');
-    a.href = src; a.download = 'jarvis-' + slug + '.' + ext;
+    let blobUrl = '';
+    try { blobUrl = URL.createObjectURL(await (await fetch(src)).blob()); } catch (e) { blobUrl = ''; }
+    a.href = blobUrl || src; a.download = 'jarvis-' + slug + '.' + ext;
     document.body.appendChild(a); a.click(); a.remove();
+    if (blobUrl) setTimeout(() => URL.revokeObjectURL(blobUrl), 4000);
+    toast('Download ho raha hai');
     if (!fullImg.get(msg)) toast('Ye saved chhoti copy hai. Full quality ke liye dobara banao');
   }
 
@@ -2442,6 +2519,7 @@ function getRandomPrompts(count = 4) {
   if (allChats.length === 0) createNewChat();
   else { currentChatId = allChats[allChats.length - 1].id; renderChat(); renderHistoryList(); }
   setTimeout(syncOldFeedback, 5000);
+  setTimeout(pruneImgDb, 8000);
   autosize();
 })();
 </script>
