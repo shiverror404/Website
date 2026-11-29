@@ -515,6 +515,14 @@
   @media (hover: hover) { .rail-btn:not(.active):hover { color: var(--text); background: color-mix(in srgb, var(--accent) 10%, transparent); } }
   html[data-theme="light"] .rail-btn.active { color: var(--accent); border-color: var(--accent); }
 
+  /* rail = slide-in drawer, opens only from the hamburger */
+  .app { grid-template-columns: minmax(0, 1fr); }
+  .rail { position: fixed; top: 0; bottom: 0; left: 0; z-index: 40; width: max(var(--rail), 76px); height: 100vh; height: 100dvh; padding-top: calc(22px + env(safe-area-inset-top)); transform: translateX(-105%); visibility: hidden; transition: transform .26s cubic-bezier(.2,.8,.2,1), visibility 0s linear .26s; }
+  .app.rail-open .rail { transform: none; visibility: visible; transition: transform .26s cubic-bezier(.2,.8,.2,1), visibility 0s; box-shadow: 1px 0 0 color-mix(in srgb, var(--accent-2) 40%, transparent), 10px 0 40px rgba(0,0,0,.55), 6px 0 28px var(--glow-soft); }
+  .rail-scrim { position: fixed; inset: 0; z-index: 35; background: rgba(2,7,17,.55); backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px); opacity: 0; visibility: hidden; transition: opacity .26s, visibility 0s linear .26s; }
+  .app.rail-open .rail-scrim { opacity: 1; visibility: visible; transition: opacity .26s, visibility 0s; }
+  @media (prefers-reduced-motion: reduce) { .rail, .rail-scrim { transition: none !important; } }
+
   /* history page = the old sidebar, now a full page */
   .sidebar { padding: 0; gap: 0; background: none; border: 0; box-shadow: none; border-radius: 0; }
   .sidebar .topbar { flex: none; }
@@ -696,6 +704,7 @@
 
 <div class="app" id="app" data-view="home">
 
+  <div class="rail-scrim" id="rail-scrim"></div>
   <nav class="rail" id="rail" aria-label="Main navigation">
     <button class="rail-btn active" type="button" data-view="home" aria-current="page"><svg class="ic" aria-hidden="true"><use href="#i-home"/></svg><span>Home</span></button>
     <button class="rail-btn" type="button" data-view="history"><svg class="ic" aria-hidden="true"><use href="#i-history"/></svg><span>History</span></button>
@@ -726,7 +735,7 @@
 
   <main class="main view">
     <header class="topbar">
-      <button class="icon-btn" id="menu-btn" type="button" aria-label="Open history" aria-controls="sidebar"><svg class="ic"><use href="#i-menu"/></svg></button>
+      <button class="icon-btn" id="menu-btn" type="button" aria-label="Open menu" aria-controls="rail" aria-expanded="false"><svg class="ic"><use href="#i-menu"/></svg></button>
       <h1 class="chat-title" id="chat-title">New Chat</h1>
       <button class="text-btn" id="clear-btn" type="button" aria-label="Clear this chat"><svg class="ic"><use href="#i-eraser"/></svg><span>Clear</span></button>
       <button class="icon-btn" id="settings-btn" type="button" aria-label="Settings" title="Settings"><svg class="ic"><use href="#i-sliders"/></svg></button>
@@ -773,7 +782,7 @@
   </main>
 
   <section class="view page" id="tools" aria-labelledby="tools-title">
-    <header class="topbar"><span class="ph-ic"><svg class="ic" aria-hidden="true"><use href="#i-tools"/></svg></span><h1 class="chat-title" id="tools-title">Tools</h1></header>
+    <header class="topbar"><button class="icon-btn rail-open-btn" type="button" aria-label="Open menu" aria-controls="rail" aria-expanded="false"><svg class="ic"><use href="#i-menu"/></svg></button><span class="ph-ic"><svg class="ic" aria-hidden="true"><use href="#i-tools"/></svg></span><h1 class="chat-title" id="tools-title">Tools</h1></header>
     <div class="page-scroll">
       <div class="sec-title">Mode</div>
       <p class="sec-sub">JARVIS kis style mein jawab de, ye chuno.</p>
@@ -794,7 +803,7 @@
   </section>
 
   <section class="view page" id="premium" aria-labelledby="pm-title">
-    <header class="topbar"><span class="ph-ic"><svg class="ic" aria-hidden="true"><use href="#i-crown"/></svg></span><h1 class="chat-title" id="pm-title">Premium</h1></header>
+    <header class="topbar"><button class="icon-btn rail-open-btn" type="button" aria-label="Open menu" aria-controls="rail" aria-expanded="false"><svg class="ic"><use href="#i-menu"/></svg></button><span class="ph-ic"><svg class="ic" aria-hidden="true"><use href="#i-crown"/></svg></span><h1 class="chat-title" id="pm-title">Premium</h1></header>
     <div class="page-scroll">
       <div class="pm-hero">
         <div class="pm-crown"><svg class="ic" aria-hidden="true"><use href="#i-crown"/></svg></div>
@@ -814,7 +823,7 @@
   </section>
 
   <section class="view page" id="settings" aria-labelledby="set-title">
-    <header class="topbar"><span class="ph-ic"><svg class="ic" aria-hidden="true"><use href="#i-gear"/></svg></span><h1 class="chat-title" id="set-title">Settings</h1></header>
+    <header class="topbar"><button class="icon-btn rail-open-btn" type="button" aria-label="Open menu" aria-controls="rail" aria-expanded="false"><svg class="ic"><use href="#i-menu"/></svg></button><span class="ph-ic"><svg class="ic" aria-hidden="true"><use href="#i-gear"/></svg></span><h1 class="chat-title" id="set-title">Settings</h1></header>
     <div class="page-scroll">
       <div class="sec-title">Voice</div>
       <div class="set-card">
@@ -2121,8 +2130,14 @@ function getRandomPrompts(count = 4) {
     const hidden = app.dataset.view !== 'history';
     if ('inert' in sidebar) sidebar.inert = hidden;
     sidebar.setAttribute('aria-hidden', hidden ? 'true' : 'false');
-    menuBtn.setAttribute('aria-expanded', String(!hidden));
   }
+  const railEl = $('rail'), railScrim = $('rail-scrim');
+  function setRail(open) {
+    app.classList.toggle('rail-open', open);
+    if ('inert' in railEl) railEl.inert = !open;
+    document.querySelectorAll('#menu-btn, .rail-open-btn').forEach((b) => b.setAttribute('aria-expanded', String(open)));
+  }
+  setRail(false);
   function showView(v) {
     if (!VIEWS.includes(v)) v = 'home';
     const prev = app.dataset.view || 'home';
@@ -2133,16 +2148,20 @@ function getRandomPrompts(count = 4) {
       if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
     });
     syncSidebarA11y();
+    setRail(false);
     if (v === 'settings' || v === 'tools') syncSettingsUI();
     if (prev === 'settings' && v !== 'settings') { const c = getChat(); if (!c || !c.messages.length) renderChat(); }
   }
-  function openSidebar() { showView('history'); }
-  function closeSidebar() { if (app.dataset.view === 'history') showView('home'); }
+  function openSidebar() { setRail(!app.classList.contains('rail-open')); }
+  function closeSidebar() { setRail(false); if (app.dataset.view === 'history') showView('home'); }
   menuBtn.addEventListener('click', openSidebar);
+  document.querySelectorAll('.rail-open-btn').forEach((b) => b.addEventListener('click', openSidebar));
+  railScrim.addEventListener('click', () => setRail(false));
   closeSidebarBtn.addEventListener('click', () => showView('home'));
   overlay.addEventListener('click', closeSidebar);
   document.querySelectorAll('.rail-btn').forEach((b) => b.addEventListener('click', () => showView(b.dataset.view)));
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && app.dataset.view !== 'home' && !document.querySelector('dialog[open]')) showView('home'); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && app.classList.contains('rail-open')) { setRail(false); return; }
+    if (e.key === 'Escape' && app.dataset.view !== 'home' && !document.querySelector('dialog[open]')) showView('home'); });
 
   function applyTheme(t) {
     document.documentElement.setAttribute('data-theme', t);
@@ -2938,7 +2957,7 @@ function getRandomPrompts(count = 4) {
   document.addEventListener('keydown', (e) => {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
       e.preventDefault();
-      if (!desktopMQ.matches) openSidebar();
+      showView('history');
       searchEl.focus();
     }
   });
