@@ -900,7 +900,7 @@ def src_crypto(coins):
         v = got.get(c)
         if not v:
             continue
-        inr = f"Rs {v['inr']:,.2f}" if v.get("inr") else "Rs n/a"
+        inr = f"₹{v['inr']:,.2f}" if v.get("inr") else "Rs n/a"
         usd = f"USD {v['usd']:,.4f}".rstrip("0").rstrip(".") if v.get("usd") else "USD n/a"
         ch = v.get("ch")
         lines.append(f"- {c}: {inr} / {usd}" + (f" (24h {ch:+.1f}%)" if ch is not None else ""))
@@ -1075,6 +1075,32 @@ def _india_retail(item):
     return ""
 
 
+def _inr(x):
+    """Indian grouping: 127860 -> 1,27,860"""
+    n = int(round(x)); sign = "-" if n < 0 else ""; d = str(abs(n))
+    if len(d) > 3:
+        d = re.sub(r"(\d+?)(?=(\d\d)+\d$)", r"\1,", d)
+    return sign + d
+
+
+def _parse_retail_gold(txt, ref_g, fx):
+    """goodreturns text se 24K/22K/18K per-gram rate nikalo. ref_g = estimate (24K, Rs/g); sirf usse +-20% ke andar wale numbers lo."""
+    out = {}
+    if not txt or not ref_g:
+        return out
+    ratio = {"24": 1.0, "22": 22 / 24, "18": 18 / 24}
+    for k, rt in ratio.items():
+        m = re.search(k + r"\s*(?:K|Carat|Karat)[^0-9]{0,60}?(?:\u20b9|Rs\.?)?\s*([0-9]{1,3}(?:,[0-9]{2,3})+|[0-9]{4,7})", txt, re.I)
+        if not m:
+            continue
+        v = float(m.group(1).replace(",", ""))
+        for cand in (v, v / 10.0):          # kabhi per 10 g, kabhi per gram likha hota hai
+            if 0.8 * ref_g * rt <= cand <= 1.2 * ref_g * rt:
+                out[k] = cand
+                break
+    return out if "24" in out or "22" in out else {}
+
+
 def _commodity_one(item):
     spot = _spot_usd(item)
     name, unit = _COMMOD[item][2], _COMMOD[item][3]
@@ -1088,28 +1114,40 @@ def _commodity_one(item):
     if item in ("gold", "silver", "platinum"):
         lines.append(f"International in dollars: ${p / OZ_G:,.2f} per gram (${p / OZ_G * 10:,.2f} per 10 g, ${p:,.2f} per oz).")
     extra_jobs = {}
+    gold_ref = None
     if item in ("gold", "silver", "platinum") and fx:
         per_g = p / OZ_G * fx
         mult = (1 + GOLD_DUTY_PCT / 100) * (1 + GST_PCT / 100)
         if item == "gold":
-            lines.append(f"India PARITY (no duty/GST): 24K Rs {per_g * 10:,.0f} per 10 g (Rs {per_g:,.0f}/g); 22K Rs {per_g * 10 * 22 / 24:,.0f} per 10 g; 18K Rs {per_g * 10 * 18 / 24:,.0f} per 10 g.")
-            lines.append(f"India ESTIMATE incl ~{GOLD_DUTY_PCT:g}% import duty + {GST_PCT:g}% GST: 24K Rs {per_g * 10 * mult:,.0f} per 10 g; "
-                         f"22K Rs {per_g * 10 * mult * 22 / 24:,.0f} per 10 g. Real jeweller rates differ by city and making charges are extra.")
+            e = per_g * mult                     # 24K Rs per gram, duty+GST ke saath
+            def _fmt(k, r):
+                g = e * r
+                return f"{k}K \u20b9{_inr(g * 10)} per 10 g (\u20b9{_inr(g)} per gram) (${g * 10 / fx:,.2f} per 10 g)"
+            lines.append(f"India ESTIMATE incl ~{GOLD_DUTY_PCT:g}% import duty + {GST_PCT:g}% GST (formula based, shops are usually a bit higher): "
+                         + "; ".join([_fmt("24", 1), _fmt("22", 22 / 24), _fmt("18", 18 / 24)]) + ".")
+            lines.append(f"India PARITY (before duty/GST, NOT a shop price, mention only as a small note): 24K ₹{per_g:,.0f} per gram.")
+            gold_ref = e
         elif item == "silver":
-            lines.append(f"India PARITY (no duty/GST): Rs {per_g:,.2f} per g, Rs {per_g * 1000:,.0f} per kg.")
-            lines.append(f"India ESTIMATE incl ~{GOLD_DUTY_PCT:g}% duty + {GST_PCT:g}% GST: Rs {per_g * mult:,.2f} per g, Rs {per_g * 1000 * mult:,.0f} per kg. Actual market rate varies.")
+            lines.append(f"India PARITY (no duty/GST): ₹{per_g:,.2f} per g, ₹{per_g * 1000:,.0f} per kg.")
+            lines.append(f"India ESTIMATE incl ~{GOLD_DUTY_PCT:g}% duty + {GST_PCT:g}% GST: ₹{per_g * mult:,.2f} per g, ₹{per_g * 1000 * mult:,.0f} per kg. Actual market rate varies.")
         else:
-            lines.append(f"India parity: Rs {per_g:,.0f} per g (before duty/GST).")
+            lines.append(f"India parity: ₹{per_g:,.0f} per g (before duty/GST).")
     elif item in ("crude", "brent") and fx:
-        lines.append(f"In rupees: about Rs {p * fx:,.0f} per barrel.")
+        lines.append(f"In rupees: about ₹{p * fx:,.0f} per barrel.")
     if item in ("gold", "silver"):
         extra_jobs["retail"] = _page_pool.submit(_india_retail, item)
         extra_jobs["web"] = _page_pool.submit(web_results, f"{item} rate today India {'24 carat 22 carat per 10 gram' if item == 'gold' else 'per kg'}", 3)
         wait(list(extra_jobs.values()), timeout=5)
         try:
             if extra_jobs["retail"].done() and extra_jobs["retail"].result():
-                lines.append("Indian retail page (raw text, may be messy; use only if numbers look close to the estimate): "
-                             + extra_jobs["retail"].result()[:320])
+                raw = extra_jobs["retail"].result()
+                got = _parse_retail_gold(raw, gold_ref, fx) if (item == "gold" and gold_ref and fx) else {}
+                if got:
+                    lines.append("India RETAIL (goodreturns.in, best source for shop-like rates, use these first): " + "; ".join(
+                        f"{k}K \u20b9{_inr(v * 10)} per 10 g (\u20b9{_inr(v)} per gram) (${v * 10 / fx:,.2f} per 10 g)"
+                        for k, v in sorted(got.items(), reverse=True)) + ".")
+                else:
+                    lines.append("Indian retail page (raw text, may be messy; use only if numbers look close to the estimate): " + raw[:320])
         except Exception:
             pass
         try:
@@ -1507,11 +1545,11 @@ RULES = (
     "- Answer the user's actual question directly and briefly, in your normal style and language. Do not dump the whole block. "
     "When useful, say where it comes from or how fresh it is (for example: Google News ke mutabik, abhi ke hisaab se).\n"
     "- If a number is marked ESTIMATE or PARITY (gold, silver), say clearly that it is an estimate and real shop rates differ a bit by city.\n"
-    "- CURRENCY: write rupees with the symbol \u20b9 and dollars with the symbol $. Never swap or mix them. Rs in the data means \u20b9. "
-    "If the user asks in dollars/USD (or says dollar, $, international, ounce), answer in $ first. Otherwise for Indian questions give \u20b9 first "
-    "and add the international $ price in one short line.\n"
-    "- GOLD/SILVER: lead with the ESTIMATE incl duty+GST (closest to what a shop charges). Mention PARITY only as a short note. "
-    "Always say the unit (per gram, per 10 g, per oz) next to every number.\n"
+    "- CURRENCY: write rupees with \u20b9 and dollars with $. Never swap them. Copy the numbers exactly as given in the data, including the Indian comma style "
+    "(\u20b91,27,860). Do not calculate or convert any price yourself.\n"
+    "- GOLD/SILVER format: Indians think in 10 g, so lead with per 10 g, then per gram, then the dollar value in brackets, like: "
+    "24K: \u20b91,27,860 per 10 g (\u20b912,786 per gram) ($1,452 per 10 g). If an India RETAIL line exists use it, else the ESTIMATE line. Never present PARITY as the price. "
+    "Add the date of the data and one line that city and making charges change the final price. If the user asks in dollars or international rate, give $ first.\n"
     "- If the block says it is older data (NOTE), mention that it may be slightly old.\n"
     "- If the data does not contain the answer, say honestly that you could not find it right now. NEVER invent scores, prices, "
     "dates or news. If sources disagree, say so.\n"
