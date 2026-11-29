@@ -208,7 +208,7 @@ td .id{color:var(--mut);font-size:12px;font-family:ui-monospace,monospace}
       </div>
       <div class="row2">
         <div class="card"><div class="hd"><h3>Growth Overview</h3><div class="seg" id="range"><button data-d="7">7D</button><button data-d="30" class="on">30D</button><button data-d="60">60D</button></div></div>
-          <div class="seg" id="metric" style="margin-bottom:6px"><button data-m="messages" class="on">Messages</button><button data-m="users">Users</button></div>
+          <div class="seg" id="metric" style="margin-bottom:6px"><button data-m="messages" class="on">Messages</button><button data-m="users">Users</button><button data-m="visits">Visits</button></div>
           <div class="chart" id="chart"></div></div>
         <div class="card"><h3>Feature Usage</h3><div class="donutw"><div class="donut" id="donut"></div><div class="leg" id="leg"></div></div></div>
       </div>
@@ -347,10 +347,10 @@ td .id{color:var(--mut);font-size:12px;font-family:ui-monospace,monospace}
   function render() {
     const t = DATA.totals, S = DATA.series, now = DATA.server_time;
     const cards = [
-      ['c1', '👥', t.users, 'Total Users', '+' + num(t.new_today) + ' aaj', S.map((d) => d.users)],
+      ['c1', '👥', t.users, 'Total Users', '+' + num(t.new_today) + ' aaj' + (t.blocked ? ' · ' + num(t.blocked) + ' blocked' : ''), S.map((d) => d.users)],
       ['c2', '💬', t.messages, 'Total Messages', '+' + num(t.messages_today) + ' aaj', S.map((d) => d.messages)],
-      ['c3', '⚡', t.online_now, 'Online Now', num(t.active_7d) + ' (7 days)', S.map((d) => d.users)],
-      ['c4', '📈', t.active_today, 'Active Today', t.blocked ? num(t.blocked) + ' blocked' : '', S.map((d) => d.messages)]
+      ['c3', '⚡', t.online_now, 'Online Now', num(t.active_today) + ' active today · ' + num(t.active_7d) + ' (7d)', S.map((d) => d.users)],
+      ['c4', '👁️', t.visits || 0, 'Total Visits', '+' + num(t.visits_today || 0) + ' aaj · ' + num(t.visitors || 0) + ' visitors', S.map((d) => d.visits || 0)]
     ];
     statCards($('stats'), cards);
     spark($('s-spark'), S.map((d) => d.messages), '#22c55e');
@@ -367,28 +367,31 @@ td .id{color:var(--mut);font-size:12px;font-family:ui-monospace,monospace}
   }
 
   function drawPlatforms() {
-    const P = DATA.platforms || { total: { app: 0, web: 0, unknown: 0 }, online: { app: 0, web: 0, unknown: 0 }, active_today: { app: 0, web: 0, unknown: 0 }, active_7d: { app: 0, web: 0, unknown: 0 } };
-    const T = P.total, all = T.app + T.web + T.unknown;
-    $('plat-sum').textContent = num(all) + ' users total';
+    const z = () => ({ app: 0, web: 0 }), zu = () => ({ app: 0, web: 0, unknown: 0 });
+    const P = Object.assign({ visits: z(), visitors: z(), visits_today: z(), visits_7d: z(), total: zu(), online: zu(), active_today: zu(), active_7d: zu() }, DATA.platforms || {});
+    const T = P.total, all = T.app + T.web + T.unknown, V = DATA.totals.visits || 0, VT = DATA.totals.visits_today || 0;
+    $('plat-sum').textContent = num(V) + ' visits · ' + num(VT) + ' today';
     const big = $('plat-big'); big.replaceChildren();
-    [['📱 App', T.app, '#22c55e', P.online.app, P.active_today.app], ['🌐 Web', T.web, '#2f8bff', P.online.web, P.active_today.web]].forEach(([label, n, col, on, today]) => {
+    [['📱 App', 'app', '#22c55e'], ['🌐 Web', 'web', '#2f8bff']].forEach(([label, k, col]) => {
       const b = el('div', 'pb'); b.style.borderColor = col + '66';
-      const v = el('b', '', num(n)); v.style.color = col;
-      b.append(el('small', '', label), v, el('span', '', num(on) + ' online now · ' + num(today) + ' active today'));
+      const v = el('b', '', num(P.visits[k])); v.style.color = col;
+      b.append(el('small', '', label + ' visits'), v,
+        el('span', '', num(P.visitors[k]) + ' visitors · ' + num(T[k]) + ' chatting users'),
+        el('span', '', num(P.visits_today[k]) + ' visits today · ' + num(P.online[k]) + ' online now'));
       big.appendChild(b);
     });
+    const vt = P.visits.app + P.visits.web;
     barRows($('plat-bars'), [
-      { name: '📱 App (installed)', n: T.app, color: '#22c55e' },
-      { name: '🌐 Web (browser)', n: T.web, color: '#2f8bff' },
-      { name: 'Not known yet', n: T.unknown, color: '#64748b' }
-    ].filter((x) => x.n > 0 || x.name !== 'Not known yet'), all, false);
-    $('plat-note').textContent = T.unknown ? 'Not known yet = users who chatted before this update. They get sorted into App or Web the next time they send a message. A user counts under the last way they used JARVIS.' : 'A user counts under the last way they used JARVIS (installed app or browser).';
+      { name: '📱 App visits', n: P.visits.app, color: '#22c55e' },
+      { name: '🌐 Web visits', n: P.visits.web, color: '#2f8bff' }
+    ], vt, false);
+    $('plat-note').textContent = 'A visit = someone opens JARVIS (web or app), even if they never chat. Opening again within 30 minutes does not add a visit. Visitors = unique devices. Chatting users = devices that sent at least one message' + (T.unknown ? ' (' + num(T.unknown) + ' older users not sorted into App or Web yet).' : '.');
   }
 
   function drawChart() {
     const S = DATA.series, key = metric, W = 640, H = 240, L = 38, B = 28, T = 14, R = 14;
     const host = $('chart'); host.replaceChildren();
-    const max = Math.max(4, ...S.map((d) => d[key])), top = Math.ceil(max / 4) * 4;
+    const max = Math.max(4, ...S.map((d) => d[key] || 0)), top = Math.ceil(max / 4) * 4;
     const X = (i) => L + (S.length > 1 ? i * (W - L - R) / (S.length - 1) : 0), Y = (v) => H - B - (v / top) * (H - B - T);
     const svg = sv('svg', { viewBox: `0 0 ${W} ${H}` });
     for (let k = 0; k <= 4; k++) {
@@ -398,10 +401,10 @@ td .id{color:var(--mut);font-size:12px;font-family:ui-monospace,monospace}
     }
     const step = Math.max(1, Math.ceil(S.length / 6));
     S.forEach((d, i) => { if (i % step === 0 || i === S.length - 1) { const tx = sv('text', { x: X(i), y: H - 8, 'text-anchor': 'middle', fill: '#7f8db0', 'font-size': 11 }); tx.textContent = d.date.slice(8) + '/' + d.date.slice(5, 7); svg.appendChild(tx); } });
-    const pts = S.map((d, i) => [X(i), Y(d[key])]);
+    const pts = S.map((d, i) => [X(i), Y(d[key] || 0)]);
     let p = pts.length ? 'M' + pts[0][0] + ' ' + pts[0][1] : '';
     for (let i = 1; i < pts.length; i++) { const mx = (pts[i - 1][0] + pts[i][0]) / 2; p += `C${mx} ${pts[i - 1][1]} ${mx} ${pts[i][1]} ${pts[i][0]} ${pts[i][1]}`; }
-    const col = key === 'users' ? '#8b5cf6' : '#2f8bff';
+    const col = key === 'users' ? '#8b5cf6' : key === 'visits' ? '#22c55e' : '#2f8bff';
     const defs = sv('defs', {}), g = sv('linearGradient', { id: 'ga', x1: 0, y1: 0, x2: 0, y2: 1 });
     g.append(sv('stop', { offset: 0, 'stop-color': col, 'stop-opacity': .4 }), sv('stop', { offset: 1, 'stop-color': col, 'stop-opacity': 0 })); defs.appendChild(g);
     svg.append(defs);
@@ -410,7 +413,7 @@ td .id{color:var(--mut);font-size:12px;font-family:ui-monospace,monospace}
     const tip = el('div', 'tip'); host.append(svg, tip);
     const show = (i) => {
       const d = S[i]; if (!d) return; dot.setAttribute('cx', pts[i][0]); dot.setAttribute('cy', pts[i][1]);
-      tip.textContent = d.date.slice(5) + ': ' + num(d[key]) + (key === 'users' ? ' users' : ' msgs');
+      tip.textContent = d.date.slice(5) + ': ' + num(d[key] || 0) + (key === 'users' ? ' users' : key === 'visits' ? ' visits' : ' msgs');
       const fx = pts[i][0] / W; tip.style.left = (fx * 100) + '%'; tip.style.top = (pts[i][1] / H * 100) + '%';
       tip.style.transform = fx > .8 ? 'translate(-88%,-125%)' : fx < .12 ? 'translate(-12%,-125%)' : 'translate(-50%,-125%)';
     };

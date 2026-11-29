@@ -1103,6 +1103,24 @@
       return v;
     } catch (e) { return ''; }
   })();
+  // Visit: web ya app khulte hi 1 visit (chat na bhi kare). 30 min ke andar dobara kholna naya visit nahi.
+  const VISIT_URL = API_URL.replace(/\/chat$/, '/visit');
+  const VISIT_GAP_MS = 30 * 60 * 1000;
+  function pingVisit() {
+    if (!CLIENT_ID || !navigator.onLine) return;
+    try {
+      const last = Number(localStorage.getItem('jv_last_visit') || 0);
+      if (Date.now() - last < VISIT_GAP_MS) return;
+      localStorage.setItem('jv_last_visit', String(Date.now()));
+    } catch (e) {}
+    try {
+      fetch(VISIT_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, keepalive: true,
+        body: JSON.stringify({ client_id: CLIENT_ID, platform: getPlatform() }) }).catch(() => {});
+    } catch (e) {}
+  }
+  pingVisit();
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') pingVisit(); });
+  window.addEventListener('online', pingVisit);
   const GREETING  = "Hello! I’m JARVIS.";
   const REQUEST_TIMEOUT_MS = 60000;
   // Suggestions ka pool (har baar naye wale uthayega)

@@ -196,6 +196,10 @@ def init_db():
         # Helpful / Not helpful feedback. Sirf rating + mode save hota hai, chat ka text kabhi nahi.
         c.execute("CREATE TABLE IF NOT EXISTS feedback (client_id TEXT, msg_id TEXT, rating TEXT, mode TEXT, ts INTEGER, PRIMARY KEY (client_id, msg_id))")
         c.execute("CREATE INDEX IF NOT EXISTS idx_feedback_ts ON feedback (ts)")
+        # Visits: koi bhi web/app khole to 1 visit, chahe chat kare ya na kare. Sirf device ID + web/app + time.
+        c.execute("CREATE TABLE IF NOT EXISTS visits (ts INTEGER, client_id TEXT, platform TEXT)")
+        c.execute("CREATE INDEX IF NOT EXISTS idx_visits_ts ON visits (ts)")
+        c.execute("CREATE INDEX IF NOT EXISTS idx_visits_cid ON visits (client_id, ts)")
         # Web vs App: purane database mein naya column jodta hai (ek hi baar chalta hai)
         try:
             c.execute("ALTER TABLE users ADD COLUMN platform TEXT DEFAULT ''")
@@ -1134,7 +1138,24 @@ def admin_stats(request: Request, days: int = 14, x_admin_key: str = Header(defa
             for p, n in c.execute(f"SELECT COALESCE(platform,''), COUNT(*) FROM users {where} GROUP BY 1", args):
                 out[p if p in ("app", "web") else "unknown"] += n
             return out
+        # Visits (koi chat kare ya na kare)
+        def vsplit(where="", args=(), distinct=False):
+            out = {"app": 0, "web": 0}
+            col = "COUNT(DISTINCT client_id)" if distinct else "COUNT(*)"
+            for p, n in c.execute(f"SELECT platform, {col} FROM visits {where} GROUP BY 1", args):
+                if p in out:
+                    out[p] = n
+            return out
+        vday = "date(ts + 19800, 'unixepoch')"
+        visits_total = c.execute("SELECT COUNT(*) FROM visits").fetchone()[0]
+        visits_today = c.execute(f"SELECT COUNT(*) FROM visits WHERE {vday}=?", (today,)).fetchone()[0]
+        visitors_total = c.execute("SELECT COUNT(DISTINCT client_id) FROM visits").fetchone()[0]
+        visits_by_day = {d: n for d, n in c.execute(f"SELECT {vday}, COUNT(*) FROM visits WHERE ts >= ? GROUP BY 1", (now - (days + 1) * 86400,))}
         platforms = {
+            "visits": vsplit(),
+            "visitors": vsplit(distinct=True),
+            "visits_today": vsplit(f"WHERE {vday}=?", (today,)),
+            "visits_7d": vsplit("WHERE ts >= ?", (now - 7 * 86400,)),
             "total": plat_split(),
             "online": plat_split("WHERE last_seen >= ?", (now - 300,)),
             "active_today": plat_split("WHERE date(last_seen + 19800, 'unixepoch') = ?", (today,)),
@@ -1144,10 +1165,11 @@ def admin_stats(request: Request, days: int = 14, x_admin_key: str = Header(defa
     for i in range(days - 1, -1, -1):
         d = (datetime.utcnow() + IST - timedelta(days=i)).strftime("%Y-%m-%d")
         m, u = msgs_by_day.get(d, (0, 0))
-        series.append({"date": d, "messages": m, "users": u})
+        series.append({"date": d, "messages": m, "users": u, "visits": visits_by_day.get(d, 0)})
     return {
         "totals": {"users": total_users, "messages": total_msgs, "online_now": online, "blocked": blocked_n,
-                   "new_today": new_today, "active_today": active_today, "messages_today": msgs_today, "active_7d": active_7d},
+                   "new_today": new_today, "active_today": active_today, "messages_today": msgs_today, "active_7d": active_7d,
+                   "visits": visits_total, "visits_today": visits_today, "visitors": visitors_total},
         "modes": modes, "series": series, "users": users, "platforms": platforms,
         "settings": {"paused": get_setting("paused") == "1", "pause_message": get_setting("pause_message")},
         "server_time": now,
@@ -1169,6 +1191,51 @@ def admin_settings(body: SettingsRequest, request: Request, x_admin_key: str = H
     set_setting("paused", "1" if body.paused else "0")
     set_setting("pause_message", body.pause_message.strip()[:200])
     return {"ok": True}
+
+# ---------------------------------------------------------------------------
+# VISITS: web ya app khulte hi 1 visit (chat karna zaruri nahi)
+# Ek device ka 30 minute ke andar dobara kholna naya visit nahi ginta.
+# ---------------------------------------------------------------------------
+VISIT_GAP = 30 * 60
+_visit_hits = {}
+
+class VisitRequest(BaseModel):
+    client_id: str = ""
+    platform: str = ""
+
+def visit_rate_ok(ip: str, limit: int = 40) -> bool:
+    now = time.time()
+    recent = [t for t in _visit_hits.get(ip, []) if now - t < 60]
+    ok = len(recent) < limit
+    if ok:
+        recent.append(now)
+    _visit_hits[ip] = recent
+    if len(_visit_hits) > 5000:
+        for k in [k for k, v in _visit_hits.items() if not v or now - v[-1] > 120]:
+            _visit_hits.pop(k, None)
+    return ok
+
+@app.post("/visit")
+def post_visit(req: VisitRequest, request: Request):
+    ip = request.client.host if request.client else "?"
+    cid = clean_cid(req.client_id)
+    if not cid or not visit_rate_ok(ip):
+        return {"ok": False}
+    plat = "app" if (req.platform or "").strip().lower() == "app" else "web"
+    now = int(time.time())
+    try:
+        with db() as c:
+            last = c.execute("SELECT MAX(ts) FROM visits WHERE client_id=?", (cid,)).fetchone()[0]
+            if last and now - last < VISIT_GAP:
+                counted = False
+            else:
+                c.execute("INSERT INTO visits (ts, client_id, platform) VALUES (?,?,?)", (now, cid, plat))
+                counted = True
+            c.execute("UPDATE users SET platform=? WHERE client_id=?", (plat, cid))  # chat karne walon ka web/app bhi taaza rahe
+    except Exception:
+        log.exception("visit save failed")
+        return {"ok": False}
+    return {"ok": True, "counted": counted}
 
 # ---------------------------------------------------------------------------
 # FEEDBACK: chat ke Helpful / Not helpful buttons ka data (admin panel ke Feedback page ke liye)
