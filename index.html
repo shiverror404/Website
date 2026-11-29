@@ -483,8 +483,26 @@
   .app:not([data-view="history"]) > .stage > .sidebar { display: none; }
   .app:not([data-view="tools"]) > .stage > #tools { display: none; }
   .app:not([data-view="settings"]) > .stage > #settings { display: none; }
+  .app:not([data-view="premium"]) > .stage > #premium { display: none; }
   .scrim { display: none !important; }
   #menu-btn { display: inline-flex; }
+
+
+  /* premium (coming soon) */
+  .pm-hero { position: relative; text-align: center; padding: 26px 16px 22px; margin-top: 6px; border: 1px solid var(--accent-2); border-radius: 22px; background: radial-gradient(120% 90% at 50% 0%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 70%), color-mix(in srgb, var(--surface) 90%, transparent); box-shadow: 0 0 34px var(--glow-soft), inset 0 0 0 1px color-mix(in srgb, var(--accent) 10%, transparent); }
+  .pm-crown { width: 64px; height: 64px; margin: 0 auto 12px; display: grid; place-items: center; border-radius: 50%; color: var(--accent); border: 1px solid var(--accent-2); background: color-mix(in srgb, var(--accent) 12%, transparent); box-shadow: 0 0 28px var(--glow-strong); }
+  .pm-crown .ic { width: 30px; height: 30px; }
+  .pm-badge { display: inline-block; padding: 4px 12px; border-radius: 999px; font-size: .68rem; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: var(--accent); border: 1px solid var(--accent-2); background: color-mix(in srgb, var(--accent) 10%, transparent); }
+  .pm-hero h2 { margin: 12px 0 6px; font-family: var(--display); font-size: clamp(1.35rem, 6vw, 1.8rem); line-height: 1.15; }
+  .pm-hero p { margin: 0 auto; max-width: 34ch; font-size: .86rem; line-height: 1.5; color: var(--muted); }
+  .pm-list { display: grid; gap: 10px; margin-top: 14px; }
+  .pm-item { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid var(--accent-2); border-radius: 16px; background: color-mix(in srgb, var(--surface) 88%, transparent); }
+  .pm-item .p-ic { flex: none; }
+  .pm-item b { display: block; font-size: .9rem; }
+  .pm-item small { display: block; margin-top: 2px; font-size: .76rem; color: var(--muted); }
+  .pm-item .pm-lock { margin-left: auto; flex: none; color: var(--muted); }
+  .pm-item .pm-lock .ic { width: 16px; height: 16px; }
+  .pm-foot { margin: 16px 4px 4px; text-align: center; font-size: .8rem; color: var(--muted); }
 
   /* rail */
   .rail { position: relative; z-index: 5; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: calc(78px + env(safe-area-inset-top)) 6px 16px; background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 7%, var(--surface)), color-mix(in srgb, var(--surface) 88%, #000)); border-right: 1px solid var(--accent-2); box-shadow: 1px 0 0 color-mix(in srgb, var(--accent-2) 40%, transparent), 6px 0 28px var(--glow-soft); overflow-y: auto; scrollbar-width: none; }
@@ -670,6 +688,8 @@
   <symbol id="i-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></symbol>
   <symbol id="i-tools" viewBox="0 0 24 24"><path d="M4 20 15 9"/><path d="m14 4 6 6-3 3-6-6z"/><path d="M5 4v3M3.5 5.5h3M19 17v3M17.5 18.5h3"/></symbol>
   <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
+  <symbol id="i-crown" viewBox="0 0 24 24"><path d="M3 7l4.5 4L12 4l4.5 7L21 7l-2 11H5z"/><path d="M5 21h14"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
   <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></symbol>
   <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
 </svg>
@@ -680,6 +700,7 @@
     <button class="rail-btn active" type="button" data-view="home" aria-current="page"><svg class="ic" aria-hidden="true"><use href="#i-home"/></svg><span>Home</span></button>
     <button class="rail-btn" type="button" data-view="history"><svg class="ic" aria-hidden="true"><use href="#i-history"/></svg><span>History</span></button>
     <button class="rail-btn" type="button" data-view="tools"><svg class="ic" aria-hidden="true"><use href="#i-tools"/></svg><span>Tools</span></button>
+    <button class="rail-btn" type="button" data-view="premium"><svg class="ic" aria-hidden="true"><use href="#i-crown"/></svg><span>Premium</span></button>
     <button class="rail-btn" type="button" data-view="settings"><svg class="ic" aria-hidden="true"><use href="#i-gear"/></svg><span>Settings</span></button>
   </nav>
 
@@ -769,6 +790,26 @@
         <button class="prompt tool-act" type="button" data-act="clear"><span class="p-ic"><svg class="ic" aria-hidden="true"><use href="#i-eraser"/></svg></span><span class="p-tx">Clear chat<small>Current chat saaf karo</small></span><span class="p-go"><svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg></span></button>
         <button class="prompt tool-act" type="button" data-act="theme"><span class="p-ic"><svg class="ic" aria-hidden="true"><use href="#i-sun"/></svg></span><span class="p-tx">Dark / Light theme<small>Theme badlo</small></span><span class="p-go"><svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg></span></button>
       </div>
+    </div>
+  </section>
+
+  <section class="view page" id="premium" aria-labelledby="pm-title">
+    <header class="topbar"><span class="ph-ic"><svg class="ic" aria-hidden="true"><use href="#i-crown"/></svg></span><h1 class="chat-title" id="pm-title">Premium</h1></header>
+    <div class="page-scroll">
+      <div class="pm-hero">
+        <div class="pm-crown"><svg class="ic" aria-hidden="true"><use href="#i-crown"/></svg></div>
+        <span class="pm-badge">Coming soon</span>
+        <h2>JARVIS Premium</h2>
+        <p>Premium abhi ban raha hai. Jaldi aayega, tab tak thoda wait karo.</p>
+      </div>
+      <div class="sec-title" style="margin-top:16px">Kya milega</div>
+      <div class="pm-list">
+      <div class="pm-item"><span class="p-ic"><svg class="ic" aria-hidden="true"><use href="#i-bolt"/></svg></span><span><b>Tez jawab</b><small>Priority speed, kam wait</small></span><span class="pm-lock" aria-hidden="true"><svg class="ic"><use href="#i-lock"/></svg></span></div>
+      <div class="pm-item"><span class="p-ic"><svg class="ic" aria-hidden="true"><use href="#i-spark"/></svg></span><span><b>Zyada power</b><small>Lambi aur behtar baatein</small></span><span class="pm-lock" aria-hidden="true"><svg class="ic"><use href="#i-lock"/></svg></span></div>
+      <div class="pm-item"><span class="p-ic"><svg class="ic" aria-hidden="true"><use href="#i-wave"/></svg></span><span><b>Behtar voice</b><small>Natural aur saaf awaaz</small></span><span class="pm-lock" aria-hidden="true"><svg class="ic"><use href="#i-lock"/></svg></span></div>
+      <div class="pm-item"><span class="p-ic"><svg class="ic" aria-hidden="true"><use href="#i-spark"/></svg></span><span><b>Naye features pehle</b><small>Sabse pehle naya kuch try karo</small></span><span class="pm-lock" aria-hidden="true"><svg class="ic"><use href="#i-lock"/></svg></span></div>
+      </div>
+      <p class="pm-foot">Tab tak JARVIS free mein use karte raho.</p>
     </div>
   </section>
 
@@ -2075,7 +2116,7 @@ function getRandomPrompts(count = 4) {
   thread.addEventListener('click', (e) => { if (lpFired) { e.stopPropagation(); e.preventDefault(); lpFired = false; } }, true);
 
   // ---- views: home / history / tools / settings (left rail) ----
-  const VIEWS = ['home', 'history', 'tools', 'settings'];
+  const VIEWS = ['home', 'history', 'tools', 'premium', 'settings'];
   function syncSidebarA11y() {
     const hidden = app.dataset.view !== 'history';
     if ('inert' in sidebar) sidebar.inert = hidden;
