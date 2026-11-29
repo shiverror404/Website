@@ -349,9 +349,9 @@
   .field.has-text #voice-btn { display: none; }
   .field .attach-strip { padding: 10px 10px 4px; }
   /* Attach sheet: Camera / Photos / Create image */
-  .att-scrim { position: fixed; inset: 0; z-index: 62; background: rgba(2, 6, 14, .5); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); opacity: 0; transition: opacity .22s; }
+  .att-scrim { position: fixed; inset: 0; z-index: 62; background: rgba(2, 6, 14, .62); opacity: 0; transition: opacity .22s; will-change: opacity; }
   .att-scrim.open { opacity: 1; }
-  .att-sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 63; width: min(100%, 460px); margin: 0 auto; padding: 0 14px calc(16px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 4px; background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 9%, var(--surface)), var(--surface) 55%); border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--line)); border-bottom: 0; border-radius: 28px 28px 0 0; box-shadow: 0 -18px 50px rgba(0, 0, 0, .45), 0 -2px 34px var(--glow-soft); transform: translateY(105%); transition: transform .32s cubic-bezier(.2, .9, .25, 1.05); }
+  .att-sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 63; width: min(100%, 460px); margin: 0 auto; padding: 0 14px calc(16px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 4px; background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 9%, var(--surface)), var(--surface) 55%); border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--line)); border-bottom: 0; border-radius: 28px 28px 0 0; box-shadow: 0 -18px 50px rgba(0, 0, 0, .45), 0 -2px 34px var(--glow-soft); transform: translateY(105%); transition: transform .32s cubic-bezier(.2, .9, .25, 1.05); will-change: transform; }
   .att-sheet.open { transform: none; }
   .att-sheet[hidden], .att-scrim[hidden] { display: none; }
   .att-grab { padding: 10px 4px 8px; touch-action: none; cursor: grab; }
@@ -364,24 +364,29 @@
   .att-txt { display: flex; flex-direction: column; gap: 1px; min-width: 0; flex: 1; }
   .att-txt b { font-size: 1.05rem; font-weight: 650; }
   .att-txt small { font-size: .8rem; color: var(--muted); }
-  /* Premium (coming soon) button: Camera ke upar, glowing gold */
-  .att-row.att-prem { position: relative; overflow: hidden; isolation: isolate; margin-bottom: 6px; min-height: 72px; padding: 8px 14px 8px 10px; border-radius: 22px; background: linear-gradient(135deg, rgba(255, 205, 96, .20), rgba(255, 140, 0, .10) 55%, rgba(255, 220, 120, .18)); box-shadow: inset 0 0 0 1px rgba(255, 205, 96, .6), 0 0 22px rgba(255, 185, 60, .38), 0 0 50px rgba(255, 150, 20, .18); animation: premGlow 2.6s ease-in-out infinite; }
-  .att-prem::before { content: ""; position: absolute; top: 0; bottom: 0; left: -60%; width: 45%; z-index: 0; pointer-events: none; background: linear-gradient(100deg, transparent, rgba(255, 244, 190, .55), transparent); transform: skewX(-18deg); animation: premSweep 3.4s ease-in-out infinite; }
+  /* Premium (coming soon) button: Camera ke upar, glowing gold. Sirf transform/opacity animate hote hain (GPU, no repaint/layout) */
+  .att-row.att-prem { position: relative; overflow: hidden; isolation: isolate; margin-bottom: 6px; min-height: 72px; padding: 8px 14px 8px 10px; border-radius: 22px; background: linear-gradient(135deg, rgba(255, 205, 96, .20), rgba(255, 140, 0, .10) 55%, rgba(255, 220, 120, .18)); box-shadow: inset 0 0 0 1px rgba(255, 205, 96, .65), 0 0 26px rgba(255, 185, 60, .42); }
+  .att-prem::before { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 40%; z-index: 0; pointer-events: none; background: linear-gradient(100deg, transparent, rgba(255, 244, 190, .5), transparent); transform: translate3d(-130%, 0, 0) skewX(-18deg); will-change: transform; }
+  .att-prem::after { content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none; border-radius: inherit; background: radial-gradient(120% 140% at 12% 50%, rgba(255, 200, 70, .38), transparent 65%); opacity: .35; will-change: opacity; }
+  .att-sheet.open .att-prem::before { animation: premSweep 3.6s ease-in-out .5s infinite; }
+  .att-sheet.open .att-prem::after { animation: premGlow 2.4s ease-in-out infinite; }
   .att-prem > * { position: relative; z-index: 1; }
-  .att-prem .att-badge { color: #4a2a00; background: radial-gradient(circle at 35% 25%, #fff6bf, #ffc83d 55%, #ff9a00); box-shadow: 0 0 22px rgba(255, 190, 60, .85), inset 0 1px 0 rgba(255, 255, 255, .75); animation: premPulse 1.8s ease-in-out infinite; }
+  .att-prem .att-badge { color: #4a2a00; background: radial-gradient(circle at 35% 25%, #fff6bf, #ffc83d 55%, #ff9a00); box-shadow: 0 0 20px rgba(255, 190, 60, .85), inset 0 1px 0 rgba(255, 255, 255, .75); will-change: transform; }
+  .att-sheet.open .att-prem .att-badge { animation: premPulse 2s ease-in-out infinite; }
   .att-prem .att-badge .ic { fill: rgba(74, 42, 0, .22); stroke-width: 2.1; }
-  .att-prem .att-txt b { display: inline-block; align-self: flex-start; font-weight: 800; letter-spacing: .02em; background: linear-gradient(90deg, #ffe08a, #ffb23d 50%, #ffe08a); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent; filter: drop-shadow(0 0 8px rgba(255, 180, 50, .45)); }
+  .att-prem .att-txt b { display: inline-block; align-self: flex-start; font-weight: 800; letter-spacing: .02em; background: linear-gradient(90deg, #ffe08a, #ffb23d 50%, #ffe08a); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent; }
   .att-prem .att-txt small { color: color-mix(in srgb, var(--text) 62%, #ffb23d); }
-  .prem-tag { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border-radius: 999px; font-size: .64rem; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; color: #3a2300; background: linear-gradient(135deg, #ffe08a, #ffb02e); box-shadow: 0 0 14px rgba(255, 180, 50, .65); white-space: nowrap; }
-  .prem-tag i { width: 6px; height: 6px; border-radius: 50%; background: #3a2300; animation: premDot 1.2s ease-in-out infinite; }
-  html[data-theme="light"] .att-row.att-prem { background: linear-gradient(135deg, rgba(255, 196, 70, .28), rgba(255, 140, 0, .12) 55%, rgba(255, 210, 100, .26)); box-shadow: inset 0 0 0 1px rgba(217, 119, 6, .6), 0 0 20px rgba(245, 158, 11, .35), 0 6px 26px rgba(217, 119, 6, .18); }
-  html[data-theme="light"] .att-prem .att-txt b { background: linear-gradient(90deg, #b45309, #e08a00 50%, #b45309); -webkit-background-clip: text; background-clip: text; filter: none; }
+  .prem-tag { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border-radius: 999px; font-size: .64rem; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; color: #3a2300; background: linear-gradient(135deg, #ffe08a, #ffb02e); box-shadow: 0 0 12px rgba(255, 180, 50, .6); white-space: nowrap; }
+  .prem-tag i { width: 6px; height: 6px; border-radius: 50%; background: #3a2300; }
+  .att-sheet.open .prem-tag i { animation: premDot 1.3s ease-in-out infinite; }
+  html[data-theme="light"] .att-row.att-prem { background: linear-gradient(135deg, rgba(255, 196, 70, .28), rgba(255, 140, 0, .12) 55%, rgba(255, 210, 100, .26)); box-shadow: inset 0 0 0 1px rgba(217, 119, 6, .65), 0 0 22px rgba(245, 158, 11, .38); }
+  html[data-theme="light"] .att-prem .att-txt b { background: linear-gradient(90deg, #b45309, #e08a00 50%, #b45309); -webkit-background-clip: text; background-clip: text; }
   html[data-theme="light"] .att-prem .att-txt small { color: #7c4a06; }
-  @keyframes premGlow { 50% { box-shadow: inset 0 0 0 1px rgba(255, 220, 130, .95), 0 0 34px rgba(255, 190, 60, .6), 0 0 74px rgba(255, 150, 20, .32); } }
-  @keyframes premSweep { 0%, 35% { left: -60%; } 80%, 100% { left: 130%; } }
-  @keyframes premPulse { 50% { transform: scale(1.07); box-shadow: 0 0 32px rgba(255, 200, 70, 1), inset 0 1px 0 rgba(255, 255, 255, .75); } }
-  @keyframes premDot { 50% { opacity: .25; transform: scale(.7); } }
-  @media (prefers-reduced-motion: reduce) { .att-row.att-prem, .att-prem::before, .att-prem .att-badge, .prem-tag i { animation: none !important; } }
+  @keyframes premGlow { 50% { opacity: 1; } }
+  @keyframes premSweep { 0%, 30% { transform: translate3d(-130%, 0, 0) skewX(-18deg); } 75%, 100% { transform: translate3d(330%, 0, 0) skewX(-18deg); } }
+  @keyframes premPulse { 50% { transform: scale(1.07); } }
+  @keyframes premDot { 50% { opacity: .25; } }
+  @media (prefers-reduced-motion: reduce) { .att-prem::before, .att-prem::after, .att-prem .att-badge, .prem-tag i { animation: none !important; } }
   .att-row.is-off { opacity: .45; pointer-events: none; }
   .att-row.is-off .att-badge { filter: grayscale(1); box-shadow: none; }
   @media (prefers-reduced-motion: reduce) { .att-sheet, .att-row, .att-scrim { transition: none !important; } }
