@@ -860,8 +860,14 @@ TTS_VOICES = {
     "swara": "hi-IN-SwaraNeural",      # Hindi female
     "prabhat": "en-IN-PrabhatNeural",  # Indian-English male
     "neerja": "en-IN-NeerjaNeural",    # Indian-English female
+    "jarvis": "auto-jarvis",           # asli JARVIS jaisi: English -> British male, Hindi/Hinglish -> Madhur (dono thodi gehri + dheemi)
 }
-TTS_DEFAULT_VOICE = os.getenv("TTS_VOICE", "madhur")
+TTS_DEFAULT_VOICE = os.getenv("TTS_VOICE", "jarvis")
+JARVIS_EN = os.getenv("JARVIS_EN_VOICE", "en-GB-RyanNeural")
+JARVIS_HI = os.getenv("JARVIS_HI_VOICE", "hi-IN-MadhurNeural")
+# (rate, pitch): thodi dheemi aur gehri awaaz = calm, confident butler wali feel. Free edge-tts, koi paisa nahi.
+JARVIS_TUNE = {JARVIS_EN: (os.getenv("JARVIS_EN_RATE", "-3%"), os.getenv("JARVIS_EN_PITCH", "-8Hz")),
+               JARVIS_HI: (os.getenv("JARVIS_HI_RATE", "-4%"), os.getenv("JARVIS_HI_PITCH", "-6Hz"))}
 TTS_RATE = os.getenv("TTS_RATE", "+0%")
 TRANSLIT_MODEL = os.getenv("TRANSLIT_MODEL", "llama-3.1-8b-instant")
 TRANSLIT_SYSTEM = (
@@ -920,8 +926,11 @@ class TTSRequest(BaseModel):
     voice: str = ""
     client_id: str = ""
 
-async def _edge_synth(text: str, voice: str) -> bytes:
-    comm = edge_tts.Communicate(text, voice, rate=TTS_RATE)
+async def _edge_synth(text: str, voice: str, rate: str = None, pitch: str = None) -> bytes:
+    kw = {"rate": rate or TTS_RATE}
+    if pitch:
+        kw["pitch"] = pitch
+    comm = edge_tts.Communicate(text, voice, **kw)
     out = bytearray()
     async for ch in comm.stream():
         if ch.get("type") == "audio":
@@ -959,14 +968,14 @@ def _gtts_sync(text: str, lang: str) -> bytes:
 
 _edge_down_until = 0.0  # edge-tts fail ho to kuch der skip (har baar 16 second na lage)
 
-async def synth_with_fallback(spoken: str, voice: str):
+async def synth_with_fallback(spoken: str, voice: str, rate: str = None, pitch: str = None):
     """(audio, engine, error_text). edge-tts pehle, phir Google backup."""
     global _edge_down_until
     last = None
     if edge_tts is not None and time.time() >= _edge_down_until:
         for attempt in range(2):
             try:
-                audio = await asyncio.wait_for(_edge_synth(spoken, voice), timeout=8)
+                audio = await asyncio.wait_for(_edge_synth(spoken, voice, rate, pitch), timeout=8)
                 if audio:
                     return audio, "edge", ""
             except Exception as e:
@@ -996,14 +1005,19 @@ async def text_to_speech(req: TTSRequest, request: Request):
     if not re.search(r"\w", text):
         return Response(status_code=204)
     key_name = req.voice if req.voice in TTS_VOICES else TTS_DEFAULT_VOICE
-    voice = TTS_VOICES.get(key_name, TTS_VOICES["madhur"])
+    voice = TTS_VOICES.get(key_name, TTS_VOICES["jarvis"])
+    rate = pitch = None
+    if voice == "auto-jarvis":
+        hindi = bool(re.search(r"[\u0900-\u097F]", text)) or needs_translit(text)
+        voice = JARVIS_HI if hindi else JARVIS_EN
+        rate, pitch = JARVIS_TUNE[voice]
     spoken = text
     if voice.startswith("hi-IN") and re.search(r"[A-Za-z]", text) and needs_translit(text):
         spoken = await run_in_threadpool(to_devanagari, text)
-    ck = (voice, spoken)
+    ck = (voice, rate, pitch, spoken)
     audio = _tts_cache.get(ck)
     if audio is None:
-        audio, engine, why = await synth_with_fallback(spoken, voice)
+        audio, engine, why = await synth_with_fallback(spoken, voice, rate, pitch)
         if not audio:
             return fail(f"Awaaz abhi nahi ban payi ({why}).", 502)
         log.info("tts ok via %s (%d KB)", engine, len(audio) // 1024)

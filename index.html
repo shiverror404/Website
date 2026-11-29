@@ -778,7 +778,7 @@
       <div class="sec-title">Voice</div>
       <div class="set-card">
         <div class="set-row"><span>Mic language</span><div class="seg" data-key="lang"><button type="button" data-val="hi-IN">Hindi</button><button type="button" data-val="en-IN">English</button></div></div>
-        <div class="set-row"><span>Assistant voice</span><div class="seg" data-key="voice"><button type="button" data-val="madhur">Madhur</button><button type="button" data-val="swara">Swara</button><button type="button" data-val="prabhat">Prabhat</button><button type="button" data-val="neerja">Neerja</button></div></div>
+        <div class="set-row"><span>Assistant voice</span><div class="seg" data-key="voice"><button type="button" data-val="jarvis">JARVIS</button><button type="button" data-val="madhur">Madhur</button><button type="button" data-val="swara">Swara</button><button type="button" data-val="prabhat">Prabhat</button><button type="button" data-val="neerja">Neerja</button></div></div>
         <div class="set-row"><span>Read replies aloud</span><div class="seg" data-key="autoread"><button type="button" data-val="off">Off</button><button type="button" data-val="on">On</button></div></div>
       </div>
       <div class="sec-title">Look</div>
@@ -921,7 +921,8 @@ function getRandomPrompts(count = 4) {
   let activeController = null, stoppedByUser = false;
   let listening = false, speaking = false, voiceOn = false, vBusy = false, sayId = 0;
   const SET_KEY = 'jarvis_settings';
-  const S = Object.assign({ lang: 'hi-IN', voice: 'madhur', autoread: 'off', size: '14px', mode: 'normal', accent: 'cyan', name: '', nameAsked: false, imgStyle: 'auto', imgRatio: 'square' }, (() => { try { return JSON.parse(localStorage.getItem(SET_KEY)) || {}; } catch (e) { return {}; } })());
+  const S = Object.assign({ lang: 'hi-IN', voice: 'jarvis', autoread: 'off', size: '14px', mode: 'normal', accent: 'cyan', name: '', nameAsked: false, imgStyle: 'auto', imgRatio: 'square' }, (() => { try { return JSON.parse(localStorage.getItem(SET_KEY)) || {}; } catch (e) { return {}; } })());
+  try { if (!localStorage.getItem('jarvis_voice_v2')) { localStorage.setItem('jarvis_voice_v2', '1'); if (S.voice === 'madhur') S.voice = 'jarvis'; localStorage.setItem(SET_KEY, JSON.stringify(S)); } } catch (e) {}
   if (!['14px','16px','18px'].includes(S.size)) S.size = '14px';
 
   function loadChats() {
