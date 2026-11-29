@@ -12,6 +12,7 @@
 <meta property="og:type" content="website">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
+<script>window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();window.__bip=e;});</script>
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -758,6 +759,19 @@
   .app[data-appnew="1"][data-install="no"] .rail-open-btn::after { top: 6px; right: 6px; }
   #menu-btn, .rail-open-btn { position: relative; }
 
+  /* "JARVIS IS INSTALLED" popup */
+  .ins-pop { position: fixed; inset: 0; z-index: 300; display: grid; place-items: center; padding: 24px; background: color-mix(in srgb, var(--bg) 78%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); opacity: 0; transition: opacity .25s; }
+  .ins-pop[hidden] { display: none; }
+  .ins-pop.show { opacity: 1; }
+  .ins-card { width: 100%; max-width: 340px; display: flex; flex-direction: column; align-items: center; text-align: center; padding: 30px 22px 22px; border-radius: 26px; border: 1px solid var(--ok); background: color-mix(in srgb, var(--surface) 94%, transparent); box-shadow: 0 0 60px color-mix(in srgb, var(--ok) 28%, transparent); transform: scale(.9); transition: transform .45s cubic-bezier(.3,1.5,.5,1); }
+  .ins-pop.show .ins-card { transform: scale(1); }
+  .ins-logo { position: relative; width: 104px; height: 104px; margin-bottom: 16px; }
+  .ins-logo img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; box-shadow: 0 0 34px color-mix(in srgb, var(--ok) 45%, transparent); }
+  .ins-check { position: absolute; right: -4px; bottom: -4px; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; color: #03170f; background: var(--ok); box-shadow: 0 0 0 3px var(--surface), 0 0 20px color-mix(in srgb, var(--ok) 70%, transparent); }
+  .ins-check .ic { width: 20px; height: 20px; stroke-width: 3; }
+  .ins-card h2 { margin: 0 0 8px; font-family: var(--display); font-size: 1.3rem; font-weight: 700; letter-spacing: .1em; color: var(--ok); }
+  .ins-card p { margin: 0 0 20px; font-size: .88rem; line-height: 1.5; color: var(--muted); }
+  .ins-card .btn-primary { width: 100%; min-height: 50px; }
   @keyframes ap-spin { to { transform: rotate(360deg); } }
   @keyframes ap-ping { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent-2) 70%, transparent); } 80%, 100% { box-shadow: 0 0 0 9px transparent; } }
   @keyframes ap-flash { 0%, 100% { box-shadow: 0 0 28px var(--glow-soft), inset 0 0 26px var(--glow-soft); } 35% { box-shadow: 0 0 0 3px var(--focus), 0 0 38px var(--glow-strong), inset 0 0 26px var(--glow-soft); } }
@@ -1045,6 +1059,14 @@
   <div class="sheet-grab" id="sheet-grab"><div class="sheet-handle"></div><div class="sheet-who" id="sheet-who"></div><div class="sheet-text" id="sheet-text"></div></div>
   <div class="sheet-list" id="sheet-list"></div>
   <div class="sheet-react" id="sheet-react" hidden></div>
+</div>
+<div class="ins-pop" id="ins-pop" role="dialog" aria-modal="true" aria-labelledby="ins-pop-t" hidden>
+  <div class="ins-card">
+    <div class="ins-logo"><img src="logo.png" alt=""><span class="ins-check" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span></div>
+    <h2 id="ins-pop-t">JARVIS IS INSTALLED</h2>
+    <p>Open it from your home screen for the full-screen experience.</p>
+    <button class="btn-primary" id="ins-pop-ok" type="button">Done</button>
+  </div>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
@@ -2445,7 +2467,8 @@ function getRandomPrompts(count = 4) {
   // ---- App page: install / installed ----
   const apView = $('app-view'), apBtn = $('ap-install'), apBtnTx = $('ap-install-tx'), apBtnIc = $('ap-install-ic');
   const apStatusTx = $('ap-status-tx'), apNote = $('ap-note'), apSteps = $('ap-steps');
-  let deferredInstall = null;
+  let deferredInstall = window.__bip || null;
+  let installing = false, justInstalled = false, popShown = false, popTimer = null;
   const UA = navigator.userAgent || '';
   const isIOS = /iphone|ipad|ipod/i.test(UA) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const isWebview = /FBAN|FBAV|Instagram|Snapchat|Line\/|; wv\)/i.test(UA);
@@ -2460,20 +2483,44 @@ function getRandomPrompts(count = 4) {
     if (standalone && !installedFlag) setInstalledFlag(true);
     let st;
     if (standalone || (installedFlag && !deferredInstall)) st = 'installed';
+    else if (installing) st = 'installing';
     else if (deferredInstall) st = 'ready';
     else st = isIOS ? 'ios' : 'manual';
     apView.dataset.state = st;
     app.dataset.install = st === 'installed' ? 'yes' : 'no';
-    apBtn.disabled = st === 'installed';
+    apBtn.disabled = st === 'installed' || st === 'installing';
     apBtnIc.setAttribute('href', st === 'installed' ? '#i-check' : '#i-download');
-    apBtnTx.textContent = st === 'installed' ? 'Installed' : 'Install app';
-    apStatusTx.textContent = st === 'installed' ? 'Installed' : st === 'ready' ? 'Ready to install' : 'Not installed';
+    const label = standalone ? 'Installed' : justInstalled ? 'JARVIS is installed' : 'Already installed';
+    apBtnTx.textContent = st === 'installed' ? label : st === 'installing' ? 'Installing…' : 'Install app';
+    apStatusTx.textContent = st === 'installed' ? label : st === 'installing' ? 'Installing…' : st === 'ready' ? 'Ready to install' : 'Not installed';
     apNote.textContent =
-      st === 'installed' ? (standalone ? 'You’re using JARVIS as an installed app.' : 'JARVIS is on this device. Open it from your home screen for the full-screen experience.')
+      st === 'installed' ? (standalone ? 'You’re using JARVIS as an installed app.' : 'JARVIS is already installed on this device. Open it from your home screen for the full-screen experience.')
+      : st === 'installing' ? 'Installing JARVIS. This takes a few seconds.'
       : st === 'ready' ? 'Tap the button and confirm. It takes a few seconds.'
       : isWebview ? 'This in-app browser can’t install apps. Open this page in Chrome or Safari first.'
       : 'Your browser installs apps from its menu. Follow the steps below.';
   }
+
+  const insPop = $('ins-pop'), insOk = $('ins-pop-ok');
+  function hideInstalledPopup() {
+    clearTimeout(popTimer);
+    insPop.classList.remove('show');
+    setTimeout(() => { insPop.hidden = true; }, 260);
+  }
+  function showInstalledPopup() {
+    if (popShown) return;
+    popShown = true; installing = false; justInstalled = true;
+    setInstalledFlag(true);
+    renderInstall();
+    insPop.hidden = false;
+    void insPop.offsetWidth;
+    insPop.classList.add('show');
+    try { if (navigator.vibrate) navigator.vibrate([40, 60, 40]); } catch (e) {}
+    clearTimeout(popTimer);
+    popTimer = setTimeout(hideInstalledPopup, 6000);
+  }
+  insOk.addEventListener('click', hideInstalledPopup);
+  insPop.addEventListener('click', (e) => { if (e.target === insPop) hideInstalledPopup(); });
 
   async function doInstall() {
     if (apBtn.disabled) return;
@@ -2482,9 +2529,14 @@ function getRandomPrompts(count = 4) {
       deferredInstall = null;
       let out = null;
       try { ev.prompt(); out = await ev.userChoice; } catch (e) {}
-      if (out && out.outcome === 'accepted') { setInstalledFlag(true); toast('Installing JARVIS…'); }
-      else toast('Install cancelled');
-      renderInstall();
+      window.__bip = null;
+      if (out && out.outcome === 'accepted') {
+        installing = true; renderInstall();
+        // appinstalled normally fires within a few seconds; if it is late, still confirm.
+        setTimeout(() => { if (installing) showInstalledPopup(); }, 8000);
+      } else {
+        toast('Install cancelled'); renderInstall();
+      }
       return;
     }
     toast('Follow the steps below');
@@ -2493,8 +2545,8 @@ function getRandomPrompts(count = 4) {
   }
   apBtn.addEventListener('click', doInstall);
 
-  window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredInstall = e; setInstalledFlag(false); renderInstall(); });
-  window.addEventListener('appinstalled', () => { deferredInstall = null; setInstalledFlag(true); renderInstall(); toast('JARVIS installed'); });
+  window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); window.__bip = e; deferredInstall = e; installing = false; justInstalled = false; setInstalledFlag(false); renderInstall(); });
+  window.addEventListener('appinstalled', () => { deferredInstall = null; window.__bip = null; showInstalledPopup(); });
   ['standalone', 'fullscreen', 'minimal-ui'].forEach((m) => { try { window.matchMedia('(display-mode: ' + m + ')').addEventListener('change', renderInstall); } catch (e) {} });
   if (navigator.getInstalledRelatedApps) navigator.getInstalledRelatedApps().then((a) => { if (a && a.length) { setInstalledFlag(true); renderInstall(); } }).catch(() => {});
   renderInstall();
