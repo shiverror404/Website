@@ -711,6 +711,58 @@
     .page-scroll > *, .pm-list > *, .mode-grid > *, .page-scroll .prompts > *, .qs .prompt, .pm-crown, .pm-badge, .pm-hero::after { animation: none !important; }
   }
 
+  /* ===== App / install page ===== */
+  .app:not([data-view="app"]) > .stage > #app-view { display: none; }
+  #app-view { --ap-ok: var(--ok); }
+  .ap-hero { position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; padding: 28px 18px 22px; border: 1px solid var(--accent-2); border-radius: 26px; overflow: hidden; background: radial-gradient(120% 80% at 50% 0%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 68%), color-mix(in srgb, var(--surface) 90%, transparent); box-shadow: 0 0 40px var(--glow-soft), inset 0 0 0 1px color-mix(in srgb, var(--accent) 10%, transparent); transition: border-color .4s, box-shadow .4s; }
+  .ap-logo { position: relative; width: 116px; height: 116px; display: grid; place-items: center; margin-bottom: 14px; }
+  .ap-logo::before { content: ""; position: absolute; inset: -34%; border-radius: 50%; pointer-events: none; background: radial-gradient(circle, var(--glow-strong) 0%, var(--glow) 28%, transparent 62%); opacity: .75; }
+  .ap-ring { position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(from 0deg, var(--accent), transparent 28%, var(--accent-2) 52%, transparent 78%, var(--accent)); -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px)); mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px)); filter: drop-shadow(0 0 8px var(--glow-strong)); animation: ap-spin 9s linear infinite; }
+  .ap-logo .avatar.lg { position: relative; z-index: 1; width: 92px; height: 92px; }
+  .ap-badge { position: absolute; z-index: 2; right: 2px; bottom: 2px; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; color: #03170f; background: var(--ap-ok); box-shadow: 0 0 0 3px var(--surface), 0 0 20px color-mix(in srgb, var(--ap-ok) 70%, transparent); transform: scale(0); opacity: 0; transition: transform .45s cubic-bezier(.3,1.6,.5,1), opacity .2s; }
+  .ap-badge .ic { width: 19px; height: 19px; stroke-width: 3; }
+  .ap-name { margin: 2px 0 4px; font-family: var(--display); font-size: 1.7rem; font-weight: 700; letter-spacing: .16em; line-height: 1.1; padding-left: .16em; }
+  .ap-sub { margin: 0; max-width: 30ch; font-size: .86rem; line-height: 1.5; color: var(--muted); }
+  .ap-status { display: inline-flex; align-items: center; gap: 8px; margin-top: 16px; padding: 6px 14px; border-radius: 999px; font-size: .8rem; font-weight: 700; color: var(--muted); border: 1px solid color-mix(in srgb, var(--muted) 45%, transparent); background: color-mix(in srgb, var(--bg) 45%, transparent); transition: color .3s, border-color .3s, background .3s; }
+  .ap-dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+  .ap-cta { width: 100%; max-width: 320px; min-height: 54px; margin-top: 16px; font-size: 1rem; }
+  .ap-cta .ic { width: 20px; height: 20px; stroke-width: 2.2; }
+  .ap-cta[disabled] { cursor: default; filter: none; transform: none; color: var(--ap-ok); background: color-mix(in srgb, var(--ap-ok) 13%, transparent); box-shadow: inset 0 0 0 1px var(--ap-ok), 0 0 26px color-mix(in srgb, var(--ap-ok) 26%, transparent); }
+  .ap-note { margin: 12px 0 0; max-width: 36ch; min-height: 1.2em; font-size: .8rem; line-height: 1.5; color: var(--muted); }
+  .ap-note:empty { display: none; }
+
+  #app-view[data-state="ready"] .ap-status { color: var(--accent-2); border-color: var(--accent-2); background: color-mix(in srgb, var(--accent) 12%, transparent); }
+  #app-view[data-state="ready"] .ap-dot { animation: ap-ping 1.8s ease-out infinite; }
+  #app-view[data-state="installed"] .ap-hero { border-color: var(--ap-ok); box-shadow: 0 0 40px color-mix(in srgb, var(--ap-ok) 22%, transparent), inset 0 0 0 1px color-mix(in srgb, var(--ap-ok) 14%, transparent); }
+  #app-view[data-state="installed"] .ap-status { color: var(--ap-ok); border-color: var(--ap-ok); background: color-mix(in srgb, var(--ap-ok) 12%, transparent); }
+  #app-view[data-state="installed"] .ap-ring { background: conic-gradient(from 0deg, var(--ap-ok), color-mix(in srgb, var(--ap-ok) 25%, transparent) 40%, var(--ap-ok) 70%, var(--ap-ok)); animation-duration: 24s; }
+  #app-view[data-state="installed"] .ap-badge { transform: scale(1); opacity: 1; }
+
+  #app-view:not([data-state="ios"]):not([data-state="manual"]) .ap-steps { display: none; }
+  #app-view[data-state="ios"] .ap-manual, #app-view[data-state="manual"] .ap-ios { display: none; }
+  .ap-steps { display: flex; flex-direction: column; gap: 10px; }
+  .ap-steps-card { gap: 0; padding: 8px 16px; }
+  .ap-list { margin: 0; padding: 0; list-style: none; counter-reset: ap; }
+  .ap-list li { position: relative; counter-increment: ap; padding: 13px 0 13px 42px; font-size: .9rem; line-height: 1.45; color: var(--muted); }
+  .ap-list li + li { border-top: 1px solid var(--line); }
+  .ap-list li b { color: var(--text); }
+  .ap-list li::before { content: counter(ap); position: absolute; left: 0; top: 11px; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; font-size: .8rem; font-weight: 700; color: var(--accent-2); border: 1px solid var(--accent-2); background: color-mix(in srgb, var(--accent) 12%, transparent); }
+  .ap-steps.flash .ap-steps-card { animation: ap-flash 1.2s ease; }
+
+  /* little "new" dot on the menu + App tab until the person has opened the App page */
+  .app[data-appnew="1"][data-install="no"] .rail-btn[data-view="app"]::after,
+  .app[data-appnew="1"][data-install="no"] #menu-btn::after,
+  .app[data-appnew="1"][data-install="no"] .rail-open-btn::after { content: ""; position: absolute; width: 9px; height: 9px; border-radius: 50%; background: var(--accent-2); box-shadow: 0 0 10px var(--accent-2); animation: ap-ping 1.8s ease-out infinite; pointer-events: none; }
+  .app[data-appnew="1"][data-install="no"] .rail-btn[data-view="app"]::after { top: 8px; right: calc(50% - 22px); }
+  .app[data-appnew="1"][data-install="no"] #menu-btn::after,
+  .app[data-appnew="1"][data-install="no"] .rail-open-btn::after { top: 6px; right: 6px; }
+  #menu-btn, .rail-open-btn { position: relative; }
+
+  @keyframes ap-spin { to { transform: rotate(360deg); } }
+  @keyframes ap-ping { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent-2) 70%, transparent); } 80%, 100% { box-shadow: 0 0 0 9px transparent; } }
+  @keyframes ap-flash { 0%, 100% { box-shadow: 0 0 28px var(--glow-soft), inset 0 0 26px var(--glow-soft); } 35% { box-shadow: 0 0 0 3px var(--focus), 0 0 38px var(--glow-strong), inset 0 0 26px var(--glow-soft); } }
+  @media (prefers-reduced-motion: reduce) { .ap-ring, .ap-dot, .ap-steps.flash .ap-steps-card, .rail-btn::after, #menu-btn::after, .rail-open-btn::after { animation: none !important; } .ap-badge { transition: none; } }
+
 </style>
 </head>
 <body>
@@ -759,6 +811,7 @@
   <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
   <symbol id="i-crown" viewBox="0 0 24 24"><path d="M3 7l4.5 4L12 4l4.5 7L21 7l-2 11H5z"/><path d="M5 21h14"/></symbol>
   <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="3"/><path d="M12 18h.01"/></symbol>
   <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></symbol>
   <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
 </svg>
@@ -771,6 +824,7 @@
     <button class="rail-btn" type="button" data-view="history"><svg class="ic" aria-hidden="true"><use href="#i-history"/></svg><span>History</span></button>
     <button class="rail-btn" type="button" data-view="tools"><svg class="ic" aria-hidden="true"><use href="#i-tools"/></svg><span>Tools</span></button>
     <button class="rail-btn" type="button" data-view="premium"><svg class="ic" aria-hidden="true"><use href="#i-crown"/></svg><span>Premium</span></button>
+    <button class="rail-btn" type="button" data-view="app"><svg class="ic" aria-hidden="true"><use href="#i-phone"/></svg><span>App</span></button>
     <button class="rail-btn" type="button" data-view="settings"><svg class="ic" aria-hidden="true"><use href="#i-gear"/></svg><span>Settings</span></button>
   </nav>
 
@@ -788,7 +842,6 @@
       <input id="chat-search" type="search" placeholder="Search chats" autocomplete="off">
     </label>
     <nav id="history-list" aria-label="Previous chats"></nav>
-    <button class="btn-ghost" id="install-btn" type="button" hidden><svg class="ic"><use href="#i-download"/></svg>Install app</button>
     <p class="side-foot">Chats are saved on this device only. The owner can see only your name and how often you use JARVIS, never your messages.</p>
     </div>
   </aside>
@@ -880,6 +933,48 @@
       <div class="pm-item"><span class="p-ic"><svg class="ic" aria-hidden="true"><use href="#i-spark"/></svg></span><span><b>Early access</b><small>Try new features first</small></span><span class="pm-lock" aria-hidden="true"><svg class="ic"><use href="#i-lock"/></svg></span></div>
       </div>
       <p class="pm-foot">Until then, JARVIS is free to use.</p>
+    </div>
+  </section>
+
+  <section class="view page" id="app-view" data-state="manual" aria-labelledby="ap-title">
+    <header class="topbar"><button class="icon-btn rail-open-btn" type="button" aria-label="Open menu" aria-controls="rail" aria-expanded="false"><svg class="ic"><use href="#i-menu"/></svg></button><span class="ph-ic"><svg class="ic" aria-hidden="true"><use href="#i-phone"/></svg></span><h1 class="chat-title" id="ap-title">App</h1></header>
+    <div class="page-scroll">
+      <div class="ap-hero">
+        <div class="ap-logo">
+          <span class="ap-ring" aria-hidden="true"></span>
+          <span class="avatar lg" id="ap-avatar" aria-hidden="true"></span>
+          <span class="ap-badge" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span>
+        </div>
+        <h2 class="ap-name">JARVIS</h2>
+        <p class="ap-sub">Your personal AI, one tap away on your home screen.</p>
+        <div class="ap-status" id="ap-status" role="status" aria-live="polite"><span class="ap-dot" aria-hidden="true"></span><span id="ap-status-tx">Not installed</span></div>
+        <button class="btn-primary ap-cta" id="ap-install" type="button"><svg class="ic" aria-hidden="true"><use id="ap-install-ic" href="#i-download"/></svg><span id="ap-install-tx">Install app</span></button>
+        <p class="ap-note" id="ap-note"></p>
+      </div>
+
+      <div class="ap-steps" id="ap-steps">
+        <div class="sec-title">How to install</div>
+        <div class="set-card ap-steps-card">
+          <ol class="ap-list ap-ios">
+            <li>Tap the <b>Share</b> button in your browser’s toolbar.</li>
+            <li>Scroll down and tap <b>Add to Home Screen</b>.</li>
+            <li>Tap <b>Add</b>. JARVIS now lives on your home screen.</li>
+          </ol>
+          <ol class="ap-list ap-manual">
+            <li>Open your browser menu (the <b>⋮</b> or <b>⋯</b> button).</li>
+            <li>Tap <b>Install app</b> or <b>Add to Home screen</b>.</li>
+            <li>Confirm. JARVIS now lives on your home screen.</li>
+          </ol>
+        </div>
+      </div>
+
+      <div class="sec-title" style="margin-top:14px">Why install</div>
+      <div class="pm-list">
+        <div class="pm-item"><span class="p-ic"><svg class="ic" aria-hidden="true"><use href="#i-phone"/></svg></span><span><b>Full screen</b><small>No browser bars, just JARVIS</small></span></div>
+        <div class="pm-item"><span class="p-ic"><svg class="ic" aria-hidden="true"><use href="#i-bolt"/></svg></span><span><b>One-tap launch</b><small>Start it from your home screen like any app</small></span></div>
+        <div class="pm-item"><span class="p-ic"><svg class="ic" aria-hidden="true"><use href="#i-spark"/></svg></span><span><b>Always up to date</b><small>Updates arrive by themselves, nothing to download</small></span></div>
+      </div>
+      <p class="pm-foot">Free, and no app store needed.</p>
     </div>
   </section>
 
@@ -2186,7 +2281,7 @@ function getRandomPrompts(count = 4) {
   thread.addEventListener('click', (e) => { if (lpFired) { e.stopPropagation(); e.preventDefault(); lpFired = false; } }, true);
 
   // ---- views: home / history / tools / settings (left rail) ----
-  const VIEWS = ['home', 'history', 'tools', 'premium', 'settings'];
+  const VIEWS = ['home', 'history', 'tools', 'premium', 'app', 'settings'];
   function syncSidebarA11y() {
     const hidden = app.dataset.view !== 'history';
     if ('inert' in sidebar) sidebar.inert = hidden;
@@ -2211,6 +2306,7 @@ function getRandomPrompts(count = 4) {
     syncSidebarA11y();
     setRail(false);
     if (v === 'settings' || v === 'tools') syncSettingsUI();
+    if (v === 'app') { try { localStorage.setItem('jv_app_seen', '1'); } catch (e) {} app.dataset.appnew = '0'; renderInstall(); }
     if (prev === 'settings' && v !== 'settings') { const c = getChat(); if (!c || !c.messages.length) renderChat(); }
   }
   function openSidebar() { setRail(!app.classList.contains('rail-open')); }
@@ -2238,7 +2334,7 @@ function getRandomPrompts(count = 4) {
 
   try { fetch(API_URL.replace(/\/chat$/, '/health'), { cache: 'no-store' }).catch(() => {}); } catch (e) {}
 
-  [$('brand-avatar'), $('typing-avatar')].forEach(slot => {
+  [$('brand-avatar'), $('typing-avatar'), $('ap-avatar')].forEach(slot => {
     const img = new Image();
     img.alt = ''; img.decoding = 'async'; img.src = LOGO_URL;
     img.onerror = () => { img.remove(); slot.textContent = 'J'; };
@@ -2346,16 +2442,62 @@ function getRandomPrompts(count = 4) {
     });
   }
 
-  const installBtn = $('install-btn');
+  // ---- App page: install / installed ----
+  const apView = $('app-view'), apBtn = $('ap-install'), apBtnTx = $('ap-install-tx'), apBtnIc = $('ap-install-ic');
+  const apStatusTx = $('ap-status-tx'), apNote = $('ap-note'), apSteps = $('ap-steps');
   let deferredInstall = null;
-  window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredInstall = e; installBtn.hidden = false; });
-  installBtn.addEventListener('click', async () => {
-    if (!deferredInstall) return;
-    deferredInstall.prompt();
-    try { await deferredInstall.userChoice; } catch (e) {}
-    deferredInstall = null; installBtn.hidden = true;
-  });
-  window.addEventListener('appinstalled', () => { installBtn.hidden = true; toast('JARVIS installed'); });
+  const UA = navigator.userAgent || '';
+  const isIOS = /iphone|ipad|ipod/i.test(UA) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const isWebview = /FBAN|FBAV|Instagram|Snapchat|Line\/|; wv\)/i.test(UA);
+  const isStandalone = () => ['standalone', 'fullscreen', 'minimal-ui'].some((m) => window.matchMedia('(display-mode: ' + m + ')').matches) || navigator.standalone === true;
+  let installedFlag = false;
+  try { installedFlag = localStorage.getItem('jv_installed') === '1'; } catch (e) {}
+  function setInstalledFlag(v) { installedFlag = v; try { if (v) localStorage.setItem('jv_installed', '1'); else localStorage.removeItem('jv_installed'); } catch (e) {} }
+  try { app.dataset.appnew = localStorage.getItem('jv_app_seen') === '1' ? '0' : '1'; } catch (e) { app.dataset.appnew = '0'; }
+
+  function renderInstall() {
+    const standalone = isStandalone();
+    if (standalone && !installedFlag) setInstalledFlag(true);
+    let st;
+    if (standalone || (installedFlag && !deferredInstall)) st = 'installed';
+    else if (deferredInstall) st = 'ready';
+    else st = isIOS ? 'ios' : 'manual';
+    apView.dataset.state = st;
+    app.dataset.install = st === 'installed' ? 'yes' : 'no';
+    apBtn.disabled = st === 'installed';
+    apBtnIc.setAttribute('href', st === 'installed' ? '#i-check' : '#i-download');
+    apBtnTx.textContent = st === 'installed' ? 'Installed' : 'Install app';
+    apStatusTx.textContent = st === 'installed' ? 'Installed' : st === 'ready' ? 'Ready to install' : 'Not installed';
+    apNote.textContent =
+      st === 'installed' ? (standalone ? 'You’re using JARVIS as an installed app.' : 'JARVIS is on this device. Open it from your home screen for the full-screen experience.')
+      : st === 'ready' ? 'Tap the button and confirm. It takes a few seconds.'
+      : isWebview ? 'This in-app browser can’t install apps. Open this page in Chrome or Safari first.'
+      : 'Your browser installs apps from its menu. Follow the steps below.';
+  }
+
+  async function doInstall() {
+    if (apBtn.disabled) return;
+    if (deferredInstall) {
+      const ev = deferredInstall;
+      deferredInstall = null;
+      let out = null;
+      try { ev.prompt(); out = await ev.userChoice; } catch (e) {}
+      if (out && out.outcome === 'accepted') { setInstalledFlag(true); toast('Installing JARVIS…'); }
+      else toast('Install cancelled');
+      renderInstall();
+      return;
+    }
+    toast('Follow the steps below');
+    apSteps.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'center' });
+    apSteps.classList.remove('flash'); void apSteps.offsetWidth; apSteps.classList.add('flash');
+  }
+  apBtn.addEventListener('click', doInstall);
+
+  window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredInstall = e; setInstalledFlag(false); renderInstall(); });
+  window.addEventListener('appinstalled', () => { deferredInstall = null; setInstalledFlag(true); renderInstall(); toast('JARVIS installed'); });
+  ['standalone', 'fullscreen', 'minimal-ui'].forEach((m) => { try { window.matchMedia('(display-mode: ' + m + ')').addEventListener('change', renderInstall); } catch (e) {} });
+  if (navigator.getInstalledRelatedApps) navigator.getInstalledRelatedApps().then((a) => { if (a && a.length) { setInstalledFlag(true); renderInstall(); } }).catch(() => {});
+  renderInstall();
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
     window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
   }
