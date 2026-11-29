@@ -28,6 +28,11 @@ try:
 except Exception:  # package na ho to /tts band rahega, app browser voice par chalega
     edge_tts = None
 
+try:
+    import live  # live.py: news, cricket, weather, crypto, forex, stock aur web search (free)
+except Exception:  # file na ho to JARVIS purani tarah chalta rahega, bas live search band
+    live = None
+
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 log = logging.getLogger("jarvis")
 
@@ -524,6 +529,8 @@ def build_payload(req: ChatRequest):
         system += "\n" + mem_text
     if req.voice:
         system += "\n" + VOICE_NOTE
+    system += (f"\nCurrent date and time in India: {now_ist().strftime('%A, %d %B %Y, %I:%M %p')} IST. "
+               "Your own knowledge is old. For news, scores, weather, prices or anything that changes, only trust a LIVE DATA block if one is given; never guess such facts.")
     messages = [{"role": "system", "content": system}]
 
     history = []
@@ -559,6 +566,74 @@ def build_payload(req: ChatRequest):
     payload = {"messages": messages, "temperature": 0.8, "max_tokens": tokens}
     return payload, mode
 
+# ---------------------------------------------------------------------------
+# LIVE SEARCH: news, cricket, weather, rates, web (free). Detail: live.py
+# Env: LIVE_SEARCH=0 se band, TAVILY_API_KEY (optional, free tier) se general search aur behtar.
+# ---------------------------------------------------------------------------
+LIVE_ENABLED = live is not None and os.getenv("LIVE_SEARCH", "1") != "0"
+_live_hits = {}
+
+def live_rate_ok(ip: str, limit: int = 40) -> bool:
+    """Ek IP se 10 minute mein limit se zyada live search nahi (free sources ko bachane ke liye)."""
+    now = time.time()
+    recent = [t for t in _live_hits.get(ip, []) if now - t < 600]
+    ok = len(recent) < limit
+    if ok:
+        recent.append(now)
+    _live_hits[ip] = recent
+    if len(_live_hits) > 5000:
+        for k in [k for k, v in _live_hits.items() if not v or now - v[-1] > 700]:
+            _live_hits.pop(k, None)
+    return ok
+
+def _route_llm(system: str, user: str) -> str:
+    payload = {"messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
+               "temperature": 0, "max_tokens": 300}
+    if GROQ_API_KEY:
+        r = http.post(GROQ_URL, headers={"Authorization": f"Bearer {GROQ_API_KEY}", "Content-Type": "application/json"},
+                      json=dict(payload, model=INTENT_MODEL), timeout=(3, 7))
+    else:
+        r = open_groq(payload, [DEFAULT_MODEL], [{"reasoning_effort": "low"}, {}], False, (3, 7))
+    r.raise_for_status()
+    return strip_think((r.json()["choices"][0]["message"].get("content") or "").strip())
+
+def live_plan(req, request: Request):
+    """Is message ko live data chahiye? Haan to plan (kya dhundna hai), warna None. Kabhi error nahi fenkta."""
+    try:
+        if not LIVE_ENABLED or not live.needs_live(req.message, bool(req.images)):
+            return None
+        ip = request.client.host if request.client else "?"
+        if not live_rate_ok(ip):
+            return None
+        p = live.plan(req.message, req.history, _route_llm)
+        return p if p.get("search") else None
+    except Exception:
+        log.exception("live plan failed")
+        return None
+
+def live_attach(payload: dict, p: dict, voice: bool):
+    """Live data fetch karke system prompt mein jodta hai. Fail ho to AI ko bata deta hai ki andaza mat lagao."""
+    try:
+        res = live.fetch(p, voice)
+    except Exception:
+        log.exception("live fetch failed")
+        res = {"blocks": []}
+    payload["messages"][0]["content"] += "\n" + live.prompt_block(res)
+    if not voice:
+        payload["max_tokens"] = max(payload.get("max_tokens", 0), 700)
+    log.info("live search kinds=%s got=%s", p.get("kinds"), res.get("kinds"))
+
+_check_cache = {"t": 0, "v": None}
+
+@app.get("/search/check")
+def search_check():
+    """Browser mein kholo: https://<render-url>/search/check -> har free source chal raha hai ya nahi."""
+    if not LIVE_ENABLED:
+        return {"live_search": "OFF (live.py missing ya LIVE_SEARCH=0)"}
+    if time.time() - _check_cache["t"] > 30:
+        _check_cache.update(t=time.time(), v=live.self_test())
+    return _check_cache["v"]
+
 def sse(obj) -> str:
     return "data: " + json.dumps(obj, ensure_ascii=False) + "\n\n"
 
@@ -575,6 +650,9 @@ def chat(req: ChatRequest, request: Request):
     except ValueError as e:
         return fail(str(e), 400)
     models, variants = models_and_variants(bool(req.images), mode, req.voice)
+    lp = live_plan(req, request)
+    if lp:
+        live_attach(payload, lp, req.voice)
     try:
         reply = call_groq(payload, models, variants)
         if not reply:
@@ -611,6 +689,10 @@ def chat_stream(req: ChatRequest, request: Request):
         got = False
         think = ThinkFilter()
         yield ": " + " " * 2048 + "\n\n"  # proxy buffer ko kholne ke liye
+        lp = live_plan(req, request)
+        if lp:
+            yield sse({"s": "search"})   # app mein "web par dhundh raha hoon" dikhane ke liye
+            live_attach(payload, lp, req.voice)
         try:
             r = open_groq(payload, models, variants, True, (10, 60))
             try:
