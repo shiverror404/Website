@@ -6,6 +6,7 @@ import logging
 import os
 import random
 import re
+import secrets
 import sqlite3
 import threading
 import time
@@ -105,6 +106,10 @@ NO_FAKE_IMAGE_RULE = (
     "- NEVER say an image is being created, generated, ready, or will appear. NEVER promise or write download links, imgur links or file names. "
     "Image creation is done by the app itself, not by your chat reply. If the user asks for a picture and you are replying in text, "
     "say in one short line: just describe the image, for example: ek neon robot ki image banao.\n"
+    "- JARVIS CAN also edit or restyle a photo the user attaches (clean it up, make it fancy, change the style or background, enhance it). "
+    "The app does this automatically when the user attaches a photo and clearly asks for a change, for example: is photo ko anime style mein bana do.\n"
+    "- NEVER say you cannot edit photos. If the user asks how, say: attach the photo and describe the change, with one short example. "
+    "Never claim you edited a photo in your text reply.\n"
 )
 
 LANGUAGE_RULE = (
@@ -584,6 +589,7 @@ ENHANCER_SYSTEM = (
 
 class ImageRequest(BaseModel):
     prompt: str
+    image: str = ""   # photo EDIT ke liye: user ki photo (data:image/...;base64,...). Khali = normal text-to-image
     style: str = "auto"
     ratio: str = "square"
     seed: int = 0
@@ -697,11 +703,176 @@ def run_providers(prompt, w, h, seed):
             log.warning("image provider %s failed: %s %s", name, type(e).__name__, str(e)[:120])
     raise ImageError("all providers failed")
 
+# ---------------------------------------------------------------------------
+# PHOTO EDIT: user ki photo ko naye roop mein badalna (clean / fancy / anime / background ...)
+# Photo ko backend kuch der ke liye ek anjaan (random) link par rakhta hai, taaki provider use fetch kar sake.
+#   POLLINATIONS_EDIT_MODELS : edit models ka order (default klein,kontext,gptimage)
+#   PUBLIC_BASE_URL          : agar backend ka public URL apne aap sahi na bane to yahan likho (https://xyz.onrender.com)
+# ---------------------------------------------------------------------------
+POLLINATIONS_EDIT_MODELS = [m.strip() for m in os.getenv("POLLINATIONS_EDIT_MODELS", "klein,kontext,gptimage").split(",") if m.strip()]
+CF_EDIT_MODEL = os.getenv("CF_EDIT_MODEL", "@cf/runwayml/stable-diffusion-v1-5-img2img")
+EDIT_BUDGET_SECONDS = 110
+REF_TTL = 300
+_ref_store = {}
+_ref_lock = threading.Lock()
+
+EDIT_ENHANCER_SYSTEM = (
+    "You write instructions for an AI photo EDITING model. The user attached a photo and asked for a change. "
+    "The request may be in Hindi, Hinglish or English. Rewrite it as ONE clear English edit instruction of 20 to 60 words. "
+    "Say exactly what to change (for example: clean and tidy it, make it look elegant and premium, new colors, new style, new background) "
+    "and say to keep the same main subject, layout, camera angle and proportions unless the user asked to change them. "
+    "If it is already a clear English instruction, keep it almost as it is. "
+    "Do not put any text, captions, logos or watermarks in the image. "
+    "If the request is sexual, sexualizes or endangers minors, makes a deepfake of a real person, is graphic gore, or promotes hate, "
+    "reply with exactly the single word REFUSE. "
+    "Output only the final instruction. No quotes, no explanation."
+)
+
+def enhance_edit_prompt(user_prompt: str) -> str:
+    if not GROQ_API_KEY:
+        return user_prompt
+    try:
+        payload = {
+            "messages": [{"role": "system", "content": EDIT_ENHANCER_SYSTEM}, {"role": "user", "content": user_prompt}],
+            "temperature": 0.5,
+            "max_tokens": 300,
+        }
+        out = call_groq(payload, [DEFAULT_MODEL]).strip().strip('"').strip()
+        if out.upper().startswith("REFUSE"):
+            raise ImageError("refused")
+        return out[:700] if len(out) > 10 else user_prompt
+    except ImageError:
+        raise
+    except Exception:
+        log.warning("edit prompt enhance failed, original prompt use ho raha hai")
+        return user_prompt
+
+def ref_put(data: bytes, mime: str) -> str:
+    now = time.time()
+    token = secrets.token_urlsafe(18)
+    with _ref_lock:
+        for k in [k for k, v in _ref_store.items() if v[2] < now]:
+            _ref_store.pop(k, None)
+        while len(_ref_store) >= 60:
+            _ref_store.pop(next(iter(_ref_store)), None)
+        _ref_store[token] = (data, mime, now + REF_TTL)
+    return token
+
+def ref_drop(token: str):
+    with _ref_lock:
+        _ref_store.pop(token, None)
+
+@app.get("/ref/{name}")
+def ref_get(name: str):
+    token = name.rsplit(".", 1)[0]
+    with _ref_lock:
+        item = _ref_store.get(token)
+    if not item or item[2] < time.time():
+        return Response(status_code=404)
+    return Response(content=item[0], media_type=item[1], headers={"Cache-Control": "no-store"})
+
+def public_base(request: Request) -> str:
+    env = os.getenv("PUBLIC_BASE_URL", "").strip().rstrip("/")
+    if env:
+        return env
+    proto = request.headers.get("x-forwarded-proto", "").split(",")[0].strip() or request.url.scheme
+    host = request.headers.get("x-forwarded-host", "").split(",")[0].strip() or request.headers.get("host") or request.url.netloc
+    return f"{proto}://{host}"
+
+def edit_pollinations_get(prompt, ref_url, w, h, seed, model, keyed, left):
+    q = {"model": model, "image": ref_url, "width": w, "height": h, "seed": seed, "nologo": "true", "enhance": "false", "safe": "true"}
+    if keyed:
+        url = "https://gen.pollinations.ai/image/" + quote(prompt, safe="")
+        q["key"] = POLLINATIONS_API_KEY
+    else:
+        url = "https://image.pollinations.ai/prompt/" + quote(prompt, safe="")
+    return read_image_response(http.get(url, params=q, timeout=(10, left)))
+
+def edit_pollinations_post(prompt, ref_url, w, h, seed, model, left):
+    r = http.post("https://gen.pollinations.ai/v1/images/generations",
+                  headers={"Authorization": f"Bearer {POLLINATIONS_API_KEY}"},
+                  json={"model": model, "prompt": prompt, "image": [ref_url], "width": w, "height": h, "seed": seed, "response_format": "b64_json"},
+                  timeout=(10, left))
+    if r.status_code != 200:
+        raise RuntimeError(f"http {r.status_code}")
+    if (r.headers.get("content-type") or "").startswith("image/"):
+        data = r.content
+    else:
+        item = ((r.json().get("data") or [{}])[0]) or {}
+        if item.get("b64_json"):
+            data = base64.b64decode(item["b64_json"])
+        elif str(item.get("url") or "").startswith("https://"):
+            data = http.get(item["url"], timeout=(10, 60)).content
+        else:
+            raise RuntimeError("image missing")
+    mime = sniff_image(data)
+    if not mime or len(data) < 2000:
+        raise RuntimeError("response image nahi hai")
+    return data, mime
+
+def edit_cloudflare(prompt, ref_bytes, seed, left):
+    url = f"https://api.cloudflare.com/client/v4/accounts/{CF_ACCOUNT_ID}/ai/run/{CF_EDIT_MODEL}"
+    r = http.post(url, headers={"Authorization": f"Bearer {CF_API_TOKEN}"},
+                  json={"prompt": prompt, "image_b64": base64.b64encode(ref_bytes).decode("ascii"), "strength": 0.75, "num_steps": 20, "seed": seed},
+                  timeout=(10, left))
+    if r.status_code != 200:
+        raise RuntimeError(f"http {r.status_code}")
+    data = r.content
+    mime = sniff_image(data)
+    if not mime:
+        b64 = (r.json().get("result") or {}).get("image") if (r.headers.get("content-type") or "").startswith("application/json") else None
+        if not b64:
+            raise RuntimeError("image missing")
+        data = base64.b64decode(b64)
+        mime = sniff_image(data)
+    if not mime or len(data) < 2000:
+        raise RuntimeError("response image nahi hai")
+    return data, mime
+
+def run_edit_providers(prompt, ref_bytes, ref_url, w, h, seed):
+    deadline = time.time() + EDIT_BUDGET_SECONDS
+    attempts = []
+    for name in IMAGE_PROVIDERS:
+        if not provider_ready(name):
+            continue
+        if name == "pollinations_key":
+            for m in POLLINATIONS_EDIT_MODELS:
+                attempts.append((f"pollinations_key/{m}", lambda t, m=m: edit_pollinations_get(prompt, ref_url, w, h, seed, m, True, t)))
+                attempts.append((f"pollinations_key/{m}/post", lambda t, m=m: edit_pollinations_post(prompt, ref_url, w, h, seed, m, t)))
+        elif name == "cloudflare":
+            attempts.append(("cloudflare", lambda t: edit_cloudflare(prompt, ref_bytes, seed, t)))
+        elif name == "pollinations":
+            attempts.append(("pollinations/kontext", lambda t: edit_pollinations_get(prompt, ref_url, w, h, seed, "kontext", False, t)))
+        # huggingface (FLUX.1-schnell) photo edit nahi karta, isliye yahan skip
+    for label, fn in attempts:
+        left = deadline - time.time()
+        if left < 8:
+            break
+        try:
+            data, mime = fn(min(100, left))
+            return data, mime, label
+        except Exception as e:
+            log.warning("edit provider %s failed: %s %s", label, type(e).__name__, str(e)[:120])
+    raise ImageError("all edit providers failed")
+
+
 @app.post("/image")
 def make_image(req: ImageRequest, request: Request):
     prompt = re.sub(r"\s+", " ", (req.prompt or "")).strip()[:500]
     if len(prompt) < 2:
         return fail("Please describe the image you would like to create.", 400)
+    ref_bytes = ref_mime = None
+    ref = (req.image or "").strip()
+    if ref:
+        if len(ref) > MAX_IMAGE_CHARS or not IMAGE_RE.match(ref):
+            return fail("Please use a JPG, PNG or WEBP photo (up to about 2 MB).", 400)
+        try:
+            ref_bytes = base64.b64decode(ref.split(",", 1)[1], validate=True)
+            ref_mime = sniff_image(ref_bytes)
+        except Exception:
+            ref_mime = None
+        if not ref_mime:
+            return fail("This photo could not be read. Please try another one.", 400)
     ip = request.client.host if request.client else "?"
     cid = clean_cid(req.client_id) or ip
     now = time.time()
@@ -724,29 +895,37 @@ def make_image(req: ImageRequest, request: Request):
             _img_last.pop(k, None)
 
     try:
-        final = enhance_prompt(prompt)
+        final = enhance_edit_prompt(prompt) if ref_bytes else enhance_prompt(prompt)
     except ImageError:
         return fail("I can’t create that image. Please try a different idea.", 400)
     style = IMAGE_STYLES.get(req.style, "")
     if style:
-        final = f"{final}, {style}"
+        final = f"{final}. Style: {style}" if ref_bytes else f"{final}, {style}"
     w, h = IMAGE_SIZES.get(req.ratio, IMAGE_SIZES["square"])
     seed = req.seed if req.seed > 0 else random.randint(1, 999_999)
 
     if not IMAGE_SLOTS.acquire(timeout=25):
         return fail("Image generation is busy right now. Please try again shortly.", 503)
+    token = None
     try:
-        data, mime, provider = run_providers(final, w, h, seed)
+        if ref_bytes:
+            token = ref_put(ref_bytes, ref_mime)
+            ext = {"image/jpeg": "jpg", "image/png": "png", "image/webp": "webp"}.get(ref_mime, "jpg")
+            data, mime, provider = run_edit_providers(final, ref_bytes, f"{public_base(request)}/ref/{token}.{ext}", w, h, seed)
+        else:
+            data, mime, provider = run_providers(final, w, h, seed)
     except ImageError:
-        return fail("The image could not be generated. Please try again shortly.", 502)
+        return fail("The photo could not be edited right now. Please try again shortly." if ref_bytes else "The image could not be generated. Please try again shortly.", 502)
     except Exception:
         log.exception("image failed")
         return fail("Something went wrong. Please try again.", 502)
     finally:
+        if token:
+            ref_drop(token)
         IMAGE_SLOTS.release()
-    log.info("image ok via %s (%d KB)", provider, len(data) // 1024)
+    log.info("%s ok via %s (%d KB)", "edit" if ref_bytes else "image", provider, len(data) // 1024)
     return {"image": f"data:{mime};base64," + base64.b64encode(data).decode("ascii"),
-            "prompt": final, "seed": seed, "width": w, "height": h}
+            "prompt": final, "seed": seed, "width": w, "height": h, "edited": bool(ref_bytes)}
 
 
 # ---------------------------------------------------------------------------
@@ -1079,9 +1258,24 @@ INTENT_SYSTEM = (
     "style: pick one only if the user asked for it or clearly implies it, else auto."
 )
 
+INTENT_PHOTO_SYSTEM = (
+    "You are the router for JARVIS, a chat app that can edit photos. The user attached a photo. "
+    "Decide if the LATEST message asks to EDIT, RESTYLE, ENHANCE, CLEAN UP or RECREATE that photo as a new picture "
+    "(for example: is table ko fancy aur clean bana do, anime style mein bana do, background hatao, isko professional bana do, make it look luxury), "
+    "or only asks a question, wants an explanation, a description or advice about it "
+    "(for example: yeh kya hai, isse kaise improve karu, describe it, isme kya likha hai, is it good). "
+    "Messages may be Hindi, Hinglish or English with typos. "
+    "Answer edit ONLY when the user clearly wants the picture itself changed or a new version of it made. Otherwise answer chat. "
+    "Reply with ONLY one JSON object: "
+    '{"intent":"edit" or "chat","prompt":"clear English edit instruction: what to change and what to keep the same, only if edit",'
+    '"style":"auto|realistic|cinematic|anime|digital|3d|sketch"}. '
+    "style: pick one only if the user asked for it or clearly implies it, else auto."
+)
+
 class IntentRequest(BaseModel):
     message: str
     history: list = []
+    has_photo: bool = False
 
 @app.post("/intent")
 def image_intent(req: IntentRequest):
@@ -1092,12 +1286,17 @@ def image_intent(req: IntentRequest):
         ctx = "\n".join(f"{'user' if m.get('role') == 'user' else 'assistant'}: {str(m.get('content', ''))[:200]}"
                         for m in (req.history or [])[-4:] if isinstance(m, dict))
         payload = {
-            "messages": [{"role": "system", "content": INTENT_SYSTEM},
+            "messages": [{"role": "system", "content": INTENT_PHOTO_SYSTEM if req.has_photo else INTENT_SYSTEM},
                          {"role": "user", "content": f"Recent chat:\n{ctx}\n\nLatest user message:\n{(req.message or '')[:500]}"}],
             "temperature": 0, "max_tokens": 600,
         }
         raw = call_groq(payload, [INTENT_MODEL, DEFAULT_MODEL])
         data = json.loads(re.search(r"\{.*\}", raw, re.S).group(0))
+        if req.has_photo:
+            if data.get("intent") not in ("edit", "image"):
+                return {"intent": "chat"}
+            return {"intent": "edit", "prompt": str(data.get("prompt") or "").strip()[:500],
+                    "style": data.get("style") if data.get("style") in IMAGE_STYLES else "auto"}
         if data.get("intent") != "image":
             return {"intent": "chat"}
         prompt = str(data.get("prompt") or "").strip()[:500]

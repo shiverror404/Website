@@ -2085,6 +2085,16 @@ function getRandomPrompts(count = 4) {
   const IMG_TIMEOUT_MS = 150000, IMG_KEEP = 14;
   const RATIO_CSS = { square: '1 / 1', portrait: '9 / 16', landscape: '16 / 9' };
   const IMG_STAGES = ['Understanding your idea…', 'Setting colour and lighting…', 'Building the details…', 'Adding finishing touches…', 'Taking longer than usual. The server may be busy…'];
+  const EDIT_STAGES = ['Looking at your photo…', 'Planning the changes…', 'Editing the details…', 'Adding finishing touches…', 'Taking longer than usual. The server may be busy…'];
+  // Photo ke saath aaya message edit jaisa lag raha hai? (loose check; asli faisla server ka /intent karta hai)
+  const EDIT_HINT = /\b(ban[aeiou]\w*|bn[aeiou]\w*|edit\w*|enhanc\w*|improv\w*|convert\w*|chang\w*|remov\w*|hata\w*|badal\w*|make|creat\w*|generat\w*|redesign\w*|redraw\w*|restyle|transform\w*|fanc\w*|clean\w*|saaf|sundar|beautif\w*|anime|cartoon|ghibli|style|background|upscale|restor\w*|coloriz\w*|filter|professional|aesthetic|luxur\w*|premium|modern|pretty|sahi|theek|kar\s*do|kardo)\b/i;
+  const EDIT_STRONG = /\b(ban[aeiou]\w*|bn[aeiou]\w*|edit\w*|enhanc\w*|convert\w*|remov\w*|hata\w*|badal\w*|make|creat\w*|generat\w*|fanc\w*|clean\w*|anime|cartoon|restyle|transform\w*|restor\w*|upscale)\b/i;
+  const ratioOf = (src) => new Promise((resolve) => {
+    const im = new Image();
+    im.onload = () => { const r = im.naturalWidth / Math.max(1, im.naturalHeight); resolve(r > 1.2 ? 'landscape' : r < 0.83 ? 'portrait' : 'square'); };
+    im.onerror = () => resolve('square');
+    im.src = src;
+  });
   const IMG_PREFIX = /^\/(image|img|imagine|draw)\b\s*/i;
   const IMG_NOUN = /\b(image|images|img|photo|photos|foto|pic|pics|picture|pictures|tasveer|tasvir|wallpaper|logo|poster|painting|artwork|illustration|portrait|drawing|avatar|thumbnail|banner|dp|pfp|sticker|icon)\b/i;
   const IMG_VERB = /\b(ban[aeiou]\w*|bn[aeiou]\w*|generate|create|make|draw|design|paint|imagine|render)\b/i;
@@ -2242,11 +2252,35 @@ function getRandomPrompts(count = 4) {
     } finally { clearTimeout(tm); }
   }
 
+  async function classifyEdit(chat, text) {
+    const controller = new AbortController();
+    activeController = controller;
+    const tm = setTimeout(() => controller.abort(), 9000);
+    try {
+      const hist = chat.messages.slice(-5, -1).map(sanitizeForServer).filter((m) => m.content);
+      const res = await fetch(INTENT_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: controller.signal, body: JSON.stringify({ message: text, history: hist, has_photo: true }) });
+      if (!res.ok) throw new Error('http');
+      return await res.json();
+    } catch (e) {
+      if (stoppedByUser) return null;
+      return EDIT_STRONG.test(text) && !/\?/.test(text) ? { intent: 'edit', style: 'auto', prompt: '' } : null;
+    } finally { clearTimeout(tm); }
+  }
+
   async function generateImage(chatId, text, gen) {
     const chat = getChat(chatId);
     if (!chat) return;
     const typed = cleanImgPrompt(text) || text;
     const prompt = (gen.prompt || typed).slice(0, 500);
+    const isEdit = !!gen.edit;
+    let ref = '';
+    if (isEdit) {
+      const um = chat.messages[chat.messages.length - 1];
+      const arr = um && um.role === 'user' ? (imageCache.get(um) || um.thumbs || []) : [];
+      ref = arr[0] || '';
+      if (!ref) { if (chatId === currentChatId) showError('The photo is no longer available. Please attach it again.', '', null); return; }
+      gen.ratio = await ratioOf(ref);
+    }
     busy = true; imaging = true; pendingChatId = chatId;
     autosize(); clearError(); updateTyping();
     imgPh = buildImgPlaceholder(gen.ratio, prompt);
@@ -2255,7 +2289,8 @@ function getRandomPrompts(count = 4) {
       thread.appendChild(imgPh); scrollToBottom(false);
     }
     let k = 0;
-    const tick = () => { if (imgPh && imgPh._status) imgPh._status.textContent = IMG_STAGES[Math.min(k++, IMG_STAGES.length - 1)]; };
+    const stages = isEdit ? EDIT_STAGES : IMG_STAGES;
+    const tick = () => { if (imgPh && imgPh._status) imgPh._status.textContent = stages[Math.min(k++, stages.length - 1)]; };
     tick();
     const stageTimer = setInterval(tick, 4500);
     const t0 = Date.now();
@@ -2272,13 +2307,13 @@ function getRandomPrompts(count = 4) {
     try {
       const res = await fetch(IMG_URL, {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: controller.signal,
-        body: JSON.stringify({ prompt, style: gen.style || 'auto', ratio: gen.ratio || 'square', user_name: S.name || '', client_id: CLIENT_ID, platform: getPlatform(), mode: 'image' })
+        body: JSON.stringify({ prompt, style: gen.style || 'auto', ratio: gen.ratio || 'square', image: isEdit ? ref : undefined, user_name: S.name || '', client_id: CLIENT_ID, platform: getPlatform(), mode: 'image' })
       });
       let data = null;
       try { data = await res.json(); } catch (e) { }
       if (data && typeof data.image === 'string' && data.image.startsWith('data:image/')) {
         const thumb = await makeThumb(data.image);
-        const stored = pushMessage(chatId, 'bot', 'Image generated: ' + prompt.slice(0, 200));
+        const stored = pushMessage(chatId, 'bot', (isEdit ? 'Edited photo: ' : 'Image generated: ') + prompt.slice(0, 200));
         if (stored) {
           stored.imgPrompt = String(data.prompt || prompt).slice(0, 900);
           stored.userPrompt = typed.slice(0, 300);
@@ -2294,7 +2329,7 @@ function getRandomPrompts(count = 4) {
         if (chatId === currentChatId && stored) appendMessage(stored);
         if (chatId !== currentChatId) toast('Image ready');
       } else if (chatId === currentChatId) {
-        showError(data && data.error ? String(data.error) : "Image could not be generated.", data ? '' : 'HTTP ' + res.status, retry);
+        showError(data && data.error ? String(data.error) : (isEdit ? "The photo could not be edited." : "Image could not be generated."), data ? '' : 'HTTP ' + res.status, retry);
       }
     } catch (err) {
       if (stoppedByUser) toast('Stopped');
@@ -2368,7 +2403,18 @@ function getRandomPrompts(count = 4) {
     if (lm && lm.role === 'user') {
       if (lm.intent === undefined) {
         lm.intent = 'chat';
-        if (!voiceOn && !(lm.thumbs && lm.thumbs.length) && mayWantImage(chat, text)) {
+        if (!voiceOn && lm.thumbs && lm.thumbs.length && EDIT_HINT.test(text)) {
+          // Photo + "isko fancy bana do" jaisa message: server se poochho edit hai ya sirf sawal
+          busy = true; pendingChatId = chatId; autosize(); updateTyping();
+          const r = await classifyEdit(chat, text);
+          busy = false; pendingChatId = null;
+          if (stoppedByUser) { stoppedByUser = false; updateTyping(); autosize(); return; }
+          if (!getChat(chatId)) return;
+          if (r && r.intent === 'edit') {
+            lm.intent = 'edit';
+            lm.gen = { edit: true, style: r.style || 'auto', ratio: 'square', prompt: r.prompt ? String(r.prompt).slice(0, 500) : '' };
+          }
+        } else if (!voiceOn && !(lm.thumbs && lm.thumbs.length) && mayWantImage(chat, text)) {
           busy = true; pendingChatId = chatId; autosize(); updateTyping();
           const r = await classifyImage(chat, text);
           busy = false; pendingChatId = null;
