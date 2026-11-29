@@ -1086,6 +1086,13 @@
   const imageCache = new WeakMap();
   let pendingImages = [];
   // Anonymous device ID: admin panel mein ginti ke liye (koi personal info nahi)
+  // Admin panel ke liye: installed app (standalone) ya browser tab (web)
+  function getPlatform() {
+    try {
+      const sa = ['standalone', 'fullscreen', 'minimal-ui'].some((m) => window.matchMedia('(display-mode: ' + m + ')').matches) || navigator.standalone === true;
+      return sa ? 'app' : 'web';
+    } catch (e) { return 'web'; }
+  }
   const CLIENT_ID = (() => {
     try {
       let v = localStorage.getItem('jarvis_cid');
@@ -1917,7 +1924,7 @@ function getRandomPrompts(count = 4) {
     try {
       const res = await fetch(IMG_URL, {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: controller.signal,
-        body: JSON.stringify({ prompt, style: gen.style || 'auto', ratio: gen.ratio || 'square', user_name: S.name || '', client_id: CLIENT_ID, mode: 'image' })
+        body: JSON.stringify({ prompt, style: gen.style || 'auto', ratio: gen.ratio || 'square', user_name: S.name || '', client_id: CLIENT_ID, platform: getPlatform(), mode: 'image' })
       });
       let data = null;
       try { data = await res.json(); } catch (e) { }
@@ -2047,7 +2054,7 @@ function getRandomPrompts(count = 4) {
       const response = await fetch(API_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: text, history, mode: S.mode, user_name: S.name || '', client_id: CLIENT_ID, voice: voiceOn, images: images && images.length ? images : undefined }),
+        body: JSON.stringify({ message: text, history, mode: S.mode, user_name: S.name || '', client_id: CLIENT_ID, platform: getPlatform(), voice: voiceOn, images: images && images.length ? images : undefined }),
         signal: controller.signal
       });
       let data = null;
@@ -2365,7 +2372,7 @@ function getRandomPrompts(count = 4) {
   async function tryStream(chatId, text, history, signal, arm, images) {
     let res;
     try {
-      res = await fetch(API_URL + '/stream', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ message: text, history, mode: S.mode, user_name: S.name || '', client_id: CLIENT_ID, voice: voiceOn, images: images && images.length ? images : undefined }), signal });
+      res = await fetch(API_URL + '/stream', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ message: text, history, mode: S.mode, user_name: S.name || '', client_id: CLIENT_ID, platform: getPlatform(), voice: voiceOn, images: images && images.length ? images : undefined }), signal });
     } catch (e) { if (e && e.name === 'AbortError') throw e; return false; }
     dbg('chat stream HTTP ' + res.status);
     if (!res.ok || !res.body) return false;

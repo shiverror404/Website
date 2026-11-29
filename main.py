@@ -167,6 +167,7 @@ class ChatRequest(BaseModel):
     client_id: str = ""
     images: list = []
     voice: bool = False  # True = voice mode, jawab bolkar sunaya jayega
+    platform: str = ""  # "app" = installed PWA, "web" = browser tab
 
 
 # ---------------------------------------------------------------------------
@@ -195,6 +196,11 @@ def init_db():
         # Helpful / Not helpful feedback. Sirf rating + mode save hota hai, chat ka text kabhi nahi.
         c.execute("CREATE TABLE IF NOT EXISTS feedback (client_id TEXT, msg_id TEXT, rating TEXT, mode TEXT, ts INTEGER, PRIMARY KEY (client_id, msg_id))")
         c.execute("CREATE INDEX IF NOT EXISTS idx_feedback_ts ON feedback (ts)")
+        # Web vs App: purane database mein naya column jodta hai (ek hi baar chalta hai)
+        try:
+            c.execute("ALTER TABLE users ADD COLUMN platform TEXT DEFAULT ''")
+        except sqlite3.OperationalError:
+            pass
 
 def get_setting(key: str, default: str = "") -> str:
     with db() as c:
@@ -231,20 +237,22 @@ def track(req, request: Request) -> bool:
     now = int(time.time())
     name = (req.user_name or "").strip()[:24]
     device = device_from_ua(request.headers.get("user-agent", ""))
+    plat = (getattr(req, "platform", "") or "").strip().lower()
+    plat = plat if plat in ("app", "web") else ""
     mode = req.mode if (req.mode in MODE_NOTES or req.mode == "image") else "normal"
     if getattr(req, "voice", False):
         mode = "voice"  # admin panel mein Voice Assistant alag dikhe
     with db() as c:
         row = c.execute("SELECT blocked FROM users WHERE client_id=?", (cid,)).fetchone()
         if row is None:
-            c.execute("INSERT INTO users (client_id, name, first_seen, last_seen, messages, blocked, device) VALUES (?,?,?,?,1,0,?)",
-                      (cid, name, now, now, device))
+            c.execute("INSERT INTO users (client_id, name, first_seen, last_seen, messages, blocked, device, platform) VALUES (?,?,?,?,1,0,?,?)",
+                      (cid, name, now, now, device, plat))
         elif row[0]:
             c.execute("UPDATE users SET last_seen=? WHERE client_id=?", (now, cid))
             return True
         else:
-            c.execute("UPDATE users SET last_seen=?, messages=messages+1, device=?, name=CASE WHEN ?<>'' THEN ? ELSE name END WHERE client_id=?",
-                      (now, device, name, name, cid))
+            c.execute("UPDATE users SET last_seen=?, messages=messages+1, device=?, platform=CASE WHEN ?<>'' THEN ? ELSE platform END, name=CASE WHEN ?<>'' THEN ? ELSE name END WHERE client_id=?",
+                      (now, device, plat, plat, name, name, cid))
         c.execute("INSERT INTO events (ts, client_id, mode) VALUES (?,?,?)", (now, cid, mode))
     return False
 
@@ -572,6 +580,7 @@ class ImageRequest(BaseModel):
     client_id: str = ""
     user_name: str = ""
     mode: str = "image"
+    platform: str = ""
 
 class ImageError(Exception):
     pass
@@ -1117,8 +1126,20 @@ def admin_stats(request: Request, days: int = 14, x_admin_key: str = Header(defa
         modes = {m: n for m, n in c.execute("SELECT mode, COUNT(*) FROM events GROUP BY mode")}
         msgs_by_day = {d: (m, u) for d, m, u in c.execute(
             f"SELECT {day_expr}, COUNT(*), COUNT(DISTINCT client_id) FROM events WHERE ts >= ? GROUP BY 1", (now - (days + 1) * 86400,))}
-        users = [dict(client_id=r[0], name=r[1], first_seen=r[2], last_seen=r[3], messages=r[4], blocked=bool(r[5]), device=r[6])
-                 for r in c.execute("SELECT client_id, name, first_seen, last_seen, messages, blocked, device FROM users ORDER BY last_seen DESC LIMIT 500")]
+        users = [dict(client_id=r[0], name=r[1], first_seen=r[2], last_seen=r[3], messages=r[4], blocked=bool(r[5]), device=r[6], platform=r[7] or "")
+                 for r in c.execute("SELECT client_id, name, first_seen, last_seen, messages, blocked, device, platform FROM users ORDER BY last_seen DESC LIMIT 500")]
+        # Web vs App: har user ka last-used platform. "unknown" = purane users jo is update se pehle aaye the.
+        def plat_split(where="", args=()):
+            out = {"app": 0, "web": 0, "unknown": 0}
+            for p, n in c.execute(f"SELECT COALESCE(platform,''), COUNT(*) FROM users {where} GROUP BY 1", args):
+                out[p if p in ("app", "web") else "unknown"] += n
+            return out
+        platforms = {
+            "total": plat_split(),
+            "online": plat_split("WHERE last_seen >= ?", (now - 300,)),
+            "active_today": plat_split("WHERE date(last_seen + 19800, 'unixepoch') = ?", (today,)),
+            "active_7d": plat_split("WHERE last_seen >= ?", (now - 7 * 86400,)),
+        }
     series = []
     for i in range(days - 1, -1, -1):
         d = (datetime.utcnow() + IST - timedelta(days=i)).strftime("%Y-%m-%d")
@@ -1127,7 +1148,7 @@ def admin_stats(request: Request, days: int = 14, x_admin_key: str = Header(defa
     return {
         "totals": {"users": total_users, "messages": total_msgs, "online_now": online, "blocked": blocked_n,
                    "new_today": new_today, "active_today": active_today, "messages_today": msgs_today, "active_7d": active_7d},
-        "modes": modes, "series": series, "users": users,
+        "modes": modes, "series": series, "users": users, "platforms": platforms,
         "settings": {"paused": get_setting("paused") == "1", "pause_message": get_setting("pause_message")},
         "server_time": now,
     }

@@ -156,6 +156,11 @@ td .id{color:var(--mut);font-size:12px;font-family:ui-monospace,monospace}
 }
 @media(max-width:560px){.row3{grid-template-columns:1fr}.stats{gap:10px}.stat{padding:14px 12px}.stat .ic{width:38px;height:38px;font-size:18px;margin-right:9px}.stat .n{font-size:22px}.stat .l{font-size:13px}.stat .d{position:static;display:block;clear:both;padding-top:6px;font-size:11.5px}.live{display:none}.hello h1{font-size:20px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+  .plat-big { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 4px 0 14px; }
+  .plat-big .pb { padding: 14px; border: 1px solid var(--line, rgba(120,150,220,.2)); border-radius: 14px; background: rgba(120,150,220,.06); display: grid; gap: 4px; }
+  .plat-big .pb small { color: var(--mut); font-size: .85rem; font-weight: 700; }
+  .plat-big .pb b { font-size: 2rem; line-height: 1.1; }
+  .plat-big .pb span { color: var(--mut); font-size: .76rem; }
 </style>
 </head>
 <body>
@@ -195,6 +200,12 @@ td .id{color:var(--mut);font-size:12px;font-family:ui-monospace,monospace}
     <section id="v-dash">
       <div class="hello"><div class="t"><h1>Welcome back, Admin! 👋</h1><p>Here is what is happening with JARVIS today.</p></div><div class="date" id="date"></div></div>
       <div class="stats" id="stats"></div>
+      <div class="card" id="plat-card" style="margin-bottom:14px">
+        <div class="hd"><h3>Web vs App Users</h3><span id="plat-sum" style="color:var(--mut);font-size:.85rem"></span></div>
+        <div class="plat-big" id="plat-big"></div>
+        <div id="plat-bars"></div>
+        <div class="note" id="plat-note"></div>
+      </div>
       <div class="row2">
         <div class="card"><div class="hd"><h3>Growth Overview</h3><div class="seg" id="range"><button data-d="7">7D</button><button data-d="30" class="on">30D</button><button data-d="60">60D</button></div></div>
           <div class="seg" id="metric" style="margin-bottom:6px"><button data-m="messages" class="on">Messages</button><button data-m="users">Users</button></div>
@@ -217,7 +228,7 @@ td .id{color:var(--mut);font-size:12px;font-family:ui-monospace,monospace}
     <section id="v-users" hidden><div class="card">
       <div class="uhead"><h3 style="margin:0">Users</h3><span id="user-count" style="color:var(--mut)"></span></div>
       <div class="tw"><table><thead><tr>
-        <th data-sort="name">Name</th><th data-sort="device">Device</th><th data-sort="messages">Msgs</th><th data-sort="first_seen">Joined</th><th data-sort="last_seen">Last seen</th><th>Status</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
+        <th data-sort="name">Name</th><th data-sort="device">Device</th><th data-sort="platform">Via</th><th data-sort="messages">Msgs</th><th data-sort="first_seen">Joined</th><th data-sort="last_seen">Last seen</th><th>Status</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
     </div></section>
 
     <section id="v-ana" hidden>
@@ -352,7 +363,26 @@ td .id{color:var(--mut);font-size:12px;font-family:ui-monospace,monospace}
     $('paused').checked = paused;
     if (document.activeElement !== $('pause-msg')) $('pause-msg').value = DATA.settings.pause_message || '';
 
-    drawChart(); drawDonut(); drawActivity(now); renderUsers();
+    drawPlatforms(); drawChart(); drawDonut(); drawActivity(now); renderUsers();
+  }
+
+  function drawPlatforms() {
+    const P = DATA.platforms || { total: { app: 0, web: 0, unknown: 0 }, online: { app: 0, web: 0, unknown: 0 }, active_today: { app: 0, web: 0, unknown: 0 }, active_7d: { app: 0, web: 0, unknown: 0 } };
+    const T = P.total, all = T.app + T.web + T.unknown;
+    $('plat-sum').textContent = num(all) + ' users total';
+    const big = $('plat-big'); big.replaceChildren();
+    [['📱 App', T.app, '#22c55e', P.online.app, P.active_today.app], ['🌐 Web', T.web, '#2f8bff', P.online.web, P.active_today.web]].forEach(([label, n, col, on, today]) => {
+      const b = el('div', 'pb'); b.style.borderColor = col + '66';
+      const v = el('b', '', num(n)); v.style.color = col;
+      b.append(el('small', '', label), v, el('span', '', num(on) + ' online now · ' + num(today) + ' active today'));
+      big.appendChild(b);
+    });
+    barRows($('plat-bars'), [
+      { name: '📱 App (installed)', n: T.app, color: '#22c55e' },
+      { name: '🌐 Web (browser)', n: T.web, color: '#2f8bff' },
+      { name: 'Not known yet', n: T.unknown, color: '#64748b' }
+    ].filter((x) => x.n > 0 || x.name !== 'Not known yet'), all, false);
+    $('plat-note').textContent = T.unknown ? 'Not known yet = users who chatted before this update. They get sorted into App or Web the next time they send a message. A user counts under the last way they used JARVIS.' : 'A user counts under the last way they used JARVIS (installed app or browser).';
   }
 
   function drawChart() {
@@ -427,14 +457,14 @@ td .id{color:var(--mut);font-size:12px;font-family:ui-monospace,monospace}
     list.sort((a, b) => { const x = a[sortKey], y = b[sortKey]; return typeof x === 'string' ? sortDir * String(x || '').localeCompare(String(y || '')) : sortDir * ((x || 0) - (y || 0)); });
     $('user-count').textContent = num(list.length) + (list.length !== DATA.users.length ? ' / ' + num(DATA.users.length) : '') + ' users';
     const body = $('rows'); body.replaceChildren();
-    if (!list.length) { const tr = el('tr'), td = el('td', 'empty', DATA.users.length ? 'No matching users' : 'No users yet.'); td.colSpan = 7; tr.appendChild(td); body.appendChild(tr); return; }
+    if (!list.length) { const tr = el('tr'), td = el('td', 'empty', DATA.users.length ? 'No matching users' : 'No users yet.'); td.colSpan = 8; tr.appendChild(td); body.appendChild(tr); return; }
     list.forEach((u) => {
       const tr = el('tr'), nameTd = el('td'), online = now - u.last_seen < 300;
       nameTd.append(el('div', '', u.name || 'Anonymous'), el('div', 'id', u.client_id.slice(0, 8)));
       const st = el('td'); st.appendChild(el('span', 'pill ' + (u.blocked ? 'blk' : online ? 'on' : ''), u.blocked ? 'Blocked' : online ? 'Online' : 'Offline'));
       const act = el('td'), b = el('button', 'btn sm ' + (u.blocked ? '' : 'danger'), u.blocked ? 'Unblock' : 'Block'); b.type = 'button';
       b.addEventListener('click', () => toggleBlock(u, b)); act.appendChild(b);
-      tr.append(nameTd, el('td', '', u.device || '—'), el('td', '', num(u.messages)), el('td', '', ago(u.first_seen, now)), el('td', '', ago(u.last_seen, now)), st, act);
+      tr.append(nameTd, el('td', '', u.device || '—'), el('td', '', u.platform === 'app' ? '📱 App' : u.platform === 'web' ? '🌐 Web' : '—'), el('td', '', num(u.messages)), el('td', '', ago(u.first_seen, now)), el('td', '', ago(u.last_seen, now)), st, act);
       body.appendChild(tr);
     });
   }
@@ -639,7 +669,7 @@ td .id{color:var(--mut);font-size:12px;font-family:ui-monospace,monospace}
   $('metric').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; metric = b.dataset.m; document.querySelectorAll('#metric button').forEach((x) => x.classList.toggle('on', x === b)); if (DATA) drawChart(); });
   $('q').addEventListener('input', () => { if (!DATA) return; if (view !== 'users') go('users'); renderUsers(); });
   document.addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); $('q').focus(); } });
-  document.querySelectorAll('th[data-sort]').forEach((th) => th.addEventListener('click', () => { const k = th.dataset.sort; if (sortKey === k) sortDir *= -1; else { sortKey = k; sortDir = k === 'name' || k === 'device' ? 1 : -1; } if (DATA) renderUsers(); }));
+  document.querySelectorAll('th[data-sort]').forEach((th) => th.addEventListener('click', () => { const k = th.dataset.sort; if (sortKey === k) sortDir *= -1; else { sortKey = k; sortDir = k === 'name' || k === 'device' || k === 'platform' ? 1 : -1; } if (DATA) renderUsers(); }));
   $('refresh').addEventListener('click', () => { load(true); loadView(false); });
   $('qa-ref').addEventListener('click', () => { load(true); loadView(false); });
   const out = () => { try { sessionStorage.removeItem('jv_admin'); } catch (e) {} KEY = ''; DATA = null; ANA = null; FB = null; showLogin(''); };
