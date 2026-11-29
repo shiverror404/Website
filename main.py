@@ -252,9 +252,9 @@ def gate(req, request: Request):
     """Chat se pehle: maintenance ya block check. Error response lautata hai, warna None."""
     try:
         if get_setting("paused") == "1":
-            return fail(get_setting("pause_message") or "JARVIS abhi maintenance mein hai. Thodi der baad aana.", 503)
+            return fail(get_setting("pause_message") or "JARVIS is currently under maintenance. Please check back shortly.", 503)
         if track(req, request):
-            return fail("Is device ka access band kar diya gaya hai.", 403)
+            return fail("Access for this device has been disabled.", 403)
     except Exception:
         log.exception("tracking failed")  # tracking fail ho to bhi chat chalne do
     return None
@@ -263,16 +263,16 @@ _admin_fails = {}
 
 def require_admin(request: Request, x_admin_key: str = Header(default="")):
     if not ADMIN_PASSWORD:
-        raise HTTPException(503, "ADMIN_PASSWORD set nahi hai (Render > Environment).")
+        raise HTTPException(503, "ADMIN_PASSWORD is not set (Render > Environment).")
     ip = request.client.host if request.client else "?"
     now = time.time()
     recent = [t for t in _admin_fails.get(ip, []) if now - t < 600]
     if len(recent) >= 8:
-        raise HTTPException(429, "Bahut galat tries. 10 minute baad try karo.")
+        raise HTTPException(429, "Too many failed attempts. Please try again in 10 minutes.")
     if not hmac.compare_digest(x_admin_key.encode(), ADMIN_PASSWORD.encode()):
         recent.append(now)
         _admin_fails[ip] = recent
-        raise HTTPException(401, "Galat password.")
+        raise HTTPException(401, "Incorrect password.")
     _admin_fails.pop(ip, None)
 
 init_db()
@@ -290,10 +290,10 @@ def clean_images(req) -> list:
     imgs = req.images if isinstance(req.images, list) else []
     imgs = [i for i in imgs if isinstance(i, str) and i]
     if len(imgs) > MAX_IMAGES:
-        raise ValueError(f"Ek baar mein max {MAX_IMAGES} photos bhej sakte ho.")
+        raise ValueError(f"You can send up to {MAX_IMAGES} photos at a time.")
     for i in imgs:
         if len(i) > MAX_IMAGE_CHARS or not IMAGE_RE.match(i):
-            raise ValueError("Photo sahi format mein nahi hai. JPG, PNG ya WEBP bhejo.")
+            raise ValueError("Unsupported photo format. Please use JPG, PNG or WEBP.")
     return imgs
 
 def models_and_variants(has_images: bool, mode: str = "normal", voice: bool = False):
@@ -431,7 +431,7 @@ def sse(obj) -> str:
 @app.post("/chat")
 def chat(req: ChatRequest, request: Request):
     if not GROQ_API_KEY:
-        return fail("Server setup adhura hai: GROQ_API_KEY set nahi hai.", 500)
+        return fail("Server setup is incomplete: GROQ_API_KEY is not set.", 500)
     blocked = gate(req, request)
     if blocked:
         return blocked
@@ -447,19 +447,19 @@ def chat(req: ChatRequest, request: Request):
             raise ValueError("empty reply")
         return {"reply": reply if mode == "coder" else clean_output(reply)}
     except requests.exceptions.Timeout:
-        return fail("Server ne time pe jawab nahi diya. Dobara try karo.")
+        return fail("The server took too long to respond. Please try again.")
     except requests.exceptions.HTTPError as e:
         code = e.response.status_code if e.response is not None else 0
-        return fail(f"AI server se jawab nahi aaya (code {code}). Thodi der baad try karo.")
+        return fail(f"The AI server did not respond (code {code}). Please try again shortly.")
     except Exception:
         log.exception("chat failed")
-        return fail("Kuch gadbad ho gayi. Dobara try karo.")
+        return fail("Something went wrong. Please try again.")
 
 @app.post("/chat/stream")
 def chat_stream(req: ChatRequest, request: Request):
     """Server-Sent Events: har chunk 'data: {"t": "..."}' ke roop mein aata hai."""
     if not GROQ_API_KEY:
-        return fail("Server setup adhura hai: GROQ_API_KEY set nahi hai.", 500)
+        return fail("Server setup is incomplete: GROQ_API_KEY is not set.", 500)
     blocked = gate(req, request)
     if blocked:
         return blocked
@@ -507,15 +507,15 @@ def chat_stream(req: ChatRequest, request: Request):
             finally:
                 r.close()
             if not got:
-                yield sse({"error": "Khaali jawab aaya. Dobara try karo."})
+                yield sse({"error": "Received an empty response. Please try again."})
         except requests.exceptions.Timeout:
-            yield sse({"error": "Server ne time pe jawab nahi diya. Dobara try karo."})
+            yield sse({"error": "The server took too long to respond. Please try again."})
         except requests.exceptions.HTTPError as e:
             code = e.response.status_code if e.response is not None else 0
-            yield sse({"error": f"AI server se jawab nahi aaya (code {code}). Thodi der baad try karo."})
+            yield sse({"error": f"The AI server did not respond (code {code}). Please try again shortly."})
         except Exception:
             log.exception("stream failed")
-            yield sse({"error": "Kuch gadbad ho gayi. Dobara try karo."})
+            yield sse({"error": "Something went wrong. Please try again."})
         yield "data: [DONE]\n\n"
 
     return StreamingResponse(gen(), media_type="text/event-stream", headers=headers)
@@ -682,17 +682,17 @@ def run_providers(prompt, w, h, seed):
 def make_image(req: ImageRequest, request: Request):
     prompt = re.sub(r"\s+", " ", (req.prompt or "")).strip()[:500]
     if len(prompt) < 2:
-        return fail("Batao kya image banani hai.", 400)
+        return fail("Please describe the image you would like to create.", 400)
     ip = request.client.host if request.client else "?"
     cid = clean_cid(req.client_id) or ip
     now = time.time()
     if now - _img_last.get(cid, 0) < IMAGE_GAP_SECONDS:
-        return fail("Thoda ruko, pichhli image abhi ban rahi hai.", 429)
+        return fail("Please wait, your previous image is still being generated.", 429)
     try:
         with db() as c:
             used = c.execute("SELECT COUNT(*) FROM events WHERE client_id=? AND mode='image' AND ts>=?", (cid, int(now) - 86400)).fetchone()[0]
         if used >= IMAGE_DAILY_LIMIT:
-            return fail(f"Aaj ki {IMAGE_DAILY_LIMIT} images ki limit poori ho gayi. Kal phir try karo.", 429)
+            return fail(f"You have reached today’s limit of {IMAGE_DAILY_LIMIT} images. Please try again tomorrow.", 429)
     except Exception:
         log.exception("image limit check failed")
     req.mode = "image"
@@ -707,7 +707,7 @@ def make_image(req: ImageRequest, request: Request):
     try:
         final = enhance_prompt(prompt)
     except ImageError:
-        return fail("Ye wali image main nahi bana sakta. Kuch aur idea bolo!", 400)
+        return fail("I can’t create that image. Please try a different idea.", 400)
     style = IMAGE_STYLES.get(req.style, "")
     if style:
         final = f"{final}, {style}"
@@ -715,14 +715,14 @@ def make_image(req: ImageRequest, request: Request):
     seed = req.seed if req.seed > 0 else random.randint(1, 999_999)
 
     if not IMAGE_SLOTS.acquire(timeout=25):
-        return fail("Abhi bahut log image bana rahe hain. Thodi der baad try karo.", 503)
+        return fail("Image generation is busy right now. Please try again shortly.", 503)
     try:
         data, mime, provider = run_providers(final, w, h, seed)
     except ImageError:
-        return fail("Image abhi nahi ban payi. Thodi der baad dobara try karo.", 502)
+        return fail("The image could not be generated. Please try again shortly.", 502)
     except Exception:
         log.exception("image failed")
-        return fail("Kuch gadbad ho gayi. Dobara try karo.", 502)
+        return fail("Something went wrong. Please try again.", 502)
     finally:
         IMAGE_SLOTS.release()
     log.info("image ok via %s (%d KB)", provider, len(data) // 1024)
@@ -760,16 +760,16 @@ def voice_gate(request: Request, cid_raw: str):
     """Maintenance / blocked device check (message count nahi badhata). Error response ya None."""
     ip = request.client.host if request.client else "?"
     if not voice_rate_ok(ip):
-        return fail("Bahut jaldi jaldi bol rahe ho. Thoda ruko.", 429)
+        return fail("You are sending requests too quickly. Please slow down.", 429)
     try:
         if get_setting("paused") == "1":
-            return fail(get_setting("pause_message") or "JARVIS abhi maintenance mein hai. Thodi der baad aana.", 503)
+            return fail(get_setting("pause_message") or "JARVIS is currently under maintenance. Please check back shortly.", 503)
         cid = clean_cid(cid_raw)
         if cid:
             with db() as c:
                 row = c.execute("SELECT blocked FROM users WHERE client_id=?", (cid,)).fetchone()
             if row and row[0]:
-                return fail("Is device ka access band kar diya gaya hai.", 403)
+                return fail("Access for this device has been disabled.", 403)
     except Exception:
         log.exception("voice gate failed")
     return None
@@ -802,7 +802,7 @@ def _stt_sync(data: bytes, mime: str, lang: str) -> str:
 async def speech_to_text(request: Request, lang: str = "hi", x_client_id: str = Header(default="")):
     """Body = raw audio (wav/webm/mp4). Jawab: {"text": "..."}"""
     if not GROQ_API_KEY:
-        return fail("Server setup adhura hai: GROQ_API_KEY set nahi hai.", 500)
+        return fail("Server setup is incomplete: GROQ_API_KEY is not set.", 500)
     blocked = voice_gate(request, x_client_id)
     if blocked:
         return blocked
@@ -810,24 +810,24 @@ async def speech_to_text(request: Request, lang: str = "hi", x_client_id: str = 
     if len(data) < 1500:
         return {"text": ""}
     if len(data) > STT_MAX_BYTES:
-        return fail("Audio bahut lamba hai. Chhota bolo.", 413)
+        return fail("The audio is too long. Please keep it shorter.", 413)
     mime = (request.headers.get("content-type") or "audio/wav").split(";")[0].strip().lower()
     try:
         text = await run_in_threadpool(_stt_sync, data, mime, lang if lang in ("hi", "en") else "hi")
         return {"text": text[:1000]}
     except requests.exceptions.Timeout:
-        return fail("Awaaz samajhne mein der lag gayi. Dobara bolo.", 504)
+        return fail("Speech recognition timed out. Please speak again.", 504)
     except requests.exceptions.HTTPError as e:
         code = e.response.status_code if e.response is not None else 0
         log.warning("stt http error %s: %s", code, (e.response.text[:200] if e.response is not None else ""))
         if code in (401, 403):
-            return fail(f"GROQ_API_KEY galat ya expire hai (code {code}). Render > Environment mein nayi key daalo.", 502)
+            return fail(f"GROQ_API_KEY is invalid or expired (code {code}). Add a new key in Render > Environment.", 502)
         if code == 429:
-            return fail("Groq ki free limit poori ho gayi (code 429). Thodi der baad try karo.", 502)
-        return fail(f"Awaaz samajhne wala server busy hai (code {code}). Thodi der baad try karo.", 502)
+            return fail("The Groq free-tier limit has been reached (code 429). Please try again shortly.", 502)
+        return fail(f"The speech recognition server is busy (code {code}). Please try again shortly.", 502)
     except Exception:
         log.exception("stt failed")
-        return fail("Awaaz samajh nahi aayi. Dobara bolo.", 502)
+        return fail("Could not recognize speech. Please speak again.", 502)
 
 
 @app.get("/stt/check")
@@ -1019,7 +1019,7 @@ async def text_to_speech(req: TTSRequest, request: Request):
     if audio is None:
         audio, engine, why = await synth_with_fallback(spoken, voice, rate, pitch)
         if not audio:
-            return fail(f"Awaaz abhi nahi ban payi ({why}).", 502)
+            return fail(f"Voice could not be generated ({why}).", 502)
         log.info("tts ok via %s (%d KB)", engine, len(audio) // 1024)
         _tts_cache[ck] = audio
         if len(_tts_cache) > 80:
@@ -1139,7 +1139,7 @@ def admin_block(body: BlockRequest, request: Request, x_admin_key: str = Header(
     with db() as c:
         cur = c.execute("UPDATE users SET blocked=? WHERE client_id=?", (1 if body.blocked else 0, cid))
     if cur.rowcount == 0:
-        raise HTTPException(404, "User nahi mila.")
+        raise HTTPException(404, "User not found.")
     return {"ok": True, "client_id": cid, "blocked": body.blocked}
 
 @app.post("/admin/settings")
@@ -1176,13 +1176,13 @@ def fb_rate_ok(ip: str, limit: int = 120) -> bool:
 def post_feedback(req: FeedbackRequest, request: Request):
     ip = request.client.host if request.client else "?"
     if not fb_rate_ok(ip):
-        return fail("Bahut jaldi jaldi feedback aa raha hai. Thoda ruko.", 429)
+        return fail("Too much feedback submitted too quickly. Please slow down.", 429)
     cid = clean_cid(req.client_id)
     mid = re.sub(r"[^A-Za-z0-9-]", "", req.msg_id or "")[:40]
     if not cid or len(mid) < 4:
-        return fail("Feedback sahi format mein nahi hai.", 400)
+        return fail("Feedback format is invalid.", 400)
     if req.rating not in ("up", "down", ""):
-        return fail("Rating sahi nahi hai.", 400)
+        return fail("Invalid rating.", 400)
     mode = req.mode if req.mode in MODE_NOTES else "normal"
     try:
         with db() as c:
@@ -1191,14 +1191,14 @@ def post_feedback(req: FeedbackRequest, request: Request):
             else:
                 # sirf wahi device jo pehle chat kar chuka hai (random ID se spam na ho)
                 if not c.execute("SELECT 1 FROM users WHERE client_id=?", (cid,)).fetchone():
-                    return fail("Device pehchana nahi gaya.", 404)
+                    return fail("Device not recognized.", 404)
                 c.execute(
                     "INSERT INTO feedback (client_id, msg_id, rating, mode, ts) VALUES (?,?,?,?,?) "
                     "ON CONFLICT(client_id, msg_id) DO UPDATE SET rating=excluded.rating, mode=excluded.mode, ts=excluded.ts",
                     (cid, mid, req.rating, mode, int(time.time())))
     except Exception:
         log.exception("feedback save failed")
-        return fail("Feedback save nahi hua.", 500)
+        return fail("Feedback could not be saved.", 500)
     return {"ok": True}
 
 def ist_days(days: int) -> list:

@@ -1,7 +1,7 @@
 {
   "name": "JARVIS AI",
   "short_name": "JARVIS",
-  "description": "Hindi, English ya Hinglish mein baat karo apne personal AI assistant se.",
+  "description": "Your personal AI assistant. Chat in English, Hindi or Hinglish.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

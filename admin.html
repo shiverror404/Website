@@ -184,16 +184,16 @@ td .id{color:var(--mut);font-size:12px;font-family:ui-monospace,monospace}
   <main class="main">
     <div class="top">
       <button class="btn burger" id="burger" aria-label="Menu">☰</button>
-      <label class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="q" placeholder="Users search karo… (Ctrl + K)"></label>
+      <label class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="q" placeholder="Search users… (Ctrl + K)"></label>
       <span class="live" id="live"><i></i><span id="live-t">Live</span></span>
       <button class="btn" id="refresh" title="Refresh">⟳</button>
       <div class="adm"><div class="av">A</div><span>Admin</span></div>
       <button class="btn sm" id="logout">Logout</button>
     </div>
-    <div class="banner" id="maint-banner" hidden>Maintenance mode ON hai. Users abhi chat nahi kar sakte.</div>
+    <div class="banner" id="maint-banner" hidden>Maintenance mode is ON. Users cannot chat right now.</div>
 
     <section id="v-dash">
-      <div class="hello"><div class="t"><h1>Welcome back, Admin! 👋</h1><p>Yeh raha aaj JARVIS mein kya chal raha hai.</p></div><div class="date" id="date"></div></div>
+      <div class="hello"><div class="t"><h1>Welcome back, Admin! 👋</h1><p>Here is what is happening with JARVIS today.</p></div><div class="date" id="date"></div></div>
       <div class="stats" id="stats"></div>
       <div class="row2">
         <div class="card"><div class="hd"><h3>Growth Overview</h3><div class="seg" id="range"><button data-d="7">7D</button><button data-d="30" class="on">30D</button><button data-d="60">60D</button></div></div>
@@ -210,7 +210,7 @@ td .id{color:var(--mut);font-size:12px;font-family:ui-monospace,monospace}
           <button class="btn" data-go="set">🛠 Maintenance</button>
           <button class="btn" id="qa-ref">⟳ Refresh Data</button>
           <button class="btn" id="qa-out">⎋ Logout</button></div></div>
-        <div class="card srv"><div><h2>JARVIS</h2><p id="srv-t">Server chal raha hai.</p></div><button class="btn pri" id="srv-btn" style="justify-self:start"></button></div>
+        <div class="card srv"><div><h2>JARVIS</h2><p id="srv-t">Server is running.</p></div><button class="btn pri" id="srv-btn" style="justify-self:start"></button></div>
       </div>
     </section>
 
@@ -221,11 +221,11 @@ td .id{color:var(--mut);font-size:12px;font-family:ui-monospace,monospace}
     </div></section>
 
     <section id="v-ana" hidden>
-      <div class="pgh"><div class="t"><h1>Analytics 📊</h1><p>Kaun sa mode kitna use ho raha hai, aur kab.</p></div>
+      <div class="pgh"><div class="t"><h1>Analytics 📊</h1><p>See which modes are used the most, and when.</p></div>
         <div class="seg" id="ana-range"><button data-d="7">7D</button><button data-d="30" class="on">30D</button><button data-d="60">60D</button></div></div>
       <div class="stats" id="ana-stats"></div>
       <div class="grid2">
-        <div class="card"><h3>Mode Usage</h3><div id="ana-modes"></div><div class="note">Percent = kul requests mein hissa. Tir (▲▼) = pichhle same-length period se badlav.</div></div>
+        <div class="card"><h3>Mode Usage</h3><div id="ana-modes"></div><div class="note">Percent = share of total requests. Arrows (▲▼) = change versus the previous period of the same length.</div></div>
         <div class="card"><h3>Feature Share</h3><div class="donutw"><div class="donut" id="ana-donut"></div><div class="leg" id="ana-leg"></div></div></div>
       </div>
       <div class="card" style="margin-bottom:14px"><h3>Daily Mode Trend</h3><div class="chart" id="ana-trend"></div><div class="lgd" id="ana-trend-leg"></div></div>
@@ -236,7 +236,7 @@ td .id{color:var(--mut);font-size:12px;font-family:ui-monospace,monospace}
     </section>
 
     <section id="v-fb" hidden>
-      <div class="pgh"><div class="t"><h1>Feedback 👍</h1><p>Users ne Helpful / Not helpful kitna dabaya.</p></div>
+      <div class="pgh"><div class="t"><h1>Feedback 👍</h1><p>How often users tapped Helpful / Not helpful.</p></div>
         <div class="seg" id="fb-range"><button data-d="7">7D</button><button data-d="30" class="on">30D</button><button data-d="60">60D</button></div></div>
       <div class="stats" id="fb-stats"></div>
       <div class="grid2">
@@ -244,14 +244,14 @@ td .id{color:var(--mut);font-size:12px;font-family:ui-monospace,monospace}
         <div class="card"><h3>Satisfaction</h3><div class="donutw"><div class="donut" id="fb-donut"></div><div class="leg" id="fb-leg"></div></div></div>
       </div>
       <div class="grid2e">
-        <div class="card"><h3>Mode ke hisaab se</h3><div id="fb-modes"></div></div>
-        <div class="card"><h3>Recent Feedback</h3><ul class="act" id="fb-recent"></ul><div class="note">Chat ka text save nahi hota, sirf rating aur mode.</div></div>
+        <div class="card"><h3>By mode</h3><div id="fb-modes"></div></div>
+        <div class="card"><h3>Recent Feedback</h3><ul class="act" id="fb-recent"></ul><div class="note">Chat text is not stored, only the rating and mode.</div></div>
       </div>
     </section>
 
     <section id="v-set" hidden><div class="card"><h3>Maintenance</h3><div class="field">
-      <label class="sw"><input type="checkbox" id="paused"> Maintenance mode ON (chat band)</label>
-      <textarea id="pause-msg" maxlength="200" placeholder="Users ko kya message dikhana hai?"></textarea>
+      <label class="sw"><input type="checkbox" id="paused"> Maintenance mode ON (chat disabled)</label>
+      <textarea id="pause-msg" maxlength="200" placeholder="Message to show users during maintenance"></textarea>
       <button class="btn pri" id="save-maint" style="justify-self:start">Save</button></div></div></section>
   </main>
 </div>
@@ -282,10 +282,10 @@ td .id{color:var(--mut);font-size:12px;font-family:ui-monospace,monospace}
   function ago(ts, now) {
     if (!ts) return '—';
     const s = Math.max(0, now - ts);
-    if (s < 60) return 'abhi abhi';
-    if (s < 3600) return Math.floor(s / 60) + ' min pehle';
-    if (s < 86400) return Math.floor(s / 3600) + ' ghante pehle';
-    if (s < 2592000) return Math.floor(s / 86400) + ' din pehle';
+    if (s < 60) return 'just now';
+    if (s < 3600) return Math.floor(s / 60) + ' min ago';
+    if (s < 86400) return Math.floor(s / 3600) + ' hr ago';
+    if (s < 2592000) return Math.floor(s / 86400) + ' days ago';
     return new Date(ts * 1000).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
   }
 
@@ -298,7 +298,7 @@ td .id{color:var(--mut);font-size:12px;font-family:ui-monospace,monospace}
 
   async function load(manual) {
     if (loading) return; loading = true;
-    const slow = setTimeout(() => { $('live-t').textContent = 'Server jaag raha hai…'; }, 6000);
+    const slow = setTimeout(() => { $('live-t').textContent = 'Server is waking up…'; }, 6000);
     try {
       DATA = await api('/admin/stats?days=' + days);
       showDash(); render();
@@ -306,7 +306,7 @@ td .id{color:var(--mut);font-size:12px;font-family:ui-monospace,monospace}
       if (manual) toast('Refreshed');
     } catch (err) {
       if (err.status === 401 || err.status === 429 || err.status === 503) { try { sessionStorage.removeItem('jv_admin'); } catch (e) {} KEY = ''; showLogin(err.message); }
-      else { $('live').classList.add('off'); $('live-t').textContent = 'Offline'; if (manual || !DATA) toast('Server se connect nahi hua'); }
+      else { $('live').classList.add('off'); $('live-t').textContent = 'Offline'; if (manual || !DATA) toast('Could not connect to the server'); }
     } finally { clearTimeout(slow); loading = false; }
   }
 
@@ -338,7 +338,7 @@ td .id{color:var(--mut);font-size:12px;font-family:ui-monospace,monospace}
     const cards = [
       ['c1', '👥', t.users, 'Total Users', '+' + num(t.new_today) + ' aaj', S.map((d) => d.users)],
       ['c2', '💬', t.messages, 'Total Messages', '+' + num(t.messages_today) + ' aaj', S.map((d) => d.messages)],
-      ['c3', '⚡', t.online_now, 'Online Now', num(t.active_7d) + ' (7 din)', S.map((d) => d.users)],
+      ['c3', '⚡', t.online_now, 'Online Now', num(t.active_7d) + ' (7 days)', S.map((d) => d.users)],
       ['c4', '📈', t.active_today, 'Active Today', t.blocked ? num(t.blocked) + ' blocked' : '', S.map((d) => d.messages)]
     ];
     statCards($('stats'), cards);
@@ -347,8 +347,8 @@ td .id{color:var(--mut);font-size:12px;font-family:ui-monospace,monospace}
     const paused = !!DATA.settings.paused;
     $('maint-banner').hidden = !paused;
     $('s-state').textContent = paused ? 'Maintenance ON' : 'All Systems Online';
-    $('srv-t').textContent = paused ? 'Maintenance chal raha hai, chat band hai.' : 'Sab kuch theek chal raha hai.';
-    $('srv-btn').textContent = paused ? 'Maintenance band karo' : 'Maintenance chalu karo';
+    $('srv-t').textContent = paused ? 'Maintenance is active. Chat is disabled.' : 'All systems operational.';
+    $('srv-btn').textContent = paused ? 'Disable maintenance' : 'Enable maintenance';
     $('paused').checked = paused;
     if (document.activeElement !== $('pause-msg')) $('pause-msg').value = DATA.settings.pause_message || '';
 
@@ -393,7 +393,7 @@ td .id{color:var(--mut);font-size:12px;font-family:ui-monospace,monospace}
   function drawDonut() {
     const entries = Object.entries(DATA.modes).sort((a, b) => b[1] - a[1]), total = entries.reduce((a, [, n]) => a + n, 0);
     const host = $('donut'), leg = $('leg'); host.replaceChildren(); leg.replaceChildren();
-    if (!total) { host.appendChild(el('div', 'empty', 'Abhi data nahi')); return; }
+    if (!total) { host.appendChild(el('div', 'empty', 'No data yet')); return; }
     const r = 70, C = 2 * Math.PI * r, svg = sv('svg', { viewBox: '0 0 176 176' });
     svg.appendChild(sv('circle', { cx: 88, cy: 88, r, fill: 'none', stroke: 'rgba(120,150,220,.1)', 'stroke-width': 22 }));
     let off = 0;
@@ -413,11 +413,11 @@ td .id{color:var(--mut);font-size:12px;font-family:ui-monospace,monospace}
     DATA.users.forEach((u) => {
       const nm = u.name || 'Anonymous';
       ev.push({ t: u.last_seen, i: '💬', x: nm + ' ne chat kiya' });
-      if (u.first_seen && u.first_seen > now - 86400) ev.push({ t: u.first_seen, i: '🆕', x: 'Naya user: ' + nm });
+      if (u.first_seen && u.first_seen > now - 86400) ev.push({ t: u.first_seen, i: '🆕', x: 'New user: ' + nm });
     });
     ev.sort((a, b) => b.t - a.t);
     const ul = $('act'); ul.replaceChildren();
-    if (!ev.length) { ul.appendChild(el('li', 'empty', 'Abhi koi activity nahi')); return; }
+    if (!ev.length) { ul.appendChild(el('li', 'empty', 'No recent activity')); return; }
     ev.slice(0, 6).forEach((e) => { const li = el('li'), t = el('time', '', ago(e.t, now)); li.append(el('span', 'ai', e.i), el('span', 'at', e.x), t); ul.appendChild(li); });
   }
 
@@ -427,7 +427,7 @@ td .id{color:var(--mut);font-size:12px;font-family:ui-monospace,monospace}
     list.sort((a, b) => { const x = a[sortKey], y = b[sortKey]; return typeof x === 'string' ? sortDir * String(x || '').localeCompare(String(y || '')) : sortDir * ((x || 0) - (y || 0)); });
     $('user-count').textContent = num(list.length) + (list.length !== DATA.users.length ? ' / ' + num(DATA.users.length) : '') + ' users';
     const body = $('rows'); body.replaceChildren();
-    if (!list.length) { const tr = el('tr'), td = el('td', 'empty', DATA.users.length ? 'Koi match nahi mila' : 'Abhi koi user nahi.'); td.colSpan = 7; tr.appendChild(td); body.appendChild(tr); return; }
+    if (!list.length) { const tr = el('tr'), td = el('td', 'empty', DATA.users.length ? 'No matching users' : 'No users yet.'); td.colSpan = 7; tr.appendChild(td); body.appendChild(tr); return; }
     list.forEach((u) => {
       const tr = el('tr'), nameTd = el('td'), online = now - u.last_seen < 300;
       nameTd.append(el('div', '', u.name || 'Anonymous'), el('div', 'id', u.client_id.slice(0, 8)));
@@ -440,7 +440,7 @@ td .id{color:var(--mut);font-size:12px;font-family:ui-monospace,monospace}
   }
   async function toggleBlock(u, btn) {
     const want = !u.blocked;
-    if (want && !confirm((u.name || 'Anonymous') + ' (' + u.client_id.slice(0, 8) + ') ko block karna hai?')) return;
+    if (want && !confirm((u.name || 'Anonymous') + ' (' + u.client_id.slice(0, 8) + ') — block this user?')) return;
     btn.disabled = true;
     try { await api('/admin/block', { method: 'POST', body: JSON.stringify({ client_id: u.client_id, blocked: want }) }); u.blocked = want; DATA.totals.blocked += want ? 1 : -1; render(); toast(want ? 'Blocked' : 'Unblocked'); }
     catch (err) { toast(err.message || 'Failed'); btn.disabled = false; }
@@ -456,16 +456,16 @@ td .id{color:var(--mut);font-size:12px;font-family:ui-monospace,monospace}
   const pct = (a, b) => (b ? Math.round(a / b * 100) : 0);
   const emptyNote = (host, t) => { host.replaceChildren(el('div', 'empty', t)); };
   function delta(now, prev) {
-    if (!prev) return now ? 'naya' : '';
+    if (!prev) return now ? 'new' : '';
     const p = Math.round((now - prev) / prev * 100);
-    return (p >= 0 ? '▲ ' : '▼ ') + Math.abs(p) + '% vs pichhla';
+    return (p >= 0 ? '▲ ' : '▼ ') + Math.abs(p) + '% vs previous';
   }
   const dmy = (d) => d.slice(8) + '/' + d.slice(5, 7);
 
   function donutInto(host, leg, items, big, small) {
     host.replaceChildren(); leg.replaceChildren();
     const total = items.reduce((a, x) => a + x[1], 0);
-    if (!total) { host.appendChild(el('div', 'empty', 'Abhi data nahi')); return; }
+    if (!total) { host.appendChild(el('div', 'empty', 'No data yet')); return; }
     const r = 70, C = 2 * Math.PI * r, svg = sv('svg', { viewBox: '0 0 176 176' });
     svg.appendChild(sv('circle', { cx: 88, cy: 88, r, fill: 'none', stroke: 'rgba(120,150,220,.1)', 'stroke-width': 22 }));
     let off = 0;
@@ -521,12 +521,12 @@ td .id{color:var(--mut);font-size:12px;font-family:ui-monospace,monospace}
 
   function barRows(host, items, total, withDelta) {
     host.replaceChildren();
-    if (!items.length) { emptyNote(host, 'Abhi data nahi'); return; }
+    if (!items.length) { emptyNote(host, 'No data yet'); return; }
     const mx = Math.max(1, ...items.map((x) => x.n));
     items.forEach((x) => {
       const row = el('div', 'br'), h = el('div', 'bh'), l = el('b', '', x.name), r = el('span');
       r.append(el('small', '', num(x.n) + ' · ' + pct(x.n, total) + '%' + (x.users != null ? ' · ' + num(x.users) + ' users' : '') + (withDelta ? ' ' : '')));
-      if (withDelta && x.dl) { const dl = el('span', 'dl' + (x.dl.startsWith('▼') ? ' neg' : ''), x.dl.replace(' vs pichhla', '')); r.appendChild(dl); }
+      if (withDelta && x.dl) { const dl = el('span', 'dl' + (x.dl.startsWith('▼') ? ' neg' : ''), x.dl.replace(' vs previous', '')); r.appendChild(dl); }
       h.append(l, r);
       const bar = el('div', 'bt'), i = el('i'); i.style.width = Math.max(3, x.n / mx * 100) + '%'; i.style.background = x.color; i.style.boxShadow = '0 0 10px ' + x.color + '77'; bar.appendChild(i);
       row.append(h, bar); host.appendChild(row);
@@ -550,13 +550,13 @@ td .id{color:var(--mut);font-size:12px;font-family:ui-monospace,monospace}
     const keys = rows.map((r) => r[0]);
     const tdata = S.map((d) => ({ label: dmy(d.date), tip: d.date.slice(5), v: d.modes }));
     const st = labelStep(S.length);
-    if (!T.messages) emptyNote($('ana-trend'), 'Is period mein koi data nahi');
+    if (!T.messages) emptyNote($('ana-trend'), 'No data for this period');
     else stackChart($('ana-trend'), tdata, keys, (k) => modeInfo(k)[1], (k) => shortMode(k), (d, i, n) => i % st === 0 || i === n - 1);
     const lg = $('ana-trend-leg'); lg.replaceChildren();
     keys.forEach((k) => { const sp = el('span'), i = el('i'); i.style.background = modeInfo(k)[1]; sp.append(i, document.createTextNode(modeInfo(k)[0])); lg.appendChild(sp); });
 
     const hd = A.hours.map((n, h) => ({ label: String(h).padStart(2, '0'), tip: String(h).padStart(2, '0') + ':00 - ' + String(h).padStart(2, '0') + ':59', v: { n } }));
-    if (!T.messages) { emptyNote($('ana-hours'), 'Abhi data nahi'); $('ana-peak').textContent = ''; }
+    if (!T.messages) { emptyNote($('ana-hours'), 'No data yet'); $('ana-peak').textContent = ''; }
     else {
       stackChart($('ana-hours'), hd, ['n'], () => '#2f8bff', () => 'msgs', (d, i) => i % 3 === 0);
       const pk = A.hours.indexOf(Math.max(...A.hours));
@@ -577,14 +577,14 @@ td .id{color:var(--mut);font-size:12px;font-family:ui-monospace,monospace}
       ['c2', '💬', tot, 'Total Feedback', 'kul ' + num(A.up + A.down), S.map((d) => d.up + d.down)]
     ]);
     const st = labelStep(S.length);
-    if (!tot) emptyNote($('fb-trend'), 'Is period mein koi feedback nahi');
+    if (!tot) emptyNote($('fb-trend'), 'No feedback for this period');
     else stackChart($('fb-trend'), S.map((d) => ({ label: dmy(d.date), tip: d.date.slice(5), v: { up: d.up, down: d.down } })), ['up', 'down'],
       (k) => (k === 'up' ? '#22c55e' : '#ef4444'), (k) => (k === 'up' ? 'Helpful' : 'Not helpful'), (d, i, n) => i % st === 0 || i === n - 1);
     donutInto($('fb-donut'), $('fb-leg'), [['Helpful', R.up, '#22c55e'], ['Not helpful', R.down, '#ef4444']], sat + '%', 'Helpful');
 
     const host = $('fb-modes'); host.replaceChildren();
     const ms = Object.entries(F.by_mode).sort((a, b) => (b[1].up + b[1].down) - (a[1].up + a[1].down));
-    if (!ms.length) emptyNote(host, 'Abhi data nahi');
+    if (!ms.length) emptyNote(host, 'No data yet');
     ms.forEach(([m, v]) => {
       const t = v.up + v.down, row = el('div', 'br'), h = el('div', 'bh'), r = el('span');
       r.append(el('small', '', '👍 ' + num(v.up) + '  👎 ' + num(v.down) + ' · '), el('span', 'dl' + (pct(v.up, t) < 50 ? ' neg' : ''), pct(v.up, t) + '% khush'));
@@ -595,7 +595,7 @@ td .id{color:var(--mut);font-size:12px;font-family:ui-monospace,monospace}
     });
 
     const ul = $('fb-recent'); ul.replaceChildren();
-    if (!F.recent.length) ul.appendChild(el('li', 'empty', 'Abhi koi feedback nahi aaya'));
+    if (!F.recent.length) ul.appendChild(el('li', 'empty', 'No feedback received yet'));
     F.recent.slice(0, 10).forEach((e) => {
       const li = el('li'), ic = el('span', 'ai', e.rating === 'up' ? '👍' : '👎'), tx = el('span', 'at');
       tx.append(document.createTextNode((e.name || 'Anonymous') + ' '), el('span', 'fbi', shortMode(e.mode)));
@@ -605,7 +605,7 @@ td .id{color:var(--mut);font-size:12px;font-family:ui-monospace,monospace}
 
   function viewError(err) {
     if (err.status === 401 || err.status === 429 || err.status === 503) { try { sessionStorage.removeItem('jv_admin'); } catch (e) {} KEY = ''; showLogin(err.message); }
-    else toast('Server se data nahi aaya');
+    else toast('No data received from the server');
   }
   let anaBusy = false, fbBusy = false;
   async function loadAna(manual) {

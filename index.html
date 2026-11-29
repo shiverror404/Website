@@ -766,12 +766,12 @@
           </div>
           <div class="attach-strip" id="attach-strip" hidden></div>
           <div class="field-row">
-            <button class="tool plus" id="attach-btn" type="button" aria-label="Photo ya camera" aria-haspopup="true" title="Photo ya camera"><svg class="ic"><use href="#i-plus"/></svg></button>
+            <button class="tool plus" id="attach-btn" type="button" aria-label="Photo or camera" aria-haspopup="true" title="Photo or camera"><svg class="ic"><use href="#i-plus"/></svg></button>
             <label class="sr-only" for="user-input">Message JARVIS</label>
             <textarea id="user-input" rows="1" placeholder="Message JARVIS…" enterkeyhint="send" autocomplete="off"></textarea>
             <input type="file" id="file-input" accept="image/*" multiple hidden>
             <input type="file" id="cam-input" accept="image/*" capture="environment" hidden>
-            <button class="tool" id="mic-btn" type="button" aria-label="Speak your message" title="Bol kar likhein"><svg class="ic"><use href="#i-mic"/></svg></button>
+            <button class="tool" id="mic-btn" type="button" aria-label="Speak your message" title="Dictate message"><svg class="ic"><use href="#i-mic"/></svg></button>
             <button class="send voice-cta" id="voice-btn" type="button" aria-label="Voice mode" title="Voice mode"><svg class="ic"><use href="#i-wave"/></svg></button>
             <button class="send" id="send-btn" type="button" aria-label="Send message" disabled><svg class="ic"><use href="#i-send"/></svg></button>
           </div>
@@ -785,19 +785,19 @@
     <header class="topbar"><button class="icon-btn rail-open-btn" type="button" aria-label="Open menu" aria-controls="rail" aria-expanded="false"><svg class="ic"><use href="#i-menu"/></svg></button><span class="ph-ic"><svg class="ic" aria-hidden="true"><use href="#i-tools"/></svg></span><h1 class="chat-title" id="tools-title">Tools</h1></header>
     <div class="page-scroll">
       <div class="sec-title">Mode</div>
-      <p class="sec-sub">JARVIS kis style mein jawab de, ye chuno.</p>
+      <p class="sec-sub">Choose how JARVIS responds.</p>
       <div class="mode-grid">
-        <button class="tool-mode" type="button" data-val="normal" data-name="Normal" aria-pressed="true"><span class="p-ic"><svg class="ic" aria-hidden="true"><use href="#i-spark"/></svg></span><span><b>Normal</b><small>Roz ki baatein, sawal-jawab</small></span></button>
-        <button class="tool-mode" type="button" data-val="study" data-name="Study" aria-pressed="false"><span class="p-ic"><svg class="ic" aria-hidden="true"><use href="#i-book"/></svg></span><span><b>Study</b><small>Padhai aur aasaan samjhana</small></span></button>
-        <button class="tool-mode" type="button" data-val="coder" data-name="Coder" aria-pressed="false"><span class="p-ic"><svg class="ic" aria-hidden="true"><use href="#i-code"/></svg></span><span><b>Coder</b><small>Code likhna aur debug karna</small></span></button>
-        <button class="tool-mode" type="button" data-val="funny" data-name="Funny" aria-pressed="false"><span class="p-ic"><svg class="ic" aria-hidden="true"><use href="#i-smile"/></svg></span><span><b>Funny</b><small>Mazedaar aur hasne wale jawab</small></span></button>
+        <button class="tool-mode" type="button" data-val="normal" data-name="Normal" aria-pressed="true"><span class="p-ic"><svg class="ic" aria-hidden="true"><use href="#i-spark"/></svg></span><span><b>Normal</b><small>Everyday conversation and Q&amp;A</small></span></button>
+        <button class="tool-mode" type="button" data-val="study" data-name="Study" aria-pressed="false"><span class="p-ic"><svg class="ic" aria-hidden="true"><use href="#i-book"/></svg></span><span><b>Study</b><small>Learning with simple explanations</small></span></button>
+        <button class="tool-mode" type="button" data-val="coder" data-name="Coder" aria-pressed="false"><span class="p-ic"><svg class="ic" aria-hidden="true"><use href="#i-code"/></svg></span><span><b>Coder</b><small>Write and debug code</small></span></button>
+        <button class="tool-mode" type="button" data-val="funny" data-name="Funny" aria-pressed="false"><span class="p-ic"><svg class="ic" aria-hidden="true"><use href="#i-smile"/></svg></span><span><b>Funny</b><small>Playful, humorous replies</small></span></button>
       </div>
       <div class="sec-title" style="margin-top:14px">Quick actions</div>
       <div class="prompts">
-        <button class="prompt tool-act" type="button" data-act="voice"><span class="p-ic"><svg class="ic" aria-hidden="true"><use href="#i-wave"/></svg></span><span class="p-tx">Voice mode<small>JARVIS se bol kar baat karo</small></span><span class="p-go"><svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg></span></button>
-        <button class="prompt tool-act" type="button" data-act="export"><span class="p-ic"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg></span><span class="p-tx">Download chat<small>Ye chat file mein save karo</small></span><span class="p-go"><svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg></span></button>
-        <button class="prompt tool-act" type="button" data-act="clear"><span class="p-ic"><svg class="ic" aria-hidden="true"><use href="#i-eraser"/></svg></span><span class="p-tx">Clear chat<small>Current chat saaf karo</small></span><span class="p-go"><svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg></span></button>
-        <button class="prompt tool-act" type="button" data-act="theme"><span class="p-ic"><svg class="ic" aria-hidden="true"><use href="#i-sun"/></svg></span><span class="p-tx">Dark / Light theme<small>Theme badlo</small></span><span class="p-go"><svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg></span></button>
+        <button class="prompt tool-act" type="button" data-act="voice"><span class="p-ic"><svg class="ic" aria-hidden="true"><use href="#i-wave"/></svg></span><span class="p-tx">Voice mode<small>Talk to JARVIS hands-free</small></span><span class="p-go"><svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg></span></button>
+        <button class="prompt tool-act" type="button" data-act="export"><span class="p-ic"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg></span><span class="p-tx">Download chat<small>Save this conversation as a file</small></span><span class="p-go"><svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg></span></button>
+        <button class="prompt tool-act" type="button" data-act="clear"><span class="p-ic"><svg class="ic" aria-hidden="true"><use href="#i-eraser"/></svg></span><span class="p-tx">Clear chat<small>Clear the current conversation</small></span><span class="p-go"><svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg></span></button>
+        <button class="prompt tool-act" type="button" data-act="theme"><span class="p-ic"><svg class="ic" aria-hidden="true"><use href="#i-sun"/></svg></span><span class="p-tx">Dark / Light theme<small>Switch appearance</small></span><span class="p-go"><svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg></span></button>
       </div>
     </div>
   </section>
@@ -809,16 +809,16 @@
         <div class="pm-crown"><svg class="ic" aria-hidden="true"><use href="#i-crown"/></svg></div>
         <span class="pm-badge">Coming soon</span>
         <h2>JARVIS Premium</h2>
-        <p>Premium abhi ban raha hai. Jaldi aayega, tab tak thoda wait karo.</p>
+        <p>Premium is currently in development. Stay tuned for updates.</p>
       </div>
-      <div class="sec-title" style="margin-top:16px">Kya milega</div>
+      <div class="sec-title" style="margin-top:16px">What you’ll get</div>
       <div class="pm-list">
-      <div class="pm-item"><span class="p-ic"><svg class="ic" aria-hidden="true"><use href="#i-bolt"/></svg></span><span><b>Tez jawab</b><small>Priority speed, kam wait</small></span><span class="pm-lock" aria-hidden="true"><svg class="ic"><use href="#i-lock"/></svg></span></div>
-      <div class="pm-item"><span class="p-ic"><svg class="ic" aria-hidden="true"><use href="#i-spark"/></svg></span><span><b>Zyada power</b><small>Lambi aur behtar baatein</small></span><span class="pm-lock" aria-hidden="true"><svg class="ic"><use href="#i-lock"/></svg></span></div>
-      <div class="pm-item"><span class="p-ic"><svg class="ic" aria-hidden="true"><use href="#i-wave"/></svg></span><span><b>Behtar voice</b><small>Natural aur saaf awaaz</small></span><span class="pm-lock" aria-hidden="true"><svg class="ic"><use href="#i-lock"/></svg></span></div>
-      <div class="pm-item"><span class="p-ic"><svg class="ic" aria-hidden="true"><use href="#i-spark"/></svg></span><span><b>Naye features pehle</b><small>Sabse pehle naya kuch try karo</small></span><span class="pm-lock" aria-hidden="true"><svg class="ic"><use href="#i-lock"/></svg></span></div>
+      <div class="pm-item"><span class="p-ic"><svg class="ic" aria-hidden="true"><use href="#i-bolt"/></svg></span><span><b>Faster responses</b><small>Priority speed with shorter wait times</small></span><span class="pm-lock" aria-hidden="true"><svg class="ic"><use href="#i-lock"/></svg></span></div>
+      <div class="pm-item"><span class="p-ic"><svg class="ic" aria-hidden="true"><use href="#i-spark"/></svg></span><span><b>More capability</b><small>Longer, higher-quality conversations</small></span><span class="pm-lock" aria-hidden="true"><svg class="ic"><use href="#i-lock"/></svg></span></div>
+      <div class="pm-item"><span class="p-ic"><svg class="ic" aria-hidden="true"><use href="#i-wave"/></svg></span><span><b>Better voice</b><small>Natural, clear speech</small></span><span class="pm-lock" aria-hidden="true"><svg class="ic"><use href="#i-lock"/></svg></span></div>
+      <div class="pm-item"><span class="p-ic"><svg class="ic" aria-hidden="true"><use href="#i-spark"/></svg></span><span><b>Early access</b><small>Try new features first</small></span><span class="pm-lock" aria-hidden="true"><svg class="ic"><use href="#i-lock"/></svg></span></div>
       </div>
-      <p class="pm-foot">Tab tak JARVIS free mein use karte raho.</p>
+      <p class="pm-foot">Until then, JARVIS is free to use.</p>
     </div>
   </section>
 
@@ -839,9 +839,9 @@
       </div>
       <div class="sec-title">Profile</div>
       <div class="set-card">
-        <div class="set-row"><span>Your name</span><input class="txt" id="set-name" maxlength="24" placeholder="Aapka naam" autocomplete="given-name"></div>
+        <div class="set-row"><span>Your name</span><input class="txt" id="set-name" maxlength="24" placeholder="Your name" autocomplete="given-name"></div>
       </div>
-      <p class="about">Chats sirf is device par save hote hain. Owner ko sirf aapka naam aur usage count dikhta hai, aapke messages kabhi nahi.</p>
+      <p class="about">Chats are saved on this device only. The owner can see only your name and usage count, never your messages.</p>
     </div>
   </section>
   </div>
@@ -863,9 +863,9 @@
 </dialog>
 
 <dialog id="name-dlg" aria-labelledby="nm-title">
-  <h3 id="nm-title">Aapka naam kya hai?</h3>
-  <p>JARVIS aapko naam se bulayega.</p>
-  <input class="txt" id="nm-input" maxlength="24" placeholder="Jaise: Shiv" autocomplete="given-name">
+  <h3 id="nm-title">What should we call you?</h3>
+  <p>JARVIS will address you by name.</p>
+  <input class="txt" id="nm-input" maxlength="24" placeholder="e.g. Shiv" autocomplete="given-name">
   <div class="dialog-actions" style="margin-top:16px"><button class="btn" type="button" id="nm-skip">Skip</button><button class="btn ok" type="button" id="nm-save">Save</button></div>
 </dialog>
 <div class="voice" id="voice" hidden role="dialog" aria-modal="true" aria-label="Voice mode" data-state="idle">
@@ -881,7 +881,7 @@
   <p class="v-text" id="v-text"></p>
   <div class="v-foot">
     <button class="v-barge" id="v-barge" type="button" aria-pressed="true"><span>Interrupt: ON</span></button>
-    <p class="v-hint">Beech mein bol kar ya orb tap karke JARVIS ko rok sakte ho</p>
+    <p class="v-hint">Speak or tap the orb to interrupt JARVIS</p>
   </div>
 </div>
 <div class="sheet-scrim" id="sheet-scrim" hidden></div>
@@ -916,34 +916,34 @@
       return v;
     } catch (e) { return ''; }
   })();
-  const GREETING  = "Namaste! Main JARVIS hoon.";
+  const GREETING  = "Hello! I’m JARVIS.";
   const REQUEST_TIMEOUT_MS = 60000;
   // Suggestions ka pool (har baar naye wale uthayega)
 const ALL_PROMPTS = [
-  "Ek simple Python script likho jo folder ki files rename kare",
-  "Kal ki meeting ke liye ek chhota professional email draft karo",
-  "Quantum computing ko aasan bhasha mein samjhao",
-  "Mere liye 3 din ka beginner workout plan banao",
-  "Bhai mujhe ek funny joke sunao",
-  "Batao ki AI kaam kaise karta hai?",
-  "Mera din kharab ja raha hai, kuch motivation do",
-  "Mujhe HTML aur CSS ka basic structure sikhao",
-  "Ek acchi si short story likho",
-  "Duniya ka sabse ajeeb fact batao",
-  "Mujhe aaj raat ka dinner suggest karo",
-  "Ek 10th class ke student ke liye best study timetable banao",
+  "Write a Python script that renames files in a folder",
+  "Draft a short professional email for tomorrow’s meeting",
+  "Explain quantum computing in simple terms",
+  "Create a 3-day beginner workout plan for me",
+  "Tell me a funny joke",
+  "How does AI work?",
+  "I’m having a rough day. Give me some motivation",
+  "Teach me the basic structure of HTML and CSS",
+  "Write a nice short story",
+  "Tell me the strangest fact in the world",
+  "Suggest a dinner idea for tonight",
+  "Create the best study timetable for a 10th grade student",
   "How to improve focus and concentration?",
-  "Mujhe ek naya English word sikhao",
-  "Batao space mein kya hota hai?",
-  "Mere liye ek acchi si shayari likho"
+  "Teach me a new English word",
+  "What happens in space?",
+  "Write me a beautiful poem"
 ];
 
 // Har baar 4 random naye suggestions uthayega
 const IMAGE_PROMPTS = [
-  "Ek cyberpunk city ki image banao jaha raat ko baarish ho rahi hai",
-  "Ek cute robot ki image banao jo chai pee raha hai",
-  "Pahadon par sunset ke time ek akele ghar ki image banao",
-  "Ek anime style warrior girl ki image banao"
+  "Create an image of a cyberpunk city in the rain at night",
+  "Create an image of a cute robot drinking tea",
+  "Create an image of a lone house in the mountains at sunset",
+  "Create an image of an anime-style warrior girl"
 ];
 function getRandomPrompts(count = 4) {
   const shuffled = [...ALL_PROMPTS].sort(() => 0.5 - Math.random());
@@ -1158,7 +1158,7 @@ function getRandomPrompts(count = 4) {
       if (Array.isArray(msg.thumbs) && msg.thumbs.length) {
         const g = document.createElement('div'); g.className = 'bubble-imgs';
         msg.thumbs.filter((u) => typeof u === 'string' && u.startsWith('data:image/')).forEach((u) => {
-          const im = document.createElement('img'); im.src = u; im.alt = 'Bheji hui photo'; g.appendChild(im);
+          const im = document.createElement('img'); im.src = u; im.alt = 'Sent photo'; g.appendChild(im);
         });
         b.prepend(g);
       }
@@ -1185,7 +1185,7 @@ function getRandomPrompts(count = 4) {
         body.replaceChildren(buildImageCard(msg));
         const sp = actions.querySelector('[data-speak]'); if (sp) sp.remove();
         const dl = document.createElement('button'); dl.type = 'button'; dl.className = 'chip-btn'; dl.dataset.dl = '1'; dl.title = 'Download'; dl.setAttribute('aria-label', 'Download image'); dl.innerHTML = icon('download');
-        const zm = document.createElement('button'); zm.type = 'button'; zm.className = 'chip-btn'; zm.dataset.zoom = '1'; zm.title = 'Bada dekho'; zm.setAttribute('aria-label', 'View larger'); zm.innerHTML = icon('expand');
+        const zm = document.createElement('button'); zm.type = 'button'; zm.className = 'chip-btn'; zm.dataset.zoom = '1'; zm.title = 'View larger'; zm.setAttribute('aria-label', 'View larger'); zm.innerHTML = icon('expand');
         actions.prepend(dl, zm);
       }
       col.append(body, actions);
@@ -1222,7 +1222,7 @@ function getRandomPrompts(count = 4) {
     orb.append(makeRing(), makeAvatar('lg'));
     hero.appendChild(orb);
     const h = document.createElement('h2'); h.textContent = greetTitle();
-    const p = document.createElement('p'); p.textContent = S.name ? 'Main JARVIS hoon. Aaj kya build, learn ya explore karein?' : 'Aaj main aapki kya madad kar sakta hoon?';
+    const p = document.createElement('p'); p.textContent = S.name ? 'I’m JARVIS. What shall we build, learn or explore today?' : 'How can I help you today?';
     const label = document.createElement('div'); label.className = 'prompt-label'; label.innerHTML = icon('bolt') + '<span>Quick Start</span>';
     const grid = document.createElement('div'); grid.className = 'prompts';
     getRandomPrompts(3).forEach((t, i) => {
@@ -1388,7 +1388,7 @@ function getRandomPrompts(count = 4) {
   }
 
   async function deleteChat(id) {
-    const ok = await confirmDialog('Kya aap ye chat delete karna chahte hain?', 'Delete');
+    const ok = await confirmDialog('Delete this chat?', 'Delete');
     if (!ok) return;
     allChats = allChats.filter(c => c.id !== id);
     if (currentChatId === id) {
@@ -1400,7 +1400,7 @@ function getRandomPrompts(count = 4) {
   async function clearCurrentChat() {
     const chat = getChat();
     if (!chat || !chat.messages.length) return;
-    const ok = await confirmDialog('Kya aap is chat ko clear karna chahte hain?', 'Clear');
+    const ok = await confirmDialog('Clear this chat?', 'Clear');
     if (!ok) return;
     chat.messages = [];
     chat.title = 'New Chat';
@@ -1506,7 +1506,7 @@ function getRandomPrompts(count = 4) {
     pendingImages.forEach((im, i) => {
       const box = document.createElement('div'); box.className = 'thumb';
       const img = document.createElement('img'); img.src = im.thumb; img.alt = 'Photo ' + (i + 1);
-      const x = document.createElement('button'); x.type = 'button'; x.textContent = '×'; x.setAttribute('aria-label', 'Photo hatao');
+      const x = document.createElement('button'); x.type = 'button'; x.textContent = '×'; x.setAttribute('aria-label', 'Remove photo');
       x.addEventListener('click', () => { pendingImages.splice(i, 1); renderStrip(); autosize(); });
       box.append(img, x); attachStrip.appendChild(box);
     });
@@ -1515,12 +1515,12 @@ function getRandomPrompts(count = 4) {
     const all = Array.from(files || []);
     const room = IMG_MAX - pendingImages.length;
     if (!all.length) return;
-    if (room <= 0) { toast('Ek baar mein max ' + IMG_MAX + ' photos'); return; }
-    if (all.length > room) toast('Ek baar mein max ' + IMG_MAX + ' photos');
+    if (room <= 0) { toast('You can attach up to ' + IMG_MAX + ' photos at a time'); return; }
+    if (all.length > room) toast('You can attach up to ' + IMG_MAX + ' photos at a time');
     attachBtn.disabled = true;
     for (const f of all.slice(0, room)) {
       try { pendingImages.push(await prepareImage(f)); renderStrip(); }
-      catch (e) { toast('Ye photo khul nahi payi. JPG ya PNG try karo.'); }
+      catch (e) { toast('This photo could not be opened. Please try a JPG or PNG.'); }
     }
     attachBtn.disabled = false; renderStrip(); autosize();
   }
@@ -1552,7 +1552,7 @@ function getRandomPrompts(count = 4) {
   const IMG_URL = API_URL.replace(/\/chat$/, '/image');
   const IMG_TIMEOUT_MS = 150000, IMG_KEEP = 14;
   const RATIO_CSS = { square: '1 / 1', portrait: '9 / 16', landscape: '16 / 9' };
-  const IMG_STAGES = ['Idea samajh raha hoon…', 'Rang aur light set kar raha hoon…', 'Details bana raha hoon…', 'Bas finishing touches…', 'Thoda time lag raha hai, server busy ho sakta hai…'];
+  const IMG_STAGES = ['Understanding your idea…', 'Setting colour and lighting…', 'Building the details…', 'Adding finishing touches…', 'Taking longer than usual. The server may be busy…'];
   const IMG_PREFIX = /^\/(image|img|imagine|draw)\b\s*/i;
   const IMG_NOUN = /\b(image|images|img|photo|photos|foto|pic|pics|picture|pictures|tasveer|tasvir|wallpaper|logo|poster|painting|artwork|illustration|portrait|drawing|avatar|thumbnail|banner|dp|pfp|sticker|icon)\b/i;
   const IMG_VERB = /\b(ban[aeiou]\w*|bn[aeiou]\w*|generate|create|make|draw|design|paint|imagine|render)\b/i;
@@ -1641,7 +1641,7 @@ function getRandomPrompts(count = 4) {
       if (msg.mid && !fullImg.get(msg)) idb.get(msg.mid).then((v) => { if (v && typeof v === 'string') { fullImg.set(msg, v); im.src = v; } });
     } else {
       const g = document.createElement('div'); g.className = 'imggone';
-      g.textContent = 'Ye image storage bachane ke liye hata di gayi. Dobara banane ke liye wahi prompt phir bhejo.';
+      g.textContent = 'This image was removed to save storage. Send the same prompt again to regenerate it.';
       fr.appendChild(g);
     }
     card.appendChild(fr);
@@ -1649,7 +1649,7 @@ function getRandomPrompts(count = 4) {
     if (src) {
       const bar = document.createElement('div'); bar.className = 'imgbar';
       const mk = (attr, label, ic, pri) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'imgbtn' + (pri ? ' pri' : ''); b.setAttribute(attr, '1'); b.innerHTML = icon(ic) + '<span>' + label + '</span>'; return b; };
-      bar.append(mk('data-dl', 'Download', 'download', true), mk('data-zoom', 'Bada dekho', 'expand', false));
+      bar.append(mk('data-dl', 'Download', 'download', true), mk('data-zoom', 'View larger', 'expand', false));
       card.appendChild(bar);
     }
     return card;
@@ -1746,7 +1746,7 @@ function getRandomPrompts(count = 4) {
       try { data = await res.json(); } catch (e) { }
       if (data && typeof data.image === 'string' && data.image.startsWith('data:image/')) {
         const thumb = await makeThumb(data.image);
-        const stored = pushMessage(chatId, 'bot', 'Image banayi: ' + prompt.slice(0, 200));
+        const stored = pushMessage(chatId, 'bot', 'Image generated: ' + prompt.slice(0, 200));
         if (stored) {
           stored.imgPrompt = String(data.prompt || prompt).slice(0, 900);
           stored.userPrompt = typed.slice(0, 300);
@@ -1760,15 +1760,15 @@ function getRandomPrompts(count = 4) {
         }
         if (imgPh) { imgPh.remove(); imgPh = null; }
         if (chatId === currentChatId && stored) appendMessage(stored);
-        if (chatId !== currentChatId) toast('Image ban gayi');
+        if (chatId !== currentChatId) toast('Image ready');
       } else if (chatId === currentChatId) {
-        showError(data && data.error ? String(data.error) : "Image nahi ban payi.", data ? '' : 'HTTP ' + res.status, retry);
+        showError(data && data.error ? String(data.error) : "Image could not be generated.", data ? '' : 'HTTP ' + res.status, retry);
       }
     } catch (err) {
       if (stoppedByUser) toast('Stopped');
       else if (chatId === currentChatId) {
         const timedOut = err && err.name === 'AbortError';
-        showError(timedOut ? 'Image banne mein bahut time lag gaya.' : "Couldn't reach the server.", timedOut ? 'Dobara try karo.' : 'Check your connection and try again.', retry);
+        showError(timedOut ? 'Image generation timed out.' : "Couldn't reach the server.", timedOut ? 'Please try again.' : 'Check your connection and try again.', retry);
       }
     } finally {
       clearInterval(stageTimer); clearInterval(progTimer); clearTimeout(timeoutId);
@@ -1783,7 +1783,7 @@ function getRandomPrompts(count = 4) {
     let src = fullImg.get(msg);
     if (!src && msg.mid) { src = await idb.get(msg.mid); if (src) fullImg.set(msg, src); }
     src = src || msg.img;
-    if (!src) { toast('Image available nahi hai'); return; }
+    if (!src) { toast('Image not available'); return; }
     const ext = /^data:image\/png/.test(src) ? 'png' : /^data:image\/webp/.test(src) ? 'webp' : 'jpg';
     const slug = String(msg.userPrompt || 'image').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 30) || 'image';
     const a = document.createElement('a');
@@ -1792,8 +1792,8 @@ function getRandomPrompts(count = 4) {
     a.href = blobUrl || src; a.download = 'jarvis-' + slug + '.' + ext;
     document.body.appendChild(a); a.click(); a.remove();
     if (blobUrl) setTimeout(() => URL.revokeObjectURL(blobUrl), 4000);
-    toast('Download ho raha hai');
-    if (!fullImg.get(msg)) toast('Ye saved chhoti copy hai. Full quality ke liye dobara banao');
+    toast('Downloading…');
+    if (!fullImg.get(msg)) toast('This is a saved low-resolution copy. Regenerate for full quality.');
   }
 
   const lightbox = $('lightbox'), lbImg = $('lb-img');
@@ -1813,7 +1813,7 @@ function getRandomPrompts(count = 4) {
     if (!voiceOn) player.stop();
     const fromBox = typeof textOverride !== 'string';
     const imgs = fromBox ? pendingImages.slice() : [];
-    const text = (fromBox ? input.value : textOverride).trim() || (imgs.length ? 'Is photo ke baare mein batao.' : '');
+    const text = (fromBox ? input.value : textOverride).trim() || (imgs.length ? 'Tell me about this photo.' : '');
     if (!text) return;
     const chat = getChat();
     if (!chat) return;
@@ -1984,7 +1984,7 @@ function getRandomPrompts(count = 4) {
   const LP_KEY = 'jarvis_lp_hint';
   function lpHint() {
     try { if (localStorage.getItem(LP_KEY)) return; localStorage.setItem(LP_KEY, '1'); } catch (e) { return; }
-    setTimeout(() => toast('Message par long press karo', 3200), 900);
+    setTimeout(() => toast('Long-press a message for options', 3200), 900);
   }
   function lpTarget(e) {
     const t = e.target;
@@ -2031,7 +2031,7 @@ function getRandomPrompts(count = 4) {
     if (!items.length) return;
     sheetEl = el; sheetOpenedAt = Date.now();
     lpHintDone();
-    $('sheet-who').textContent = isUser ? 'Aap' : 'JARVIS';
+    $('sheet-who').textContent = isUser ? 'You' : 'JARVIS';
     $('sheet-text').textContent = preview.replace(/\s+/g, ' ').trim().slice(0, 140);
     sheetList.replaceChildren(...items.map((it) => sheetItem(it[0], it[1], it[2])));
     sheetReact.replaceChildren();
@@ -2245,12 +2245,12 @@ function getRandomPrompts(count = 4) {
     } catch (e) { finish(); throw e; }
     finish();
     if (err && !acc && chatId === currentChatId) showError(err, '', () => { clearError(); requestReply(chatId, text); });
-    else if (err) toast('Reply adhura reh gaya');
+    else if (err) toast('Reply was interrupted');
     return true;
   }
 
   function startEdit(el) {
-    if (busy) { toast('Pehle jawab poora hone do'); return; }
+    if (busy) { toast('Please wait for the reply to finish'); return; }
     const chat = getChat();
     if (!chat) return;
     const idx = Array.prototype.indexOf.call(thread.children, el);
@@ -2294,7 +2294,7 @@ function getRandomPrompts(count = 4) {
     try { await deferredInstall.userChoice; } catch (e) {}
     deferredInstall = null; installBtn.hidden = true;
   });
-  window.addEventListener('appinstalled', () => { installBtn.hidden = true; toast('JARVIS install ho gaya'); });
+  window.addEventListener('appinstalled', () => { installBtn.hidden = true; toast('JARVIS installed'); });
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
     window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
   }
@@ -2443,7 +2443,7 @@ function getRandomPrompts(count = 4) {
   const dbg = () => {}; // debug panel hata diya
   const EMOJI_RE = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu;
   const speakable = (t) => String(t || '')
-    .replace(/```[\s\S]*?```/g, ' code chat mein hai. ').replace(/https?:\/\/\S+/g, ' ').replace(EMOJI_RE, '')
+    .replace(/```[\s\S]*?```/g, ' The code is shown in the chat. ').replace(/https?:\/\/\S+/g, ' ').replace(EMOJI_RE, '')
     .replace(/^\s*Tip\s*:-?\s*/gim, 'Tip. ').replace(/[*_`#>~|]/g, ' ').replace(/\s+/g, ' ').trim();
 
   // streaming text -> bolne layak tukde. Pehla tukda jaldi (18+ akshar), baaki thode lambe (40+) taaki beech mein ruk-ruk na ho.
@@ -2558,7 +2558,7 @@ function getRandomPrompts(count = 4) {
       });
     }
 
-    function onStart() { if (!speaking) { speaking = true; refreshOrb(); if (voiceOn) { vSet('speaking', 'Jawab de raha hoon…'); if (vRec && vBargeOn()) vRec.watch(); } } }
+    function onStart() { if (!speaking) { speaking = true; refreshOrb(); if (voiceOn) { vSet('speaking', 'Responding…'); if (vRec && vBargeOn()) vRec.watch(); } } }
     function idle() {
       if (speaking) { speaking = false; refreshOrb(); }
       const cb = idleCb; idleCb = null; if (cb) cb();
@@ -2569,14 +2569,14 @@ function getRandomPrompts(count = 4) {
         const item = queue.shift(), url = await item.p;
         if (g !== gen) { if (url) try { URL.revokeObjectURL(url); } catch (e) {} break; }
         onStart();
-        if (!url && !notedFallback) { notedFallback = true; toast('Natural awaaz abhi nahi mili, browser voice chala raha hoon'); }
+        if (!url && !notedFallback) { notedFallback = true; toast('Natural voice unavailable. Using browser voice.'); }
         let ok = false;
         if (url) ok = await playUrl(url);
         if (g !== gen) break;
         if (!ok && !browserBad) ok = await browserSay(item.text);
         if (g !== gen) break;
         if (!ok && !url) browserBad = true; // browser voice bhi chup hai: har vakye par 6 second mat ruko
-        if (!ok && !warned) { warned = true; toast('Awaaz nahi chal paayi. Phone ka volume / silent mode check karo' + (lastWhy ? ' (' + lastWhy.slice(0, 60) + ')' : '')); }
+        if (!ok && !warned) { warned = true; toast('Audio could not be played. Check your volume and silent mode.' + (lastWhy ? ' (' + lastWhy.slice(0, 60) + ')' : '')); }
       }
       if (g === gen) { running = false; if (finished && !queue.length) idle(); }
     }
@@ -2748,7 +2748,7 @@ function getRandomPrompts(count = 4) {
 
   function vListen() {
     if (!voiceOn || !vRec || listening || speaking || busy || vBusy || player.active()) return;
-    listening = true; refreshOrb(); vSet('listening', 'Main sun raha hoon' + vName() + '…'); vRec.listen();
+    listening = true; refreshOrb(); vSet('listening', 'I’m listening' + vName() + '…'); vRec.listen();
   }
   function vResume() { // bolna khatam -> thodi der baad (speaker ki goonj khatam hone do) phir sunna shuru
     clearTimeout(vResumeTimer);
@@ -2759,31 +2759,31 @@ function getRandomPrompts(count = 4) {
     clearTimeout(vResumeTimer);
     if (busy && activeController) { stoppedByUser = true; activeController.abort(); }
     player.stop();
-    listening = true; refreshOrb(); vSet('hearing', 'Awaaz detect hui…');
+    listening = true; refreshOrb(); vSet('hearing', 'Voice detected…');
     try { if (navigator.vibrate) navigator.vibrate(10); } catch (e) {}
   }
   async function vHandle(blob) {
     const my = vToken;
-    listening = false; refreshOrb(); vBusy = true; vSet('thinking', 'Analyse kar raha hoon…');
+    listening = false; refreshOrb(); vBusy = true; vSet('thinking', 'Analyzing…');
     try {
       const text = await transcribe(blob);
       if (!voiceOn || my !== vToken) return;
-      if (!text) { toast('Signal clear nahi tha, dobara bolo'); return; }
+      if (!text) { toast('Signal unclear. Please speak again.'); return; }
       vYou.textContent = '“' + (text.length > 90 ? text.slice(0, 90) + '…' : text) + '”';
       vText.textContent = '';
       await sendMessage(text);
     } catch (e) {
-      if (voiceOn && my === vToken) toast('Awaaz decode nahi hui, dobara bolo');
+      if (voiceOn && my === vToken) toast('Could not process audio. Please speak again.');
     } finally {
       vBusy = false;
       if (voiceOn && my === vToken && !player.active()) vResume();
     }
   }
   async function openVoice() {
-    if (!HAS_MIC) { toast('Is browser mein mic support nahi hai. Chrome ya Safari use karo'); return; }
+    if (!HAS_MIC) { toast('Microphone input is not supported in this browser. Please use Chrome or Safari.'); return; }
     if (voiceOn) return;
     voiceOn = true; vToken++; voiceEl.hidden = false; vLevel = 0;
-    vSet('idle', 'Audio core initialize ho raha hai…'); vText.textContent = ''; vYou.textContent = '';
+    vSet('idle', 'Initializing audio core…'); vText.textContent = ''; vYou.textContent = '';
     VO.start(); vWakeOn();
     player.stop(); player.unlock();
     try { fetch(API_URL.replace(/\/chat$/, '/health'), { cache: 'no-store' }).catch(() => {}); } catch (e) {} // server ko jagao
@@ -2791,10 +2791,10 @@ function getRandomPrompts(count = 4) {
       endSilenceMs: 750,
       onLevel: (l) => { vLevel = l; },
       onBarge: vBarge,
-      onSpeechStart: () => { if (voiceOn && listening) vSet('hearing', 'Awaaz detect hui…'); },
+      onSpeechStart: () => { if (voiceOn && listening) vSet('hearing', 'Voice detected…'); },
       onUtterance: (blob) => { vHandle(blob); }
     });
-    try { await rec.open(); } catch (e) { rec.close(); toast('Mic access chahiye. Permission allow karo'); closeVoice(); return; }
+    try { await rec.open(); } catch (e) { rec.close(); toast('Microphone access is required. Please allow permission.'); closeVoice(); return; }
     if (!voiceOn) { rec.close(); return; } // permission ke dauran band kar diya
     vRec = rec; vListen();
   }
@@ -2809,8 +2809,8 @@ function getRandomPrompts(count = 4) {
   $('voice-close').addEventListener('click', closeVoice);
   $('vorb').addEventListener('click', () => {
     if (!voiceOn) return;
-    if (busy && activeController && !speaking && !player.active()) { stoppedByUser = true; activeController.abort(); vSet('idle', 'Roka. Bolo, main sun raha hoon'); vResume(); }
-    else if (speaking || player.active()) { player.stop(); if (busy && activeController) { stoppedByUser = true; activeController.abort(); } vSet('idle', 'Bolo, main sun raha hoon'); vResume(); }
+    if (busy && activeController && !speaking && !player.active()) { stoppedByUser = true; activeController.abort(); vSet('idle', 'Interrupted. Go ahead, I’m listening.'); vResume(); }
+    else if (speaking || player.active()) { player.stop(); if (busy && activeController) { stoppedByUser = true; activeController.abort(); } vSet('idle', 'Go ahead, I’m listening'); vResume(); }
     else if (!listening && !vBusy) vListen();
   });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && voiceOn) closeVoice(); });
@@ -2924,20 +2924,20 @@ function getRandomPrompts(count = 4) {
       const rec = mrec = createRecorder({
         endSilenceMs: 1100, waitMs: 8000,
         onSpeechStart: () => { micBtn.classList.add('listening'); },
-        onTimeout: () => { if (mrec === rec) { stopMic(); toast('Kuch sunai nahi diya'); } },
+        onTimeout: () => { if (mrec === rec) { stopMic(); toast('Nothing heard'); } },
         onUtterance: async (blob) => {
           if (mrec === rec) { micBtn.classList.remove('listening'); micBtn.classList.add('busy'); }
           try {
             const text = await transcribe(blob);
             if (text) { input.value = base + text; autosize(); }
-            else toast('Samajh nahi aaya, dobara bolo');
-          } catch (e) { toast('Awaaz samajh nahi aayi, dobara try karo'); }
+            else toast('Could not understand. Please speak again.');
+          } catch (e) { toast('Could not recognize speech. Please try again.'); }
           micBtn.classList.remove('busy');
           if (mrec === rec) stopMic();
           input.focus();
         }
       });
-      try { await rec.open(); } catch (e) { stopMic(); toast('Mic ki permission do'); return; }
+      try { await rec.open(); } catch (e) { stopMic(); toast('Please allow microphone permission'); return; }
       if (!on || mrec !== rec) { rec.close(); return; }
       listening = true; refreshOrb(); micBtn.classList.add('listening'); rec.listen();
     });
@@ -2945,7 +2945,7 @@ function getRandomPrompts(count = 4) {
 
   $('export-btn').addEventListener('click', () => {
     const c = getChat();
-    if (!c || !c.messages.length) { toast('Chat khaali hai'); return; }
+    if (!c || !c.messages.length) { toast('This chat is empty'); return; }
     const txt = c.messages.map(m => (m.role === 'user' ? 'You' : 'JARVIS') + ': ' + m.content).join('\n\n');
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([txt], { type: 'text/plain' }));
@@ -2961,8 +2961,8 @@ function getRandomPrompts(count = 4) {
       searchEl.focus();
     }
   });
-  window.addEventListener('offline', () => toast('Internet band hai'));
-  window.addEventListener('online', () => toast('Wapas online'));
+  window.addEventListener('offline', () => toast('You are offline'));
+  window.addEventListener('online', () => toast('Back online'));
 
   applyTheme(document.documentElement.getAttribute('data-theme') || 'dark');
   syncSidebarA11y();
