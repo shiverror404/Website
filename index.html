@@ -459,6 +459,7 @@
      ===================================================================== */
   .app { --rail: 66px; grid-template-columns: var(--rail) minmax(0, 1fr); }
   .stage { position: relative; min-width: 0; min-height: 0; height: 100%; display: flex; flex-direction: column; }
+  .page { display: flex; flex-direction: column; }
   .view { flex: 1; min-height: 0; width: 100%; max-width: 860px; margin-inline: auto; }
   .app:not([data-view="home"]) > .stage > .main { display: none; }
   .app:not([data-view="history"]) > .stage > .sidebar { display: none; }
@@ -520,6 +521,9 @@
   .prompts { gap: clamp(6px, 1.2vh, 9px); }
   .prompt { min-height: clamp(52px, 7vh, 60px); }
 
+  .mode-chips { overflow: visible; }
+  .mode-chips button[aria-pressed="true"] { box-shadow: 0 0 14px var(--glow), inset 0 0 12px var(--glow-soft); }
+
   /* ---------- desktop extras ---------- */
   @media (min-width: 900px) {
     .app { --rail: 88px; }
@@ -538,6 +542,10 @@
 
   /* ---------- phones / tablets ---------- */
   @media (max-width: 899px) {
+    .app { --rail: 60px; }
+    .rail { padding-inline: 4px; gap: 8px; }
+    .rail-btn { font-size: .66rem; padding: 10px 0 8px; border-radius: 20px; gap: 5px; }
+    .rail-btn .ic { width: 24px; height: 24px; }
     .main { height: 100%; }
     .text-btn span { display: none; }
     .text-btn { width: 42px; padding: 0; }
@@ -547,34 +555,48 @@
     .hist-act { display: none; opacity: 1; }
     .hist-item.active .hist-act { display: grid; }
     .empty { gap: 8px; padding: 0 0 4px; }
-    .foot-note { font-size: .66rem; margin-top: 6px; }
     .topbar { margin-inline: 8px; padding: 0 4px; }
     .icon-btn, .text-btn { width: 40px; }
-    .mode-chips button { padding: 0 6px; gap: 5px; font-size: .82rem; }
-    .mode-chips button .ic { width: 15px; height: 15px; }
-    .composer { padding-inline: 8px; }
     .column:has(> .thread > .empty) { padding-block: 4px 6px; }
+    /* prompts: calmer, smaller text so they wrap less */
+    .qs { padding: 30px 8px 8px; }
+    .qs .prompt { gap: 10px; padding: 7px 8px 7px 7px; font-size: .88rem; line-height: 1.3; border-radius: 16px; }
+    .p-ic { width: 38px; height: 38px; border-radius: 12px; }
+    .p-ic .ic { width: 19px; height: 19px; }
+    .p-go .ic { width: 18px; height: 18px; }
+    .prompt-label { height: 36px; font-size: .98rem; padding: 0 18px 0 12px; left: 12px; }
+    /* chips: always 4 in one row, never clipped */
+    .mode-chips { gap: 5px; padding-bottom: 8px; }
+    .mode-chips button { padding: 0 4px; gap: 4px; font-size: .76rem; height: 38px; }
+    .mode-chips button .ic { width: 14px; height: 14px; }
+    /* composer: roomier text field */
+    .composer { padding: 4px 8px calc(8px + env(safe-area-inset-bottom)); }
+    .field { padding: 5px; border-radius: 30px; }
+    .field .tool.plus { width: 44px; height: 44px; }
+    .field .tool.plus .ic { width: 22px; height: 22px; }
+    .tool { width: 38px; height: 44px; }
+    .send { width: 46px; height: 46px; }
+    .send .ic { width: 21px; height: 21px; }
+    .field textarea { padding: 13px 4px; }
+    .foot-note { margin-top: 5px; font-size: .62rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   }
   /* shorter phones: tighten the hero first, then drop prompts, so Home never scrolls */
   @media (max-width: 899px) and (max-height: 880px) {
-    .hero { padding: 32px 0 24px; }
-    .hero-orb, .hero-orb .avatar.lg { width: 80px; height: 80px; }
+    .hero { padding: 40px 0 30px; }
+    .hero-orb, .hero-orb .avatar.lg { width: 78px; height: 78px; }
     .hud-b { display: none; }
-    .empty h2 { font-size: 1.9rem; }
-    .qs { margin-top: 14px; padding-top: 28px; }
-    .qs .prompt { min-height: 52px; padding-block: 6px; }
+    .empty h2 { font-size: 1.8rem; }
+    .qs { margin-top: 30px; }
   }
-  @media (max-width: 899px) and (max-height: 780px) { .empty p { display: none; } .hero { padding: 28px 0 20px; } }
-  @media (max-width: 899px) and (max-height: 800px) { .qs .prompt:nth-child(n+3) { display: none; } }
+  @media (max-width: 899px) and (max-height: 820px) { .empty p { display: none; } }
+  @media (max-width: 899px) and (max-height: 725px) { .qs .prompt:nth-child(n+3) { display: none; } }
   @media (max-width: 899px) and (max-height: 660px) {
     .qs .prompt:nth-child(n+2) { display: none; }
-    .empty p { display: none; }
-    .hero { padding: 26px 0 18px; }
+    .hero { padding: 32px 0 22px; }
   }
   @media (max-width: 380px) {
-    .app { --rail: 58px; }
-    .rail-btn { font-size: .64rem; }
-    .rail-btn .ic { width: 24px; height: 24px; }
+    .app { --rail: 56px; }
+    .rail-btn { font-size: .62rem; }
     .column { padding-inline: 10px; }
     .bubble { max-width: 90%; }
     .topbar { margin-inline: 6px; }
