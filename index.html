@@ -469,6 +469,9 @@
   .v-hint { font-size: .74rem; color: var(--muted); }
   .splash { position: fixed; inset: 0; z-index: 200; display: grid; place-content: center; justify-items: center; gap: 18px; background: var(--bg); transition: opacity .35s ease, visibility .35s; }
   .splash.out { opacity: 0; visibility: hidden; }
+  .nm-err { min-height: 1.2em; margin-top: 8px; font-size: .82rem; color: #ff8b8b; }
+  #name-dlg.shake { animation: nmShake .35s; }
+  @keyframes nmShake { 20%, 60% { transform: translateX(-7px); } 40%, 80% { transform: translateX(7px); } }
   .splash img { width: min(46vw, 200px); height: min(46vw, 200px); border-radius: 50%; object-fit: cover; box-shadow: 0 0 70px var(--glow-strong); animation: splashIn .6s cubic-bezier(.2,.8,.2,1) both; }
   @keyframes splashIn { from { opacity: 0; transform: scale(.85); } }
   .splash span { font-family: var(--display); font-weight: 700; font-size: .95rem; letter-spacing: .45em; padding-left: .45em; color: var(--muted); }
@@ -1035,10 +1038,11 @@
 </dialog>
 
 <dialog id="name-dlg" aria-labelledby="nm-title">
-  <h3 id="nm-title">What should we call you?</h3>
-  <p>JARVIS will address you by name.</p>
-  <input class="txt" id="nm-input" maxlength="24" placeholder="e.g. Shiv" autocomplete="given-name">
-  <div class="dialog-actions" style="margin-top:16px"><button class="btn" type="button" id="nm-skip">Skip</button><button class="btn ok" type="button" id="nm-save">Save</button></div>
+  <h3 id="nm-title">Welcome! What’s your name?</h3>
+  <p>Please enter your name to start using JARVIS. It will address you by name.</p>
+  <input class="txt" id="nm-input" maxlength="24" placeholder="e.g. Shiv" autocomplete="given-name" enterkeyhint="done">
+  <div class="nm-err" id="nm-err" role="alert" aria-live="assertive"></div>
+  <div class="dialog-actions" style="margin-top:12px"><button class="btn ok" type="button" id="nm-save" style="width:100%">Continue</button></div>
 </dialog>
 <div class="voice" id="voice" hidden role="dialog" aria-modal="true" aria-label="Voice mode" data-state="idle">
   <div class="v-top" aria-hidden="true">J.A.R.V.I.S</div>
@@ -1115,12 +1119,9 @@
     } catch (e) {}
     try {
       fetch(VISIT_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, keepalive: true,
-        body: JSON.stringify({ client_id: CLIENT_ID, platform: getPlatform() }) }).catch(() => {});
+        body: JSON.stringify({ client_id: CLIENT_ID, platform: getPlatform(), name: (typeof S !== 'undefined' && S.name) || '' }) }).catch(() => {});
     } catch (e) {}
   }
-  pingVisit();
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') pingVisit(); });
-  window.addEventListener('online', pingVisit);
   const GREETING  = "Hello! I’m JARVIS.";
   const REQUEST_TIMEOUT_MS = 60000;
   // Suggestions ka pool (har baar naye wale uthayega)
@@ -2590,19 +2591,57 @@ function getRandomPrompts(count = 4) {
     return part + ', ' + S.name + '.';
   }
 
-  const nameDlg = $('name-dlg'), nmInput = $('nm-input'), setNameEl = $('set-name');
-  function finishName(save) {
-    if (save && nmInput.value.trim()) S.name = nmInput.value.trim().slice(0, 24);
-    S.nameAsked = true; saveSettings(); nameDlg.close();
+  // ---- Naam compulsory: bina naam ke app use nahi hota (naye aur purane dono users ke liye) ----
+  const nameDlg = $('name-dlg'), nmInput = $('nm-input'), nmErr = $('nm-err'), setNameEl = $('set-name');
+  function cleanName(v) { return String(v || '').replace(/\s+/g, ' ').trim().slice(0, 24); }
+  function nameError(v) {
+    const n = cleanName(v);
+    if (n.length < 2) return 'Please enter at least 2 letters.';
+    if (!/\p{L}/u.test(n)) return 'Please use letters in your name.';
+    if (/^(anonymous|anon|guest|user|none|null|test)$/i.test(n)) return 'Please enter your real name.';
+    return '';
+  }
+  const hasName = () => !nameError(S.name);
+  function syncName() {
+    if (!CLIENT_ID || !hasName()) return;
+    try {
+      fetch(VISIT_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, keepalive: true,
+        body: JSON.stringify({ client_id: CLIENT_ID, platform: getPlatform(), name: S.name, name_only: true }) }).catch(() => {});
+    } catch (e) {}
+  }
+  function askName() {
+    if (hasName() || nameDlg.open || !nameDlg.showModal) return;
+    nmInput.value = cleanName(S.name); nmErr.textContent = '';
+    nameDlg.showModal();
+    setTimeout(() => nmInput.focus(), 60);
+  }
+  function finishName() {
+    const err = nameError(nmInput.value);
+    if (err) {
+      nmErr.textContent = err;
+      nameDlg.classList.remove('shake'); void nameDlg.offsetWidth; nameDlg.classList.add('shake');
+      nmInput.focus();
+      return;
+    }
+    S.name = cleanName(nmInput.value); S.nameAsked = true; saveSettings(); nameDlg.close();
+    syncName();
     const c = getChat(); if (!c || !c.messages.length) renderChat();
   }
-  $('nm-save').addEventListener('click', () => finishName(true));
-  $('nm-skip').addEventListener('click', () => finishName(false));
-  nmInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); finishName(true); } });
-  nameDlg.addEventListener('cancel', () => { S.nameAsked = true; saveSettings(); });
-  setNameEl.addEventListener('input', () => { S.name = setNameEl.value.trim().slice(0, 24); S.nameAsked = true; saveSettings(); });
+  $('nm-save').addEventListener('click', finishName);
+  nmInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); finishName(); } });
+  nmInput.addEventListener('input', () => { nmErr.textContent = ''; });
+  nameDlg.addEventListener('cancel', (e) => e.preventDefault());   // Esc / back se band nahi hoga
+  nameDlg.addEventListener('close', () => { if (!hasName()) setTimeout(askName, 0); });
+  // Settings mein naam badal sakte ho, par khali nahi chhod sakte
+  setNameEl.addEventListener('input', () => { if (!nameError(setNameEl.value)) { S.name = cleanName(setNameEl.value); S.nameAsked = true; saveSettings(); syncName(); } });
+  setNameEl.addEventListener('change', () => { if (nameError(setNameEl.value)) { setNameEl.value = S.name || ''; toast('Name can’t be empty'); } });
   $('settings').addEventListener('close', () => { const c = getChat(); if (!c || !c.messages.length) renderChat(); });
-  if (!S.name && !S.nameAsked && nameDlg.showModal) setTimeout(() => { if (!voiceOn) { nameDlg.showModal(); nmInput.focus(); } }, 2100);
+  // Splash ke baad turant poochho. Pehle se naam hai to server ko bata do (admin mein Anonymous na dikhe).
+  setTimeout(() => { if (!hasName()) askName(); else syncName(); }, document.getElementById('splash') ? 2100 : 350);
+  setTimeout(askName, 6000);   // safety net
+  pingVisit();
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { pingVisit(); if (!hasName()) askName(); } });
+  window.addEventListener('online', pingVisit);
 
   // ======================================================================
   // VOICE ENGINE

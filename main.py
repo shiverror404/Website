@@ -265,6 +265,12 @@ def gate(req, request: Request):
     try:
         if get_setting("paused") == "1":
             return fail(get_setting("pause_message") or "JARVIS is currently under maintenance. Please check back shortly.", 503)
+        cid0 = clean_cid(req.client_id)
+        if cid0 and not (req.user_name or "").strip():
+            with db() as c:
+                row0 = c.execute("SELECT name FROM users WHERE client_id=?", (cid0,)).fetchone()
+            if not row0 or not (row0[0] or "").strip():
+                return fail("Please enter your name first to use JARVIS.", 400)
         if track(req, request):
             return fail("Access for this device has been disabled.", 403)
     except Exception:
@@ -1202,6 +1208,8 @@ _visit_hits = {}
 class VisitRequest(BaseModel):
     client_id: str = ""
     platform: str = ""
+    name: str = ""
+    name_only: bool = False   # True = sirf naam update karo, visit mat gino
 
 def visit_rate_ok(ip: str, limit: int = 40) -> bool:
     now = time.time()
@@ -1223,8 +1231,16 @@ def post_visit(req: VisitRequest, request: Request):
         return {"ok": False}
     plat = "app" if (req.platform or "").strip().lower() == "app" else "web"
     now = int(time.time())
+    name = re.sub(r"\s+", " ", (req.name or "")).strip()[:24]
     try:
+        if req.name_only:
+            if name:
+                with db() as c:
+                    c.execute("UPDATE users SET name=? WHERE client_id=?", (name, cid))
+            return {"ok": True, "counted": False}
         with db() as c:
+            if name:
+                c.execute("UPDATE users SET name=? WHERE client_id=?", (name, cid))
             last = c.execute("SELECT MAX(ts) FROM visits WHERE client_id=?", (cid,)).fetchone()[0]
             if last and now - last < VISIT_GAP:
                 counted = False
