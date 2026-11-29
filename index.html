@@ -20,7 +20,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400&family=Outfit:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400&family=Outfit:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400&family=Outfit:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"></noscript>
 <script>
   (function () {
     try {
@@ -1383,29 +1384,33 @@ function getRandomPrompts(count = 4) {
       return v.filter(c => c && c.id && Array.isArray(c.messages)).map(c => ({ ...c, id: String(c.id), title: c.title || 'New Chat' }));
     } catch (e) { return []; }
   }
-  let saveTimer = null;
+  let saveTimer = null, storeDirty = false;
   function writeStore() {
     clearTimeout(saveTimer);
+    storeDirty = false;
     try { localStorage.setItem(STORE_KEY, JSON.stringify(allChats)); }
     catch (e) {
       // storage full: purani generated images hata kar chats bacha lo
       try { dropOldImages(4); localStorage.setItem(STORE_KEY, JSON.stringify(allChats)); } catch (e2) { }
     }
   }
+  // Bhaari JSON.stringify (photos wali poori chat list) ab sirf tab chalta hai jab kuch badla ho, aur UI ke raste se hat kar.
+  const flushStore = () => { if (storeDirty) writeStore(); };
   function saveSoon() {
+    storeDirty = true;
     clearTimeout(saveTimer);
     saveTimer = setTimeout(() => {
-      if ('requestIdleCallback' in window) requestIdleCallback(writeStore, { timeout: 2000 });
-      else writeStore();
+      if ('requestIdleCallback' in window) requestIdleCallback(flushStore, { timeout: 2000 });
+      else flushStore();
     }, 900);
   }
   function persist() {
-    writeStore();
+    saveSoon();
     renderHistoryList();
     updateHeader();
   }
-  window.addEventListener('pagehide', writeStore);
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') writeStore(); });
+  window.addEventListener('pagehide', flushStore);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushStore(); });
   const getChat = (id = currentChatId) => allChats.find(c => c.id === id);
 
   const icon = (name) => `<svg class="ic" aria-hidden="true"><use href="#i-${name}"/></svg>`;
@@ -1640,7 +1645,11 @@ function getRandomPrompts(count = 4) {
     thread.replaceChildren();
     clearError();
     if (!chat || chat.messages.length === 0) thread.appendChild(buildEmpty());
-    else chat.messages.forEach(m => thread.appendChild(buildMessage(m, false)));
+    else {
+      const frag = document.createDocumentFragment();
+      chat.messages.forEach(m => frag.appendChild(buildMessage(m, false)));
+      thread.appendChild(frag);
+    }
     if (imaging && imgPh && pendingChatId === currentChatId) thread.appendChild(imgPh);
     updateTyping();
     updateHeader();
@@ -1681,9 +1690,14 @@ function getRandomPrompts(count = 4) {
       messagesEl.scrollTo({ top: messagesEl.scrollHeight, behavior: smooth && !reduceMotion ? 'smooth' : 'auto' });
     });
   }
+  let jumpRaf = 0;
   messagesEl.addEventListener('scroll', () => {
-    const away = messagesEl.scrollHeight - messagesEl.scrollTop - messagesEl.clientHeight;
-    jumpBtn.hidden = away < 240;
+    if (jumpRaf) return;
+    jumpRaf = requestAnimationFrame(() => {
+      jumpRaf = 0;
+      const hide = messagesEl.scrollHeight - messagesEl.scrollTop - messagesEl.clientHeight < 240;
+      if (jumpBtn.hidden !== hide) jumpBtn.hidden = hide;
+    });
   }, { passive: true });
   jumpBtn.addEventListener('click', () => scrollToBottom(true));
 
@@ -1849,14 +1863,15 @@ function getRandomPrompts(count = 4) {
   }
 
   const NATIVE_SIZING = !!(window.CSS && CSS.supports && CSS.supports('field-sizing', 'content'));
+  const fieldEl = $('field'), stopPillEl = $('stop-pill'), voiceBtnEl = $('voice-btn');
   function autosize() {
     if (!NATIVE_SIZING) {
       input.style.height = 'auto';
       input.style.height = Math.min(input.scrollHeight, 150) + 'px';
     }
     sendBtn.disabled = !busy && !input.value.trim() && !pendingImages.length;
-    { const sp = document.getElementById('stop-pill'); if (sp) sp.hidden = !(busy && !voiceOn); }
-    $('field').classList.toggle('has-text', busy || !!input.value.trim() || pendingImages.length > 0 || $('voice-btn').hidden);
+    if (stopPillEl) { const hide = !(busy && !voiceOn); if (stopPillEl.hidden !== hide) stopPillEl.hidden = hide; }
+    fieldEl.classList.toggle('has-text', busy || !!input.value.trim() || pendingImages.length > 0 || voiceBtnEl.hidden);
     const mode = busy ? 'stop' : 'send';
     if (sendBtn.dataset.mode !== mode) {
       sendBtn.dataset.mode = mode;
@@ -2832,12 +2847,36 @@ function getRandomPrompts(count = 4) {
     if (!res.ok || !res.body) return false;
 
     let acc = '', el = null, body = null, timer = 0, err = '', live = false;
-    const draw = () => {
+    // Incremental render: pehle poora jawab har 50ms par dobara parse hota tha (jawab lamba = lag).
+    // Ab poore ho chuke blocks (blank line tak, code fence band) sirf ek baar render hote hain;
+    // har tick par sirf aakhri adhoora hissa dobara banta hai. Aakhir mein ek baar poora render hota hai.
+    let stableLen = 0, stableFences = 0, stableNodes = 0;
+    const countFences = (t) => { let n = 0, i = -1; while ((i = t.indexOf('```', i + 1)) !== -1) { n++; i += 2; } return n; };
+    const dropTail = () => { while (body.childNodes.length > stableNodes) body.lastChild.remove(); };
+    const draw = (full) => {
       timer = 0;
       if (!body) return;
       const stick = messagesEl.scrollHeight - messagesEl.scrollTop - messagesEl.clientHeight < 140;
-      const open = (acc.match(/```/g) || []).length % 2;
-      body.innerHTML = renderMarkdown(open ? acc + '\n```' : acc);
+      if (full === true) {
+        const open = countFences(acc) % 2;
+        body.innerHTML = renderMarkdown(open ? acc + '\n```' : acc);
+        stableLen = 0; stableFences = 0; stableNodes = 0;
+      } else {
+        let cut = acc.lastIndexOf('\n\n'), f = 0;
+        while (cut > stableLen) {
+          f = stableFences + countFences(acc.slice(stableLen, cut));
+          if (f % 2 === 0) break;
+          cut = acc.lastIndexOf('\n\n', cut - 1);
+        }
+        if (cut > stableLen) {
+          dropTail();
+          body.insertAdjacentHTML('beforeend', renderMarkdown(acc.slice(stableLen, cut)));
+          stableNodes = body.childNodes.length; stableLen = cut + 2; stableFences = f;
+        }
+        const tail = acc.slice(stableLen);
+        dropTail();
+        body.insertAdjacentHTML('beforeend', renderMarkdown(countFences(tail) % 2 ? tail + '\n```' : tail));
+      }
       if (stick) messagesEl.scrollTop = messagesEl.scrollHeight;
     };
     const schedule = () => { if (!timer) timer = setTimeout(draw, 50); };
@@ -2845,7 +2884,7 @@ function getRandomPrompts(count = 4) {
       if (timer) { clearTimeout(timer); timer = 0; }
       if (!acc) return;
       const storedBot = pushMessage(chatId, 'bot', acc);
-      if (el && el.isConnected) { draw(); el.classList.remove('streaming'); el._raw = acc; if (storedBot) el._message = storedBot; lpHint(); }
+      if (el && el.isConnected) { draw(true); el.classList.remove('streaming'); el._raw = acc; if (storedBot) el._message = storedBot; lpHint(); }
       else if (chatId === currentChatId) appendMessage(storedBot || { role: 'bot', content: acc });
       if (live) player.end();
     };

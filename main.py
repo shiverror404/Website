@@ -16,6 +16,7 @@ from datetime import datetime, timedelta, timezone
 from urllib.parse import quote
 
 import requests
+from requests.adapters import HTTPAdapter
 from fastapi import FastAPI, Header, HTTPException, Request, Response
 from starlette.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
@@ -38,6 +39,7 @@ app.add_middleware(
     allow_origins=["*"],
     allow_methods=["*"],
     allow_headers=["*"],
+    max_age=86400,  # preflight (OPTIONS) ka jawab browser yaad rakhe: har POST se pehle extra request nahi
 )
 
 # API key sirf environment variable se aati hai (Render > Environment > GROQ_API_KEY)
@@ -183,20 +185,46 @@ ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD", "")  # Render > Environment > ADMIN
 DB_PATH = os.getenv("DB_PATH", "jarvis.db")
 IST = timedelta(hours=5, minutes=30)
 
+_tl = threading.local()
+
+def _connect():
+    conn = sqlite3.connect(DB_PATH, timeout=10)
+    try:
+        conn.execute("PRAGMA journal_mode=WAL")      # readers aur writer ek dusre ko block nahi karte
+        conn.execute("PRAGMA synchronous=NORMAL")    # WAL ke saath safe, aur fsync kam
+        conn.execute("PRAGMA busy_timeout=10000")
+        conn.execute("PRAGMA temp_store=MEMORY")
+    except sqlite3.Error:
+        log.warning("sqlite pragma setup failed")
+    return conn
+
+def now_ist() -> datetime:
+    return datetime.now(timezone.utc) + IST
+
 @contextmanager
 def db():
-    conn = sqlite3.connect(DB_PATH, timeout=10)
+    # Har request par naya connection kholne-band karne ki jagah, har thread apna ek connection reuse karta hai.
+    conn = getattr(_tl, "conn", None)
+    if conn is None:
+        conn = _tl.conn = _connect()
     try:
         yield conn
         conn.commit()
-    finally:
-        conn.close()
+    except BaseException:
+        try:
+            conn.rollback()
+        except sqlite3.Error:
+            pass
+        raise
 
 def init_db():
     with db() as c:
         c.execute("CREATE TABLE IF NOT EXISTS users (client_id TEXT PRIMARY KEY, name TEXT DEFAULT '', first_seen INTEGER, last_seen INTEGER, messages INTEGER DEFAULT 0, blocked INTEGER DEFAULT 0, device TEXT DEFAULT '')")
         c.execute("CREATE TABLE IF NOT EXISTS events (ts INTEGER, client_id TEXT, mode TEXT)")
         c.execute("CREATE INDEX IF NOT EXISTS idx_events_ts ON events (ts)")
+        c.execute("CREATE INDEX IF NOT EXISTS idx_events_cid_mode_ts ON events (client_id, mode, ts)")
+        c.execute("CREATE INDEX IF NOT EXISTS idx_users_last_seen ON users (last_seen)")
+        c.execute("CREATE INDEX IF NOT EXISTS idx_users_first_seen ON users (first_seen)")
         c.execute("CREATE TABLE IF NOT EXISTS settings (k TEXT PRIMARY KEY, v TEXT)")
         # Helpful / Not helpful feedback. Sirf rating + mode save hota hai, chat ka text kabhi nahi.
         c.execute("CREATE TABLE IF NOT EXISTS feedback (client_id TEXT, msg_id TEXT, rating TEXT, mode TEXT, ts INTEGER, PRIMARY KEY (client_id, msg_id))")
@@ -211,14 +239,24 @@ def init_db():
         except sqlite3.OperationalError:
             pass
 
+_settings_cache = {}
+SETTINGS_TTL = 3.0  # seconds
+
 def get_setting(key: str, default: str = "") -> str:
+    now = time.time()
+    hit = _settings_cache.get(key)
+    if hit and now - hit[0] < SETTINGS_TTL:
+        return default if hit[1] is None else hit[1]
     with db() as c:
         row = c.execute("SELECT v FROM settings WHERE k=?", (key,)).fetchone()
-    return row[0] if row else default
+    val = row[0] if row else None
+    _settings_cache[key] = (now, val)
+    return default if val is None else val
 
 def set_setting(key: str, value: str):
     with db() as c:
         c.execute("INSERT INTO settings (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v=excluded.v", (key, value))
+    _settings_cache[key] = (time.time(), value)
 
 def device_from_ua(ua: str) -> str:
     ua = ua.lower()
@@ -301,6 +339,10 @@ def require_admin(request: Request, x_admin_key: str = Header(default="")):
 init_db()
 
 http = requests.Session()
+# Default pool sirf 10 connection ka hota hai; zyada log ek saath aaye to har request par naya TLS handshake lagta tha.
+_adapter = HTTPAdapter(pool_connections=16, pool_maxsize=64, max_retries=0)
+http.mount("https://", _adapter)
+http.mount("http://", _adapter)
 
 VISION_NOTE = (
     "User ne photo bheji hai. Photo dhyan se dekh kar user ke sawal ka jawab do. "
@@ -373,21 +415,41 @@ class ThinkFilter:
         self.buf = ""
         return out
 
+_bad_combos = {}          # (model, extra) -> us waqt tak skip karo
+BAD_COMBO_TTL = 600       # 10 minute
+
+def _combo_key(model, extra):
+    return (model, tuple(sorted(extra.items())))
+
+def _config_rejection(r) -> bool:
+    """True agar 400/404 model ya parameter ki wajah se aaya (payload ki galti se nahi)."""
+    if r.status_code == 404:
+        return True
+    t = (r.text or "")[:400].lower()
+    return any(w in t for w in ("model", "reasoning", "not support", "unsupported"))
+
 def open_groq(payload: dict, models: list, variants: list, stream: bool, timeout):
-    """Groq ko call karta hai. Model/param reject (400/404) ho to agla combination try karta hai."""
+    """Groq ko call karta hai. Model/param reject (400/404) ho to agla combination try karta hai.
+    Jo combination reject hua use kuch der yaad rakhta hai, taaki har message par wahi bekar round-trip na lage."""
     headers = {"Authorization": f"Bearer {GROQ_API_KEY}", "Content-Type": "application/json"}
     if stream:
         headers.update({"Accept": "text/event-stream", "Accept-Encoding": "identity"})
+    now = time.time()
+    combos = [(m, e) for m in models for e in variants]
+    live = [c for c in combos if _bad_combos.get(_combo_key(*c), 0) <= now]
+    if live:
+        combos = live            # sab bad hon to purani tarah sab try honge
     last = None
-    for model in models:
-        for extra in variants:
-            body = dict(payload, model=model, **extra)
-            r = http.post(GROQ_URL, headers=headers, json=body, stream=stream, timeout=timeout)
-            if r.status_code in (400, 404) and (len(models) > 1 or len(variants) > 1):
-                log.warning("groq %s rejected model=%s extra=%s: %s", r.status_code, model, list(extra), r.text[:200])
-                last = r
-                continue
-            return r
+    for model, extra in combos:
+        body = dict(payload, model=model, **extra)
+        r = http.post(GROQ_URL, headers=headers, json=body, stream=stream, timeout=timeout)
+        if r.status_code in (400, 404) and len(combos) > 1:
+            log.warning("groq %s rejected model=%s extra=%s: %s", r.status_code, model, list(extra), r.text[:200])
+            if _config_rejection(r):
+                _bad_combos[_combo_key(model, extra)] = now + BAD_COMBO_TTL
+            last = r
+            continue
+        return r
     return last
 
 def call_groq(payload: dict, models: list, variants: list = None) -> str:
@@ -504,7 +566,7 @@ def chat_stream(req: ChatRequest, request: Request):
             r = open_groq(payload, models, variants, True, (10, 60))
             try:
                 r.raise_for_status()
-                for raw in r.iter_lines(chunk_size=16):
+                for raw in r.iter_lines(chunk_size=64):
                     if not raw:
                         continue
                     line = raw.decode("utf-8", "ignore")
@@ -634,7 +696,7 @@ def enhance_prompt(user_prompt: str) -> str:
             "temperature": 0.7,
             "max_tokens": 400,
         }
-        out = call_groq(payload, [DEFAULT_MODEL]).strip().strip('"').strip()
+        out = call_groq(payload, [DEFAULT_MODEL], [{"reasoning_effort": "low"}, {}]).strip().strip('"').strip()
         if out.upper().startswith("REFUSE"):
             raise ImageError("refused")
         return out[:900] if len(out) > 10 else user_prompt
@@ -737,7 +799,7 @@ def enhance_edit_prompt(user_prompt: str) -> str:
             "temperature": 0.5,
             "max_tokens": 300,
         }
-        out = call_groq(payload, [DEFAULT_MODEL]).strip().strip('"').strip()
+        out = call_groq(payload, [DEFAULT_MODEL], [{"reasoning_effort": "low"}, {}]).strip().strip('"').strip()
         if out.upper().startswith("REFUSE"):
             raise ImageError("refused")
         return out[:700] if len(out) > 10 else user_prompt
@@ -1321,16 +1383,18 @@ def admin_stats(request: Request, days: int = 14, x_admin_key: str = Header(defa
     require_admin(request, x_admin_key)
     days = max(1, min(days, 60))
     now = int(time.time())
-    today = (datetime.utcnow() + IST).strftime("%Y-%m-%d")
+    today = now_ist().strftime("%Y-%m-%d")
+    t0 = ist_day_start_ts(today)   # aaj ka din [t0, t1): date() har row par chalane ki jagah index se seedha range
+    t1 = t0 + 86400
     day_expr = "date(ts + 19800, 'unixepoch')"
     with db() as c:
         total_users = c.execute("SELECT COUNT(*) FROM users").fetchone()[0]
         total_msgs = c.execute("SELECT COUNT(*) FROM events").fetchone()[0]
         online = c.execute("SELECT COUNT(*) FROM users WHERE last_seen >= ?", (now - 300,)).fetchone()[0]
         blocked_n = c.execute("SELECT COUNT(*) FROM users WHERE blocked=1").fetchone()[0]
-        new_today = c.execute("SELECT COUNT(*) FROM users WHERE date(first_seen + 19800, 'unixepoch')=?", (today,)).fetchone()[0]
-        active_today = c.execute(f"SELECT COUNT(DISTINCT client_id) FROM events WHERE {day_expr}=?", (today,)).fetchone()[0]
-        msgs_today = c.execute(f"SELECT COUNT(*) FROM events WHERE {day_expr}=?", (today,)).fetchone()[0]
+        new_today = c.execute("SELECT COUNT(*) FROM users WHERE first_seen >= ? AND first_seen < ?", (t0, t1)).fetchone()[0]
+        active_today = c.execute("SELECT COUNT(DISTINCT client_id) FROM events WHERE ts >= ? AND ts < ?", (t0, t1)).fetchone()[0]
+        msgs_today = c.execute("SELECT COUNT(*) FROM events WHERE ts >= ? AND ts < ?", (t0, t1)).fetchone()[0]
         active_7d = c.execute("SELECT COUNT(DISTINCT client_id) FROM events WHERE ts >= ?", (now - 7 * 86400,)).fetchone()[0]
         modes = {m: n for m, n in c.execute("SELECT mode, COUNT(*) FROM events GROUP BY mode")}
         msgs_by_day = {d: (m, u) for d, m, u in c.execute(
@@ -1353,22 +1417,22 @@ def admin_stats(request: Request, days: int = 14, x_admin_key: str = Header(defa
             return out
         vday = "date(ts + 19800, 'unixepoch')"
         visits_total = c.execute("SELECT COUNT(*) FROM visits").fetchone()[0]
-        visits_today = c.execute(f"SELECT COUNT(*) FROM visits WHERE {vday}=?", (today,)).fetchone()[0]
+        visits_today = c.execute("SELECT COUNT(*) FROM visits WHERE ts >= ? AND ts < ?", (t0, t1)).fetchone()[0]
         visitors_total = c.execute("SELECT COUNT(DISTINCT client_id) FROM visits").fetchone()[0]
         visits_by_day = {d: n for d, n in c.execute(f"SELECT {vday}, COUNT(*) FROM visits WHERE ts >= ? GROUP BY 1", (now - (days + 1) * 86400,))}
         platforms = {
             "visits": vsplit(),
             "visitors": vsplit(distinct=True),
-            "visits_today": vsplit(f"WHERE {vday}=?", (today,)),
+            "visits_today": vsplit("WHERE ts >= ? AND ts < ?", (t0, t1)),
             "visits_7d": vsplit("WHERE ts >= ?", (now - 7 * 86400,)),
             "total": plat_split(),
             "online": plat_split("WHERE last_seen >= ?", (now - 300,)),
-            "active_today": plat_split("WHERE date(last_seen + 19800, 'unixepoch') = ?", (today,)),
+            "active_today": plat_split("WHERE last_seen >= ? AND last_seen < ?", (t0, t1)),
             "active_7d": plat_split("WHERE last_seen >= ?", (now - 7 * 86400,)),
         }
     series = []
     for i in range(days - 1, -1, -1):
-        d = (datetime.utcnow() + IST - timedelta(days=i)).strftime("%Y-%m-%d")
+        d = (now_ist() - timedelta(days=i)).strftime("%Y-%m-%d")
         m, u = msgs_by_day.get(d, (0, 0))
         series.append({"date": d, "messages": m, "users": u, "visits": visits_by_day.get(d, 0)})
     return {
@@ -1505,7 +1569,7 @@ def post_feedback(req: FeedbackRequest, request: Request):
     return {"ok": True}
 
 def ist_days(days: int) -> list:
-    base = datetime.utcnow() + IST
+    base = now_ist()
     return [(base - timedelta(days=i)).strftime("%Y-%m-%d") for i in range(days - 1, -1, -1)]
 
 def ist_day_start_ts(date_str: str) -> int:
@@ -1578,4 +1642,5 @@ def admin_analytics(request: Request, days: int = 30, x_admin_key: str = Header(
 
 if __name__ == "__main__":
     import uvicorn
+    uvicorn.run(app, host="0.0.0.0", port=int(os.getenv("PORT", "8000")))
     uvicorn.run(app, host="0.0.0.0", port=int(os.getenv("PORT", "8000")))
