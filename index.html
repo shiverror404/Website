@@ -710,12 +710,6 @@
     <div class="composer">
       <button class="jump" id="jump-btn" type="button" aria-label="Scroll to latest message" hidden><svg class="ic"><use href="#i-down"/></svg></button>
       <div class="composer-inner">
-        <div class="mode-chips" id="mode-chips" role="group" aria-label="Mode">
-          <button type="button" data-val="normal" aria-pressed="true"><svg class="ic" aria-hidden="true"><use href="#i-spark"/></svg>Normal</button>
-          <button type="button" data-val="study" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-book"/></svg>Study</button>
-          <button type="button" data-val="coder" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-code"/></svg>Coder</button>
-          <button type="button" data-val="funny" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-smile"/></svg>Fun</button>
-        </div>
         <div class="field" id="field">
           <div class="plus-menu" id="plus-menu" hidden>
             <button type="button" id="pm-photo"><svg class="ic"><use href="#i-image"/></svg>Photo upload</button>
@@ -770,7 +764,7 @@
       </div>
       <div class="sec-title">Look</div>
       <div class="set-card">
-        <div class="set-row"><span>Text size</span><div class="seg" data-key="size"><button type="button" data-val="15px">Small</button><button type="button" data-val="16px">Medium</button><button type="button" data-val="18px">Large</button></div></div>
+        <div class="set-row"><span>Text size</span><div class="seg" data-key="size"><button type="button" data-val="14px">Small</button><button type="button" data-val="16px">Medium</button><button type="button" data-val="18px">Large</button></div></div>
         <div class="set-row"><span>Accent colour</span><div class="seg swatch" data-key="accent">
           <button type="button" data-val="cyan" style="--c:#2ea8ff" aria-label="Blue"></button><button type="button" data-val="violet" style="--c:#a78bfa" aria-label="Violet"></button><button type="button" data-val="emerald" style="--c:#34d399" aria-label="Emerald"></button><button type="button" data-val="orange" style="--c:#fb923c" aria-label="Orange"></button><button type="button" data-val="pink" style="--c:#f472b6" aria-label="Pink"></button></div></div>
       </div>
@@ -900,7 +894,8 @@ function getRandomPrompts(count = 4) {
   let activeController = null, stoppedByUser = false;
   let listening = false, speaking = false, voiceOn = false, vBusy = false, sayId = 0;
   const SET_KEY = 'jarvis_settings';
-  const S = Object.assign({ lang: 'hi-IN', voice: 'madhur', autoread: 'off', size: '16px', mode: 'normal', accent: 'cyan', name: '', nameAsked: false, imgStyle: 'auto', imgRatio: 'square' }, (() => { try { return JSON.parse(localStorage.getItem(SET_KEY)) || {}; } catch (e) { return {}; } })());
+  const S = Object.assign({ lang: 'hi-IN', voice: 'madhur', autoread: 'off', size: '14px', mode: 'normal', accent: 'cyan', name: '', nameAsked: false, imgStyle: 'auto', imgRatio: 'square' }, (() => { try { return JSON.parse(localStorage.getItem(SET_KEY)) || {}; } catch (e) { return {}; } })());
+  if (!['14px','16px','18px'].includes(S.size)) S.size = '14px';
 
   function loadChats() {
     try {
@@ -2595,7 +2590,7 @@ function getRandomPrompts(count = 4) {
     syncSettingsUI();
   });
   const modeChips = $('mode-chips');
-  modeChips.addEventListener('click', (e) => {
+  if (modeChips) modeChips.addEventListener('click', (e) => {
     const b = e.target.closest('button');
     if (!b) return;
     const collapsed = !!thread.querySelector('.msg') && !modeChips.classList.contains('open');
