@@ -408,6 +408,38 @@
   .attach-strip .thumb img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 12px; border: 1px solid var(--edge); }
   .attach-strip .thumb button { position: absolute; top: -7px; right: -7px; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: var(--surface-2); color: var(--text); border: 1px solid var(--edge); font-size: 15px; line-height: 1; }
 
+  /* ===== In-app camera: rounded live card, shutter, back, more. Sirf transform/opacity animate (smooth) ===== */
+  .cam { position: fixed; inset: 0; z-index: 70; display: flex; align-items: flex-end; justify-content: center; padding: 0 12px calc(12px + env(safe-area-inset-bottom)); }
+  .cam [hidden] { display: none !important; }
+  .cam[hidden] { display: none; }
+  .cam-scrim { position: absolute; inset: 0; background: color-mix(in srgb, var(--bg) 82%, transparent); opacity: 0; transition: opacity .25s; will-change: opacity; }
+  .cam.open .cam-scrim { opacity: 1; }
+  .cam-card { position: relative; width: min(100%, 460px); height: min(66dvh, 720px); border-radius: 44px; overflow: hidden; isolation: isolate; background: #05080f; box-shadow: 0 18px 50px rgba(0, 0, 0, .45), 0 0 36px var(--glow-soft); opacity: 0; transform: translate3d(0, 30px, 0) scale(.96); transition: opacity .25s, transform .36s cubic-bezier(.2, .9, .25, 1.05); will-change: transform, opacity; }
+  .cam.open .cam-card { opacity: 1; transform: none; }
+  .cam-card::after { content: ""; position: absolute; inset: 0; z-index: 2; border-radius: inherit; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14); pointer-events: none; }
+  .cam-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: #05080f; }
+  .cam-video.mirror { transform: scaleX(-1); }
+  .cam-shade { position: absolute; left: 0; right: 0; bottom: 0; height: 170px; z-index: 1; pointer-events: none; background: linear-gradient(transparent, rgba(0, 0, 0, .5)); }
+  .cam-bar { position: absolute; left: 0; right: 0; bottom: 0; z-index: 3; display: flex; align-items: center; justify-content: space-between; padding: 0 22px 22px; }
+  .cam-btn { flex: none; width: 58px; height: 58px; border-radius: 50%; display: grid; place-items: center; color: #fff; background: rgba(24, 18, 10, .62); transition: transform .12s, background .15s; }
+  .cam-btn .ic { width: 26px; height: 26px; stroke-width: 2.4; }
+  .cam-btn:active { transform: scale(.9); background: rgba(24, 18, 10, .85); }
+  .cam-shutter { flex: none; width: 78px; height: 78px; padding: 6px; border-radius: 50%; display: grid; place-items: center; background: rgba(24, 18, 10, .72); }
+  .cam-shutter i { display: block; width: 100%; height: 100%; border-radius: 50%; background: #fff; transition: transform .12s; }
+  .cam-shutter:active i { transform: scale(.86); }
+  .cam-flash { position: absolute; inset: 0; z-index: 4; background: #fff; opacity: 0; pointer-events: none; }
+  .cam-flash.go { animation: camFlash .3s ease-out; }
+  @keyframes camFlash { from { opacity: .85; } to { opacity: 0; } }
+  .cam-msg { position: absolute; inset: 0; z-index: 3; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 28px 28px 110px; text-align: center; color: #e8f3ff; font-size: .95rem; line-height: 1.5; }
+  .cam-menu { position: absolute; right: 18px; bottom: 100px; z-index: 5; min-width: 196px; padding: 6px; display: flex; flex-direction: column; border-radius: 18px; background: rgba(16, 20, 30, .94); box-shadow: 0 10px 30px rgba(0, 0, 0, .5), inset 0 0 0 1px rgba(255, 255, 255, .1); transform-origin: bottom right; animation: camMenuIn .16s ease-out; }
+  @keyframes camMenuIn { from { opacity: 0; transform: scale(.92); } }
+  .cam-mi { display: flex; align-items: center; gap: 12px; width: 100%; height: 46px; padding: 0 12px; border-radius: 12px; text-align: left; color: #fff; font-size: .92rem; font-weight: 600; }
+  .cam-mi .ic { width: 20px; height: 20px; }
+  .cam-mi:active { background: rgba(255, 255, 255, .12); }
+  .cam-mi.on { color: #ffd45e; }
+  @media (max-height: 520px) { .cam-card { height: 88dvh; } }
+  @media (prefers-reduced-motion: reduce) { .cam-card, .cam-scrim, .cam-menu, .cam-flash { transition: none !important; animation: none !important; } }
+
   /* ---------- image generation ---------- */
   .imgcard { width: min(100%, 460px); }
   .imgframe { position: relative; width: 100%; aspect-ratio: var(--ar, 1 / 1); max-height: 70dvh; border-radius: 16px; overflow: hidden; background: var(--surface-2); border: 1px solid color-mix(in srgb, var(--accent) 26%, var(--line)); box-shadow: 0 10px 34px rgba(0, 0, 0, .28), 0 0 30px var(--glow-soft); }
@@ -871,6 +903,8 @@
   <symbol id="i-phone" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="3"/><path d="M12 18h.01"/></symbol>
   <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></symbol>
   <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
+  <symbol id="i-dots" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.5" fill="currentColor"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><circle cx="12" cy="19" r="1.5" fill="currentColor"/></symbol>
 </svg>
 
 <div class="app" id="app" data-view="home">
@@ -1091,6 +1125,27 @@
     <span class="att-badge"><svg class="ic" aria-hidden="true"><use href="#i-imagine"/></svg></span>
     <span class="att-txt"><b>Create image</b><small>Describe it, JARVIS draws it</small></span>
   </button>
+</div>
+<div class="cam" id="cam" hidden role="dialog" aria-modal="true" aria-label="Camera">
+  <div class="cam-scrim" id="cam-scrim"></div>
+  <div class="cam-card" id="cam-card">
+    <video class="cam-video" id="cam-video" playsinline muted autoplay></video>
+    <div class="cam-shade"></div>
+    <div class="cam-flash" id="cam-flash"></div>
+    <div class="cam-msg" id="cam-msg" hidden role="status">
+      <span id="cam-msg-t"></span>
+      <button class="btn ok" type="button" id="cam-fallback" hidden>Use phone camera</button>
+    </div>
+    <div class="cam-menu" id="cam-menu" hidden>
+      <button class="cam-mi" type="button" id="cam-flip"><svg class="ic" aria-hidden="true"><use href="#i-retry"/></svg><span>Switch camera</span></button>
+      <button class="cam-mi" type="button" id="cam-torch" hidden><svg class="ic" aria-hidden="true"><use href="#i-bolt"/></svg><span>Flash: Off</span></button>
+    </div>
+    <div class="cam-bar">
+      <button class="cam-btn" type="button" id="cam-back" aria-label="Close camera"><svg class="ic" aria-hidden="true"><use href="#i-back"/></svg></button>
+      <button class="cam-shutter" type="button" id="cam-shot" aria-label="Take photo"><i></i></button>
+      <button class="cam-btn" type="button" id="cam-more" aria-label="More camera options" aria-haspopup="menu"><svg class="ic" aria-hidden="true"><use href="#i-dots"/></svg></button>
+    </div>
+  </div>
 </div>
 <dialog id="name-dlg" aria-labelledby="nm-title">
   <h3 id="nm-title">Welcome! What’s your name?</h3>
@@ -1848,7 +1903,10 @@ function getRandomPrompts(count = 4) {
     closeAttach(() => toast('\u2728 Premium is coming soon. Stay tuned!', 2600));
     try { if (navigator.vibrate) navigator.vibrate([12, 40, 12]); } catch (e) {}
   });
-  $('at-camera').addEventListener('click', () => { camInput.click(); closeAttach(); });
+  $('at-camera').addEventListener('click', () => {
+    if (!camOK) { camInput.click(); closeAttach(); return; }   // purana tareeka (agar live camera support na ho)
+    closeAttach(openCam);
+  });
   $('at-photos').addEventListener('click', () => { fileInput.click(); closeAttach(); });
   $('at-imagine').addEventListener('click', () => {
     closeAttach(() => {
@@ -1859,6 +1917,103 @@ function getRandomPrompts(count = 4) {
     });
   });
   camInput.addEventListener('change', () => { addFiles(camInput.files); camInput.value = ''; });
+
+  // ===== In-app camera: live preview + shutter =====
+  const camEl = $('cam'), camCard = $('cam-card'), camVideo = $('cam-video'), camMenu = $('cam-menu');
+  const camMsg = $('cam-msg'), camMsgT = $('cam-msg-t'), camFallback = $('cam-fallback');
+  const camFlip = $('cam-flip'), camTorchBtn = $('cam-torch'), camMore = $('cam-more');
+  const camOK = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia) && window.isSecureContext !== false;
+  let camStream = null, camFacing = 'environment', camTorchOn = false, camToken = 0, camT = null, camShooting = false;
+  const camIsOpen = () => !camEl.hidden && camEl.classList.contains('open');
+  const camNote = (text, withBtn) => { camMsgT.textContent = text || ''; camFallback.hidden = !withBtn; camMsg.hidden = !text; };
+  const camMoreSync = () => { camMore.hidden = camFlip.hidden && camTorchBtn.hidden; };
+  const camTorchLabel = () => { camTorchBtn.querySelector('span').textContent = 'Flash: ' + (camTorchOn ? 'On' : 'Off'); camTorchBtn.classList.toggle('on', camTorchOn); };
+  function camStop() {
+    camToken++;
+    if (camStream) { camStream.getTracks().forEach((t) => { try { t.stop(); } catch (e) {} }); camStream = null; }
+    try { camVideo.srcObject = null; } catch (e) {}
+    camTorchOn = false;
+  }
+  async function camStart() {
+    const my = ++camToken;
+    if (camStream) { camStream.getTracks().forEach((t) => { try { t.stop(); } catch (e) {} }); camStream = null; }
+    camNote('Opening camera…', false);
+    camTorchOn = false; camTorchBtn.hidden = true; camTorchLabel(); camMoreSync();
+    let stream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: camFacing }, width: { ideal: 1920 }, height: { ideal: 1440 } }, audio: false });
+    } catch (e) {
+      if (my !== camToken) return;
+      const denied = e && (e.name === 'NotAllowedError' || e.name === 'SecurityError');
+      camNote(denied ? 'Camera permission is off. Allow it in your browser settings, or use your phone camera.' : 'The camera could not be opened. You can use your phone camera instead.', true);
+      return;
+    }
+    if (my !== camToken || !camIsOpen()) { stream.getTracks().forEach((t) => { try { t.stop(); } catch (e) {} }); return; }
+    camStream = stream;
+    camVideo.classList.toggle('mirror', camFacing === 'user');
+    camVideo.srcObject = stream;
+    try { await camVideo.play(); } catch (e) {}
+    if (my !== camToken) return;
+    camNote('', false);
+    try { const tr = stream.getVideoTracks()[0], caps = tr && tr.getCapabilities ? tr.getCapabilities() : {}; camTorchBtn.hidden = !(caps && caps.torch); } catch (e) { camTorchBtn.hidden = true; }
+    camMoreSync();
+    if (navigator.mediaDevices.enumerateDevices) {
+      navigator.mediaDevices.enumerateDevices().then((d) => { camFlip.hidden = d.filter((x) => x.kind === 'videoinput').length < 2; camMoreSync(); }).catch(() => {});
+    }
+  }
+  function openCam() {
+    if (camIsOpen()) return;
+    clearTimeout(camT);
+    camFacing = 'environment'; camMenu.hidden = true; camShooting = false;
+    camEl.hidden = false; void camEl.offsetWidth;
+    camEl.classList.add('open');
+    Back.push('cam', closeCam);
+    camStart();
+  }
+  function closeCam() {
+    if (!camEl.classList.contains('open')) return;
+    Back.release('cam');
+    camStop(); camMenu.hidden = true;
+    camEl.classList.remove('open');
+    clearTimeout(camT);
+    camT = setTimeout(() => { camEl.hidden = true; camVideo.classList.remove('mirror'); }, 320);
+  }
+  function camSnap() {
+    if (camShooting || !camStream || !camVideo.videoWidth) return;
+    camShooting = true; camMenu.hidden = true;
+    // Jo card mein dikh raha hai wahi photo mein aaye (object-fit: cover jaisa crop)
+    const vw = camVideo.videoWidth, vh = camVideo.videoHeight;
+    const ca = camCard.clientWidth / Math.max(1, camCard.clientHeight), va = vw / vh;
+    let sx = 0, sy = 0, sw = vw, sh = vh;
+    if (va > ca) { sw = Math.round(vh * ca); sx = Math.round((vw - sw) / 2); } else { sh = Math.round(vw / ca); sy = Math.round((vh - sh) / 2); }
+    const c = document.createElement('canvas'); c.width = sw; c.height = sh;
+    c.getContext('2d').drawImage(camVideo, sx, sy, sw, sh, 0, 0, sw, sh);
+    try { camVideo.pause(); } catch (e) {}                       // freeze frame
+    const fl = $('cam-flash'); fl.classList.remove('go'); void fl.offsetWidth; fl.classList.add('go');
+    try { if (navigator.vibrate) navigator.vibrate(12); } catch (e) {}
+    c.toBlob((b) => {
+      camShooting = false;
+      if (!b) { try { camVideo.play(); } catch (e) {} toast('The photo could not be taken. Please try again.'); return; }
+      closeCam();
+      addFiles([new File([b], 'camera-' + Date.now() + '.jpg', { type: 'image/jpeg' })]);
+    }, 'image/jpeg', 0.92);
+  }
+  $('cam-back').addEventListener('click', closeCam);
+  $('cam-scrim').addEventListener('click', closeCam);
+  $('cam-shot').addEventListener('click', camSnap);
+  camMore.addEventListener('click', (e) => { e.stopPropagation(); camMenu.hidden = !camMenu.hidden; });
+  camCard.addEventListener('click', (e) => { if (!camMenu.hidden && !camMenu.contains(e.target) && !e.target.closest('#cam-more')) camMenu.hidden = true; });
+  camFlip.addEventListener('click', () => { camFacing = camFacing === 'user' ? 'environment' : 'user'; camMenu.hidden = true; camStart(); });
+  camTorchBtn.addEventListener('click', async () => {
+    const tr = camStream && camStream.getVideoTracks()[0]; if (!tr) return;
+    try { await tr.applyConstraints({ advanced: [{ torch: !camTorchOn }] }); camTorchOn = !camTorchOn; }
+    catch (e) { toast('Flash is not available on this camera'); }
+    camTorchLabel(); camMenu.hidden = true;
+  });
+  camFallback.addEventListener('click', () => { camInput.click(); closeCam(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && camIsOpen()) closeCam(); });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && camIsOpen()) closeCam(); });   // camera light band rahe
+  window.addEventListener('pagehide', camStop);
   // Neeche kheench kar band karo: sheet par KAHI SE BHI (handle, rows, premium button) kheencho. Tap normal chalta hai.
   (() => {
     let y0 = null, x0 = 0, dy = 0, drag = false, lastY = 0, lastT = 0, vel = 0, raf = 0, justDragged = false;
