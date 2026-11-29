@@ -156,8 +156,6 @@
   @keyframes pulse { 50% { transform: scale(1.05); } }
   .hero-orb { width: 96px; height: 96px; margin: 0; }
   .hero-orb .avatar.lg { width: 96px; height: 96px; }
-  .vorb { width: 190px; height: 190px; margin-bottom: 12px; cursor: pointer; }
-  .vorb .avatar.lg { width: 140px; height: 140px; }
   html[data-orb="thinking"] .orb::after { animation-duration: 1.4s; }
   html[data-orb="thinking"] .orb::before { animation-duration: 1.6s; }
   html[data-orb="listening"] .orb::before { animation-duration: 2s; }
@@ -257,8 +255,17 @@
   .codeblock pre code { padding: 0; background: none; font-size: inherit; line-height: inherit; white-space: pre; }
   .tk-c { color: var(--tk-c); font-style: italic; } .tk-s { color: var(--tk-s); } .tk-n { color: var(--tk-n); } .tk-k { color: var(--tk-k); } .tk-f { color: var(--tk-f); }
 
-  .msg-actions { display: none; }
+  .msg-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 2px; margin-top: 6px; opacity: .7; transition: opacity .15s; }
+  .msg:hover .msg-actions, .msg-actions:focus-within { opacity: 1; }
   .streaming .msg-actions { display: none; }
+  .msg-bot:not(.is-last) [data-regen] { display: none; }
+  .ucol { display: flex; flex-direction: column; align-items: flex-end; min-width: 0; max-width: min(85%, 560px); }
+  .ucol .bubble { max-width: 100%; }
+  .user-actions { margin-top: 3px; justify-content: flex-end; }
+  .user-actions .chip-btn { height: 30px; min-width: 30px; }
+  .stop-pill { position: absolute; left: 50%; bottom: calc(100% + 4px); transform: translateX(-50%); display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 16px; border-radius: 999px; font-size: .84rem; font-weight: 700; color: var(--text); background: color-mix(in srgb, var(--surface) 92%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent); box-shadow: 0 0 20px var(--glow-soft); backdrop-filter: blur(8px); z-index: 5; }
+  .stop-pill .ic { width: 14px; height: 14px; fill: currentColor; }
+  .stop-pill:hover { background: color-mix(in srgb, var(--accent) 16%, var(--surface)); }
   .chip-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 34px; height: 34px; padding: 0 8px; border-radius: 10px; font-size: .8rem; color: var(--muted); transition: background .15s, color .15s; }
   .chip-btn:hover { background: var(--surface-2); color: var(--text); }
   .chip-btn .ic { width: 17px; height: 17px; }
@@ -439,16 +446,26 @@
   .toast.show { opacity: 1; transform: translate(-50%, 0); }
 
   /* ---------- voice mode + splash ---------- */
-  .voice { position: fixed; inset: 0; z-index: 90; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; padding: 24px; text-align: center; background: radial-gradient(60% 45% at 50% 38%, color-mix(in srgb, var(--accent) 14%, var(--bg)), var(--bg) 78%); }
+  .voice { position: fixed; inset: 0; z-index: 90; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 24px; text-align: center; overflow: hidden; background: radial-gradient(60% 45% at 50% 40%, color-mix(in srgb, var(--accent) 16%, var(--bg)), var(--bg) 80%); }
+  .voice::before { content: ""; position: absolute; inset: 0; pointer-events: none; background-image: linear-gradient(color-mix(in srgb, var(--accent) 8%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in srgb, var(--accent) 8%, transparent) 1px, transparent 1px); background-size: 38px 38px; -webkit-mask: radial-gradient(70% 55% at 50% 42%, #000, transparent 85%); mask: radial-gradient(70% 55% at 50% 42%, #000, transparent 85%); }
+  .voice > * { position: relative; }
   .voice-x { position: absolute; top: calc(14px + env(safe-area-inset-top)); right: 14px; width: 44px; height: 44px; }
-  .vbars { display: flex; align-items: center; gap: 6px; height: 40px; }
-  .vbars i { width: 5px; height: 8px; border-radius: 4px; background: linear-gradient(var(--accent), var(--accent-2)); box-shadow: 0 0 10px var(--glow); }
-  .voice[data-state="listening"] .vbars i, .voice[data-state="hearing"] .vbars i, .voice[data-state="speaking"] .vbars i { animation: vbar .9s ease-in-out infinite; }
-  .vbars i:nth-child(2) { animation-delay: .1s; } .vbars i:nth-child(3) { animation-delay: .2s; } .vbars i:nth-child(4) { animation-delay: .3s; } .vbars i:nth-child(5) { animation-delay: .2s; } .vbars i:nth-child(6) { animation-delay: .1s; }
-  @keyframes vbar { 50% { height: 36px; } }
+  .v-top { position: absolute; top: calc(24px + env(safe-area-inset-top)); left: 18px; font-family: var(--mono); font-size: .74rem; letter-spacing: .34em; color: var(--accent); text-shadow: 0 0 12px var(--glow); }
+  .vorb { width: min(80vw, 44vh, 340px); aspect-ratio: 1; flex: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .v-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .v-core { position: absolute; inset: 35%; border-radius: 50%; will-change: transform; }
+  .v-core .avatar.lg { width: 100%; height: 100%; box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent-2) 80%, transparent), 0 0 30px var(--glow-strong); }
+  .v-sys { display: inline-flex; align-items: center; gap: 9px; padding: 5px 14px; border-radius: 999px; font-family: var(--mono); font-size: .72rem; letter-spacing: .22em; color: var(--accent); border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); background: color-mix(in srgb, var(--accent) 10%, transparent); box-shadow: 0 0 18px var(--glow-soft); }
+  .v-sys::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; box-shadow: 0 0 10px currentColor; animation: vblink 1.4s ease-in-out infinite; }
+  .voice[data-state="thinking"] .v-sys::before, .voice[data-state="hearing"] .v-sys::before { animation-duration: .45s; }
+  @keyframes vblink { 50% { opacity: .25; } }
   .v-status { font-family: var(--display); font-size: 1.2rem; font-weight: 600; }
-  .v-text { min-height: 3.2em; max-width: 34ch; color: var(--muted); line-height: 1.55; }
-  .v-hint { position: absolute; bottom: calc(22px + env(safe-area-inset-bottom)); font-size: .76rem; color: var(--muted); }
+  .v-you { min-height: 1.4em; max-width: 34ch; font-size: .9rem; line-height: 1.4; color: var(--accent); overflow-wrap: anywhere; }
+  .v-text { min-height: 3.2em; max-width: 34ch; color: var(--muted); line-height: 1.55; overflow-wrap: anywhere; }
+  .v-foot { position: absolute; bottom: calc(18px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .v-barge { display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 14px; border-radius: 999px; font-family: var(--mono); font-size: .7rem; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); border: 1px solid var(--line); background: color-mix(in srgb, var(--surface) 70%, transparent); }
+  .v-barge[aria-pressed="true"] { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 50%, transparent); }
+  .v-hint { font-size: .74rem; color: var(--muted); }
   .splash { position: fixed; inset: 0; z-index: 200; display: grid; place-content: center; justify-items: center; gap: 18px; background: var(--bg); transition: opacity .35s ease, visibility .35s; }
   .splash.out { opacity: 0; visibility: hidden; }
   .splash img { width: min(46vw, 200px); height: min(46vw, 200px); border-radius: 50%; object-fit: cover; box-shadow: 0 0 70px var(--glow-strong); animation: splashIn .6s cubic-bezier(.2,.8,.2,1) both; }
@@ -710,6 +727,7 @@
 
     <div class="composer">
       <button class="jump" id="jump-btn" type="button" aria-label="Scroll to latest message" hidden><svg class="ic"><use href="#i-down"/></svg></button>
+      <button class="stop-pill" id="stop-pill" type="button" hidden><svg class="ic"><use href="#i-stop"/></svg><span>Stop generating</span></button>
       <div class="composer-inner">
         <div class="field" id="field">
           <div class="plus-menu" id="plus-menu" hidden>
@@ -801,12 +819,20 @@
   <div class="dialog-actions" style="margin-top:16px"><button class="btn" type="button" id="nm-skip">Skip</button><button class="btn ok" type="button" id="nm-save">Save</button></div>
 </dialog>
 <div class="voice" id="voice" hidden role="dialog" aria-modal="true" aria-label="Voice mode" data-state="idle">
+  <div class="v-top" aria-hidden="true">J.A.R.V.I.S</div>
   <button class="icon-btn voice-x" id="voice-close" type="button" aria-label="Close voice mode"><svg class="ic"><use href="#i-x"/></svg></button>
-  <div class="orb vorb" id="vorb" role="button" tabindex="0" aria-label="Tap to speak"></div>
-  <div class="vbars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-  <p class="v-status" id="v-status">Tap karke bolo</p>
+  <div class="vorb" id="vorb" role="button" tabindex="0" aria-label="Tap to interrupt or speak">
+    <canvas class="v-canvas" id="v-canvas" aria-hidden="true"></canvas>
+    <div class="v-core" id="v-core"></div>
+  </div>
+  <div class="v-sys" id="v-sys" aria-live="polite">STANDBY</div>
+  <p class="v-status" id="v-status">Systems online</p>
+  <p class="v-you" id="v-you"></p>
   <p class="v-text" id="v-text"></p>
-  <p class="v-hint">Orb par tap karke beech mein bol sakte ho</p>
+  <div class="v-foot">
+    <button class="v-barge" id="v-barge" type="button" aria-pressed="true"><span>Interrupt: ON</span></button>
+    <p class="v-hint">Beech mein bol kar ya orb tap karke JARVIS ko rok sakte ho</p>
+  </div>
 </div>
 <div class="sheet-scrim" id="sheet-scrim" hidden></div>
 <div class="msg-sheet" id="msg-sheet" role="dialog" aria-modal="true" aria-label="Message actions" hidden>
@@ -1085,7 +1111,12 @@ function getRandomPrompts(count = 4) {
         });
         b.prepend(g);
       }
-      el.append(b);
+      const ucol = document.createElement('div'); ucol.className = 'ucol';
+      const ua = document.createElement('div'); ua.className = 'msg-actions user-actions';
+      ua.innerHTML =
+        `<button class="chip-btn" type="button" data-copy-user aria-label="Copy message" title="Copy">${icon('copy')}</button>` +
+        `<button class="chip-btn" type="button" data-edit aria-label="Edit message" title="Edit">${icon('edit')}</button>`;
+      ucol.append(b, ua); el.append(ucol);
     } else {
       el.appendChild(makeAvatar('sm'));
       const col = document.createElement('div'); col.className = 'msg-col';
@@ -1375,6 +1406,7 @@ function getRandomPrompts(count = 4) {
       input.style.height = Math.min(input.scrollHeight, 150) + 'px';
     }
     sendBtn.disabled = !busy && !input.value.trim() && !pendingImages.length;
+    { const sp = document.getElementById('stop-pill'); if (sp) sp.hidden = !(busy && !voiceOn); }
     $('field').classList.toggle('has-text', busy || !!input.value.trim() || pendingImages.length > 0 || $('voice-btn').hidden);
     const mode = busy ? 'stop' : 'send';
     if (sendBtn.dataset.mode !== mode) {
@@ -1802,7 +1834,7 @@ function getRandomPrompts(count = 4) {
         else showError("The server didn't send a reply.", data ? JSON.stringify(data).slice(0, 200) : 'HTTP ' + response.status, retry);
       }
     } catch (err) {
-      if (stoppedByUser) { stoppedByUser = false; toast('Stopped'); }
+      if (stoppedByUser) { stoppedByUser = false; if (!voiceOn) toast('Stopped'); }
       else if (chatId === currentChatId) {
         const timedOut = err && err.name === 'AbortError';
         showError(
@@ -1820,6 +1852,14 @@ function getRandomPrompts(count = 4) {
     }
   }
 
+  function stopGen() { if (busy) { stoppedByUser = true; if (activeController) activeController.abort(); player.stop(); } }
+  $('stop-pill').addEventListener('click', stopGen);
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && busy && !voiceOn) stopGen(); });
+  function markLast() {
+    const bots = thread.querySelectorAll(':scope > .msg-bot');
+    bots.forEach((b, i) => b.classList.toggle('is-last', i === bots.length - 1));
+  }
+  new MutationObserver(markLast).observe(thread, { childList: true });
   input.addEventListener('input', autosize);
   input.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); sendMessage(); }
@@ -1836,6 +1876,13 @@ function getRandomPrompts(count = 4) {
     if (codeBtn) {
       const ok = await copyText(codeBtn.closest('.codeblock').querySelector('code').textContent);
       if (ok) flashCopied(codeBtn); else toast("Couldn't copy");
+      return;
+    }
+    const cuBtn = e.target.closest('[data-copy-user]');
+    if (cuBtn) {
+      const bb = cuBtn.closest('.msg').querySelector('.bubble');
+      const ok = await copyText(bb ? bb.textContent : '');
+      if (ok) { flashCopied(cuBtn); toast('Copied'); } else toast("Couldn't copy");
       return;
     }
     const msgBtn = e.target.closest('[data-copy-msg]');
@@ -2253,7 +2300,8 @@ function getRandomPrompts(count = 4) {
     let stream = null, ctx = null, node = null, srcN = null, sink = null;
     let armed = false, state = 'wait', pre = [], frames = [], voicedMs = 0, quietMs = 0, runMs = 0, waitedMs = 0, hot = 0, floor = 0.006;
     const PRE_MAX = 10; // bolne se thoda pehle ki awaaz bhi rakhte hain, taaki pehla shabd na kate
-    const reset = () => { state = 'wait'; pre = []; frames = []; voicedMs = 0; quietMs = 0; runMs = 0; waitedMs = 0; hot = 0; };
+    let mode = 'listen', hotB = 0; // mode 'barge': JARVIS bol raha hai, user ke beech mein bolne par nazar
+    const reset = () => { state = 'wait'; pre = []; frames = []; voicedMs = 0; quietMs = 0; runMs = 0; waitedMs = 0; hot = 0; hotB = 0; };
     function emit() {
       const ok = voicedMs >= o.minSpeechMs, fr = frames;
       reset();
@@ -2267,6 +2315,16 @@ function getRandomPrompts(count = 4) {
       const rms = Math.sqrt(sum / f.length);
       if (o.onLevel) o.onLevel(Math.min(1, rms * 10));
       const voiced = rms > Math.max(0.012, floor * 3.5);
+      if (mode === 'barge' && state === 'wait') {
+        pre.push(f); if (pre.length > 12) pre.shift();
+        hotB = rms > Math.max(0.05, floor * 7) ? hotB + 1 : 0; // speaker ki goonj se bachne ke liye ooncha threshold + lagataar ~0.25s
+        if (hotB >= 6) {
+          mode = 'listen'; state = 'speech'; frames = pre.slice(); pre = []; voicedMs = hotB * dt; quietMs = 0; runMs = frames.length * dt; hotB = 0;
+          if (o.onBarge) o.onBarge();
+          if (o.onSpeechStart) o.onSpeechStart();
+        }
+        return;
+      }
       if (state === 'wait') {
         if (!voiced) floor = Math.min(0.05, floor * 0.95 + rms * 0.05); // kamre ka shor seekhte raho
         pre.push(f); if (pre.length > PRE_MAX) pre.shift();
@@ -2295,7 +2353,8 @@ function getRandomPrompts(count = 4) {
         sink = ctx.createGain(); sink.gain.value = 0;
         srcN.connect(node); node.connect(sink); sink.connect(ctx.destination);
       },
-      listen() { reset(); armed = true; },
+      listen() { reset(); mode = 'listen'; armed = true; },
+      watch() { reset(); mode = 'barge'; armed = true; },
       pause() { armed = false; reset(); },
       flush() { if (armed && state === 'speech') emit(); else { armed = false; reset(); if (o.onTimeout) o.onTimeout(); } },
       close() {
@@ -2438,7 +2497,7 @@ function getRandomPrompts(count = 4) {
       });
     }
 
-    function onStart() { if (!speaking) { speaking = true; refreshOrb(); if (voiceOn) vSet('speaking', 'Bol raha hoon…'); } }
+    function onStart() { if (!speaking) { speaking = true; refreshOrb(); if (voiceOn) { vSet('speaking', 'Jawab de raha hoon…'); if (vRec && vBargeOn()) vRec.watch(); } } }
     function idle() {
       if (speaking) { speaking = false; refreshOrb(); }
       const cb = idleCb; idleCb = null; if (cb) cb();
@@ -2491,33 +2550,169 @@ function getRandomPrompts(count = 4) {
 
   function say(raw, done) { player.begin(done); player.feed(String(raw || '')); player.end(); }
 
-  // ---- Voice mode screen
-  const voiceEl = $('voice'), vStatus = $('v-status'), vText = $('v-text'), voiceBtn = $('voice-btn');
-  let vRec = null, vToken = 0, vResumeTimer = 0;
-  $('vorb').append(makeRing(), makeAvatar('lg'));
-  const vSet = (state, msg) => { voiceEl.dataset.state = state; vStatus.textContent = msg; };
+  // ---- Voice mode screen (JARVIS orb)
+  const voiceEl = $('voice'), vStatus = $('v-status'), vText = $('v-text'), vYou = $('v-you'), vSys = $('v-sys'), voiceBtn = $('voice-btn');
+  const vCanvas = $('v-canvas'), vCore = $('v-core'), vBargeBtn = $('v-barge');
+  let vRec = null, vToken = 0, vResumeTimer = 0, vLevel = 0, vWake = null;
+  vCore.append(makeAvatar('lg'));
+  const V_TAG = { idle: 'STANDBY', listening: 'LISTENING', hearing: 'VOICE DETECTED', thinking: 'PROCESSING', speaking: 'RESPONDING' };
+  const vSet = (state, msg) => { voiceEl.dataset.state = state; vStatus.textContent = msg; vSys.textContent = V_TAG[state] || 'ONLINE'; };
+  const vName = () => (S.name ? ', ' + S.name : '');
+
+  const vBargeOn = () => { try { return localStorage.getItem('jarvis_barge') !== '0'; } catch (e) { return true; } };
+  const syncBarge = () => { const on = vBargeOn(); vBargeBtn.setAttribute('aria-pressed', String(on)); vBargeBtn.firstElementChild.textContent = on ? 'Interrupt: ON' : 'Interrupt: OFF'; };
+  vBargeBtn.addEventListener('click', () => {
+    try { localStorage.setItem('jarvis_barge', vBargeOn() ? '0' : '1'); } catch (e) {}
+    syncBarge();
+    if (vRec && speaking) { if (vBargeOn()) vRec.watch(); else vRec.pause(); }
+  });
+  syncBarge();
+
+  // Canvas HUD orb: rings, waveform, sweep. State (idle / listening / hearing / thinking / speaking) se speed aur glow badalte hain.
+  const VO = (() => {
+    const cx = vCanvas.getContext('2d');
+    let S2 = 0, dpr = 1, raf = 0, last = 0, rot = 0, lvl = 0, A = [47, 139, 255], B = [139, 92, 246];
+    const P = { spin: .2, amp: .05, glow: .45, sweep: 0 };
+    const ST = {
+      idle: { spin: .18, amp: .05, glow: .45, sweep: 0 },
+      listening: { spin: .35, amp: .16, glow: .65, sweep: 0 },
+      hearing: { spin: .6, amp: .5, glow: 1, sweep: 0 },
+      thinking: { spin: 1.6, amp: .07, glow: .8, sweep: 1 },
+      speaking: { spin: .55, amp: .55, glow: 1, sweep: 0 }
+    };
+    const TAU = Math.PI * 2;
+    const rgb = (str, fb) => {
+      try {
+        const c = document.createElement('canvas'); c.width = c.height = 1;
+        const x = c.getContext('2d'); x.fillStyle = '#000'; x.fillStyle = str; x.fillRect(0, 0, 1, 1);
+        const d = x.getImageData(0, 0, 1, 1).data; return [d[0], d[1], d[2]];
+      } catch (e) { return fb; }
+    };
+    const col = (c, a) => 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + Math.max(0, Math.min(1, a)).toFixed(3) + ')';
+    function colors() {
+      const cs = getComputedStyle(document.documentElement);
+      const a = cs.getPropertyValue('--accent').trim(), b = cs.getPropertyValue('--accent-2').trim();
+      if (a) A = rgb(a, A); if (b) B = rgb(b, B);
+    }
+    function size() {
+      const r = vCanvas.getBoundingClientRect();
+      if (!r.width) return;
+      S2 = Math.round(r.width); dpr = Math.min(2, window.devicePixelRatio || 1);
+      vCanvas.width = vCanvas.height = Math.round(S2 * dpr);
+    }
+    function draw(t) {
+      const c = S2 / 2, u = S2 / 340, g = P.glow;
+      cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.clearRect(0, 0, S2, S2); cx.lineCap = 'round';
+      // halo
+      let gr = cx.createRadialGradient(c, c, 0, c, c, c);
+      gr.addColorStop(0, col(A, .34 * g + lvl * .3)); gr.addColorStop(.45, col(A, .12 * g)); gr.addColorStop(1, col(A, 0));
+      cx.fillStyle = gr; cx.fillRect(0, 0, S2, S2);
+      // core glow (logo is drawn above this)
+      const cr = 66 * u * (1 + lvl * .22);
+      gr = cx.createRadialGradient(c, c, 0, c, c, cr);
+      gr.addColorStop(0, col([255, 255, 255], .5 * g)); gr.addColorStop(.5, col(A, .55 * g + lvl * .3)); gr.addColorStop(1, col(A, 0));
+      cx.fillStyle = gr; cx.beginPath(); cx.arc(c, c, cr, 0, TAU); cx.fill();
+      // tick ring
+      const nt = 72, tr = 154 * u;
+      cx.strokeStyle = col(A, .55); cx.lineWidth = 1.2 * u; cx.beginPath();
+      for (let i = 0; i < nt; i++) {
+        const a = i / nt * TAU - rot * .15, l = (i % 6 ? 4 : 9) * u + lvl * 9 * u * (.5 + .5 * Math.sin(i * .9 + t * 6));
+        cx.moveTo(c + Math.cos(a) * (tr - l), c + Math.sin(a) * (tr - l)); cx.lineTo(c + Math.cos(a) * tr, c + Math.sin(a) * tr);
+      }
+      cx.stroke();
+      // arc segments
+      const r2 = 136 * u;
+      cx.strokeStyle = col(B, .18); cx.lineWidth = u; cx.beginPath(); cx.arc(c, c, r2, 0, TAU); cx.stroke();
+      cx.strokeStyle = col(B, .9); cx.lineWidth = 3.2 * u;
+      for (let i = 0; i < 3; i++) { const a = rot * 1.2 + i * TAU / 3; cx.beginPath(); cx.arc(c, c, r2, a, a + .95); cx.stroke(); }
+      // dashed ring
+      cx.save(); cx.setLineDash([2 * u, 7 * u]); cx.strokeStyle = col(A, .55); cx.lineWidth = 1.6 * u;
+      cx.beginPath(); cx.arc(c, c, 118 * u, -rot * .6, -rot * .6 + TAU); cx.stroke(); cx.restore();
+      // waveform ring
+      const N = 120, br = 92 * u, amp = P.amp * 40 * (lvl + .12) * u;
+      for (let pass = 0; pass < 2; pass++) {
+        cx.beginPath();
+        for (let i = 0; i <= N; i++) {
+          const a = i / N * TAU;
+          const n = Math.sin(a * 3 + t * 3.1 + pass) * .5 + Math.sin(a * 7 - t * 4.7) * .3 + Math.sin(a * 13 + t * 2.3 * (pass + 1)) * .2;
+          const rr = br + n * amp * (pass ? .7 : 1) - (pass ? 5 * u : 0), aa = a + rot * (pass ? -.3 : .3);
+          const x = c + Math.cos(aa) * rr, y = c + Math.sin(aa) * rr;
+          if (i) cx.lineTo(x, y); else cx.moveTo(x, y);
+        }
+        cx.closePath();
+        cx.strokeStyle = col(pass ? B : A, pass ? .55 : .95); cx.lineWidth = (pass ? 1.2 : 2.2) * u;
+        if (!pass) { cx.shadowColor = col(A, .9); cx.shadowBlur = 14 * u * g; }
+        cx.stroke(); cx.shadowBlur = 0;
+        if (!pass) { cx.fillStyle = col(A, .05 + lvl * .08); cx.fill(); }
+      }
+      // thinking sweep + orbiting dots
+      if (P.sweep > .03) {
+        const hd = t * 4.2, sr = 106 * u; cx.lineWidth = 2.4 * u;
+        for (let j = 0; j < 28; j++) { cx.strokeStyle = col(A, (1 - j / 28) * .9 * P.sweep); cx.beginPath(); cx.arc(c, c, sr, hd - (j + 1) * .07, hd - j * .07); cx.stroke(); }
+        for (let d = 0; d < 3; d++) { const a = -t * 2.2 + d * TAU / 3; cx.fillStyle = col(B, P.sweep); cx.beginPath(); cx.arc(c + Math.cos(a) * 126 * u, c + Math.sin(a) * 126 * u, 3 * u, 0, TAU); cx.fill(); }
+      }
+      // drifting particles
+      if (!reduceMotion) {
+        for (let k = 0; k < 22; k++) {
+          const p = (t * (.12 + .25 * g) + k * .137) % 1, a = k * 2.399 + rot * .25, rr = (56 + p * 40) * u;
+          cx.fillStyle = col(A, (1 - p) * .7 * g); cx.beginPath(); cx.arc(c + Math.cos(a) * rr, c + Math.sin(a) * rr, 1.4 * u, 0, TAU); cx.fill();
+        }
+      }
+    }
+    function frame(ts) {
+      raf = requestAnimationFrame(frame);
+      if (!S2 || document.hidden) return;
+      const dt = Math.min(.05, (ts - last) / 1000 || .016); last = ts;
+      const state = voiceEl.dataset.state, st = ST[state] || ST.idle, k = 1 - Math.exp(-dt * 4), t = ts / 1000;
+      for (const key in st) P[key] += (st[key] - P[key]) * k;
+      let src = 0;
+      if (state === 'listening' || state === 'hearing') src = vLevel;
+      else if (state === 'speaking') src = Math.max(0, .45 + .3 * Math.sin(t * 9) * Math.sin(t * 2.3) + .2 * Math.sin(t * 23 + 1.3) + (Math.random() - .5) * .15) * (.55 + .45 * Math.abs(Math.sin(t * 1.7)));
+      lvl += (src - lvl) * (1 - Math.exp(-dt * (src > lvl ? 16 : 6)));
+      rot += dt * P.spin * (reduceMotion ? .3 : 1);
+      vCore.style.transform = 'scale(' + (1 + lvl * .1).toFixed(3) + ')';
+      draw(t);
+    }
+    return {
+      start() { colors(); size(); last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(frame); },
+      stop() { cancelAnimationFrame(raf); raf = 0; },
+      resize: size
+    };
+  })();
+  if (window.ResizeObserver) new ResizeObserver(() => { if (voiceOn) VO.resize(); }).observe(vCanvas);
+
+  const vWakeOn = async () => { try { if (navigator.wakeLock) vWake = await navigator.wakeLock.request('screen'); } catch (e) {} };
+  const vWakeOff = () => { try { vWake && vWake.release(); } catch (e) {} vWake = null; };
+  document.addEventListener('visibilitychange', () => { if (voiceOn && document.visibilityState === 'visible' && !vWake) vWakeOn(); });
 
   function vListen() {
     if (!voiceOn || !vRec || listening || speaking || busy || vBusy || player.active()) return;
-    listening = true; refreshOrb(); vSet('listening', 'Sun raha hoon…'); vRec.listen();
+    listening = true; refreshOrb(); vSet('listening', 'Main sun raha hoon' + vName() + '…'); vRec.listen();
   }
   function vResume() { // bolna khatam -> thodi der baad (speaker ki goonj khatam hone do) phir sunna shuru
     clearTimeout(vResumeTimer);
     vResumeTimer = setTimeout(vListen, 350);
   }
+  function vBarge() { // user JARVIS ke bolte-bolte bol pada: jawab aur awaaz dono rok do, seedha sunna shuru
+    if (!voiceOn) return;
+    clearTimeout(vResumeTimer);
+    if (busy && activeController) { stoppedByUser = true; activeController.abort(); }
+    player.stop();
+    listening = true; refreshOrb(); vSet('hearing', 'Awaaz detect hui…');
+    try { if (navigator.vibrate) navigator.vibrate(10); } catch (e) {}
+  }
   async function vHandle(blob) {
     const my = vToken;
-    listening = false; refreshOrb(); vBusy = true; vSet('thinking', 'Soch raha hoon…');
+    listening = false; refreshOrb(); vBusy = true; vSet('thinking', 'Analyse kar raha hoon…');
     try {
       const text = await transcribe(blob);
       if (!voiceOn || my !== vToken) return;
-      dbg('STT: ' + (text ? text.slice(0, 30) : '(khaali)'));
-      if (!text) { toast('Samajh nahi aaya, dobara bolo'); return; }
-      vText.textContent = text;
+      if (!text) { toast('Signal clear nahi tha, dobara bolo'); return; }
+      vYou.textContent = '“' + (text.length > 90 ? text.slice(0, 90) + '…' : text) + '”';
+      vText.textContent = '';
       await sendMessage(text);
     } catch (e) {
-      dbg('STT FAIL: ' + ((e && e.message) || e));
-      if (voiceOn && my === vToken) toast('Awaaz samajh nahi aayi, dobara bolo');
+      if (voiceOn && my === vToken) toast('Awaaz decode nahi hui, dobara bolo');
     } finally {
       vBusy = false;
       if (voiceOn && my === vToken && !player.active()) vResume();
@@ -2526,21 +2721,26 @@ function getRandomPrompts(count = 4) {
   async function openVoice() {
     if (!HAS_MIC) { toast('Is browser mein mic support nahi hai. Chrome ya Safari use karo'); return; }
     if (voiceOn) return;
-    voiceOn = true; vToken++; voiceEl.hidden = false; vSet('idle', 'Mic chalu ho raha hai…'); vText.textContent = '';
-    player.stop(); player.unlock(); dbg('BUILD v3 - voice mode khula');
+    voiceOn = true; vToken++; voiceEl.hidden = false; vLevel = 0;
+    vSet('idle', 'Audio core initialize ho raha hai…'); vText.textContent = ''; vYou.textContent = '';
+    VO.start(); vWakeOn();
+    player.stop(); player.unlock();
     try { fetch(API_URL.replace(/\/chat$/, '/health'), { cache: 'no-store' }).catch(() => {}); } catch (e) {} // server ko jagao
     const rec = createRecorder({
       endSilenceMs: 750,
-      onSpeechStart: () => { if (voiceOn && listening) vSet('hearing', 'Sun raha hoon…'); },
+      onLevel: (l) => { vLevel = l; },
+      onBarge: vBarge,
+      onSpeechStart: () => { if (voiceOn && listening) vSet('hearing', 'Awaaz detect hui…'); },
       onUtterance: (blob) => { vHandle(blob); }
     });
-    try { await rec.open(); } catch (e) { rec.close(); toast('Mic ki permission do'); closeVoice(); return; }
+    try { await rec.open(); } catch (e) { rec.close(); toast('Mic access chahiye. Permission allow karo'); closeVoice(); return; }
     if (!voiceOn) { rec.close(); return; } // permission ke dauran band kar diya
     vRec = rec; vListen();
   }
   function closeVoice() {
     voiceOn = false; vToken++; clearTimeout(vResumeTimer);
-    player.stop();
+    player.stop(); VO.stop(); vWakeOff();
+    if (busy && activeController) { stoppedByUser = true; activeController.abort(); }
     if (vRec) { vRec.close(); vRec = null; }
     vBusy = false; speaking = false; listening = false; voiceEl.hidden = true; refreshOrb();
   }
@@ -2548,7 +2748,8 @@ function getRandomPrompts(count = 4) {
   $('voice-close').addEventListener('click', closeVoice);
   $('vorb').addEventListener('click', () => {
     if (!voiceOn) return;
-    if (speaking || player.active()) { player.stop(); vSet('idle', 'Bolo, main sun raha hoon'); vResume(); }
+    if (busy && activeController && !speaking && !player.active()) { stoppedByUser = true; activeController.abort(); vSet('idle', 'Roka. Bolo, main sun raha hoon'); vResume(); }
+    else if (speaking || player.active()) { player.stop(); if (busy && activeController) { stoppedByUser = true; activeController.abort(); } vSet('idle', 'Bolo, main sun raha hoon'); vResume(); }
     else if (!listening && !vBusy) vListen();
   });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && voiceOn) closeVoice(); });
