@@ -2907,8 +2907,11 @@ function getRandomPrompts(count = 4) {
   applyTheme(document.documentElement.getAttribute('data-theme') || 'dark');
   syncSidebarA11y();
 
-  if (allChats.length === 0) createNewChat();
-  else { currentChatId = allChats[allChats.length - 1].id; renderChat(); renderHistoryList(); }
+  // Har app open par naya (khali) chat. Purana chat chahiye to History se open karo.
+  // Pehle se koi khali chat ho to wahi reuse hota hai, taaki khali chats jama na hon.
+  const blank = [...allChats].reverse().find(c => c.messages.length === 0);
+  if (blank) { currentChatId = blank.id; renderChat(); renderHistoryList(); }
+  else createNewChat();
   setTimeout(syncOldFeedback, 5000);
   setTimeout(pruneImgDb, 8000);
   autosize();
