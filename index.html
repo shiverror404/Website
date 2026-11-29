@@ -319,7 +319,8 @@
   .field:focus-within { border-color: color-mix(in srgb, var(--accent-2) 80%, transparent); box-shadow: 0 0 0 3px var(--focus), 0 0 38px var(--glow), inset 0 0 24px var(--glow-soft); }
   .field-row { display: flex; align-items: flex-end; gap: 4px; }
   .field textarea { display: block; flex: 1; min-width: 0; width: auto; min-height: 24px; max-height: 160px; padding: 14px 6px; background: none; border: 0; outline: 0; resize: none; font-size: 16px; line-height: 1.4; field-sizing: content; }
-  .field textarea::placeholder { color: color-mix(in srgb, var(--muted) 90%, transparent); }
+  .field textarea::placeholder { color: color-mix(in srgb, var(--muted) 90%, transparent); white-space: nowrap; text-overflow: ellipsis; }
+  .field textarea { flex: 1 1 0; width: 0; }
   .tool { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; color: color-mix(in srgb, var(--accent-2) 70%, var(--text)); flex: none; transition: background .15s, color .15s; }
   .tool:hover { background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--text); }
   .tool:disabled { opacity: .5; cursor: wait; }
