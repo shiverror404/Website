@@ -351,10 +351,10 @@
   /* Attach sheet: Camera / Photos / Create image */
   .att-scrim { position: fixed; inset: 0; z-index: 62; background: rgba(2, 6, 14, .62); opacity: 0; transition: opacity .22s; will-change: opacity; }
   .att-scrim.open { opacity: 1; }
-  .att-sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 63; width: min(100%, 460px); margin: 0 auto; padding: 0 14px calc(16px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 4px; background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 9%, var(--surface)), var(--surface) 55%); border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--line)); border-bottom: 0; border-radius: 28px 28px 0 0; box-shadow: 0 -18px 50px rgba(0, 0, 0, .45), 0 -2px 34px var(--glow-soft); transform: translateY(105%); transition: transform .32s cubic-bezier(.2, .9, .25, 1.05); will-change: transform; }
+  .att-sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 63; width: min(100%, 460px); margin: 0 auto; padding: 0 14px calc(16px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 4px; background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 9%, var(--surface)), var(--surface) 55%); border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--line)); border-bottom: 0; border-radius: 28px 28px 0 0; box-shadow: 0 -18px 50px rgba(0, 0, 0, .45), 0 -2px 34px var(--glow-soft); transform: translateY(105%); transition: transform .32s cubic-bezier(.2, .9, .25, 1.05); will-change: transform; touch-action: none; overscroll-behavior: contain; -webkit-user-select: none; user-select: none; }
   .att-sheet.open { transform: none; }
   .att-sheet[hidden], .att-scrim[hidden] { display: none; }
-  .att-grab { padding: 10px 4px 8px; touch-action: none; cursor: grab; }
+  .att-grab { padding: 14px 4px 12px; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
   .att-grab .sheet-handle { margin-bottom: 4px; }
   .att-row { display: flex; align-items: center; gap: 16px; width: 100%; min-height: 66px; padding: 8px 10px; border-radius: 20px; text-align: left; color: var(--text); opacity: 0; transform: translateY(14px); transition: background .15s, transform .15s, opacity .15s; }
   .att-sheet.open .att-row { opacity: 1; transform: none; transition: opacity .3s calc(.06s + var(--i) * .05s), transform .38s calc(.06s + var(--i) * .05s) cubic-bezier(.2, .9, .25, 1.1), background .15s; }
@@ -1859,19 +1859,55 @@ function getRandomPrompts(count = 4) {
     });
   });
   camInput.addEventListener('change', () => { addFiles(camInput.files); camInput.value = ''; });
-  // neeche kheench kar band karo
+  // Neeche kheench kar band karo: sheet par KAHI SE BHI (handle, rows, premium button) kheencho. Tap normal chalta hai.
   (() => {
-    let y0 = null, dy = 0;
-    attGrab.addEventListener('pointerdown', (e) => { y0 = e.clientY; dy = 0; attSheet.style.transition = 'none'; try { attGrab.setPointerCapture(e.pointerId); } catch (err) {} });
-    attGrab.addEventListener('pointermove', (e) => { if (y0 === null) return; dy = Math.max(0, e.clientY - y0); attSheet.style.transform = 'translateY(' + dy + 'px)'; });
+    let y0 = null, x0 = 0, dy = 0, drag = false, lastY = 0, lastT = 0, vel = 0, raf = 0, justDragged = false;
+    const paint = () => {
+      raf = 0;
+      attSheet.style.transform = 'translate3d(0,' + dy + 'px,0)';
+      attScrim.style.opacity = String(Math.max(0, 1 - dy / (attSheet.offsetHeight || 300)));
+    };
+    attSheet.addEventListener('pointerdown', (e) => {
+      if (!attOpen() || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      y0 = e.clientY; x0 = e.clientX; dy = 0; drag = false; vel = 0; lastY = y0; lastT = performance.now();
+    });
+    attSheet.addEventListener('pointermove', (e) => {
+      if (y0 === null) return;
+      const raw = e.clientY - y0;
+      if (!drag) {
+        if (Math.abs(raw) < 8 && Math.abs(e.clientX - x0) < 8) return;      // chhota hilna = tap, drag nahi
+        if (raw <= 0 || Math.abs(e.clientX - x0) > Math.abs(raw)) { y0 = null; return; }  // upar ya side = ignore
+        drag = true;
+        attSheet.style.transition = 'none'; attScrim.style.transition = 'none';
+        try { attSheet.setPointerCapture(e.pointerId); } catch (err) {}
+      }
+      const now = performance.now();
+      vel = (e.clientY - lastY) / Math.max(1, now - lastT); lastY = e.clientY; lastT = now;
+      dy = Math.max(0, raw);
+      if (!raf) raf = requestAnimationFrame(paint);
+    });
     const end = () => {
       if (y0 === null) return;
-      const d = dy; y0 = null; dy = 0;
-      attSheet.style.transition = '';
-      if (d > 70) closeAttach(); else attSheet.style.transform = '';
+      const was = drag; y0 = null; drag = false;
+      if (raf) { cancelAnimationFrame(raf); raf = 0; }
+      if (!was) return;
+      justDragged = true; setTimeout(() => { justDragged = false; }, 350);
+      attSheet.style.transition = ''; attScrim.style.transition = '';
+      attScrim.style.opacity = '';
+      if (dy > (attSheet.offsetHeight || 300) * 0.28 || vel > 0.6) {     // aadha neeche ya tez flick = band
+        attSheet.style.transform = 'translate3d(0,105%,0)';
+        closeAttach();
+      } else {
+        attSheet.style.transform = '';                                    // wapas upar snap
+      }
+      dy = 0;
     };
-    attGrab.addEventListener('pointerup', end);
-    attGrab.addEventListener('pointercancel', end);
+    attSheet.addEventListener('pointerup', end);
+    attSheet.addEventListener('pointercancel', end);
+    // Kheenchne ke baad galti se row (Camera/Photos/Premium) click na ho jaye
+    attSheet.addEventListener('click', (e) => { if (justDragged) { e.stopPropagation(); e.preventDefault(); } }, true);
+    // Handle par tap = band
+    attGrab.addEventListener('click', () => { if (!justDragged) closeAttach(); });
   })();
   fileInput.addEventListener('change', () => { addFiles(fileInput.files); fileInput.value = ''; });
   input.addEventListener('paste', (e) => {
