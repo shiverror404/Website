@@ -898,6 +898,17 @@
   @keyframes ap-flash { 0%, 100% { box-shadow: 0 0 28px var(--glow-soft), inset 0 0 26px var(--glow-soft); } 35% { box-shadow: 0 0 0 3px var(--focus), 0 0 38px var(--glow-strong), inset 0 0 26px var(--glow-soft); } }
   @media (prefers-reduced-motion: reduce) { .ap-ring, .ap-dot, .ap-steps.flash .ap-steps-card, .rail-btn::after, #menu-btn::after, .rail-open-btn::after { animation: none !important; } .ap-badge { transition: none; } }
 
+
+  .mem-list { display: flex; flex-direction: column; gap: 8px; margin: 12px 0 0; }
+  .mem-item { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 8px 8px 8px 20px; border-radius: 24px; background: var(--surface); border: 1px solid var(--line); color: var(--text); font-size: .98rem; line-height: 1.35; }
+  .mem-item span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .mem-item button { flex: none; width: 36px; height: 36px; border-radius: 50%; color: var(--muted); font-size: 1.2rem; line-height: 1; }
+  .mem-item button:active { background: color-mix(in srgb, var(--text) 10%, transparent); }
+  .mem-empty { margin: 4px 22px; font-size: .95rem; color: var(--muted); }
+  .mem-add { display: flex; gap: 8px; margin: 12px 0 0; align-items: center; }
+  .mem-add .s-input { min-height: 48px; flex: 1; min-width: 0; }
+  .mem-add .btn { min-height: 48px; border-radius: 24px; padding: 0 20px; }
+  .mem-foot { margin: 12px 0 0; display: flex; justify-content: flex-end; }
 </style>
 </head>
 <body>
@@ -1136,6 +1147,17 @@
       <div class="sec-title">Profile</div>
       <div class="s-field"><label for="set-name">Nickname</label><input class="s-input" id="set-name" maxlength="24" placeholder="Your name" autocomplete="given-name"></div>
       <p class="about">Chats are saved on this device only. The owner can see only your name and usage count, never your messages.</p>
+      <div class="sec-title">Memory</div>
+      <div class="s-stack">
+        <div class="s-card">
+          <button class="s-row" type="button" role="switch" aria-checked="true" id="mem-toggle"><span class="s-lbl">Remember things about me</span><span class="sw" aria-hidden="true"><i></i></span></button>
+        </div>
+      </div>
+      <p class="s-note">JARVIS remembers what you tell it (your likes, goals, hobbies) and uses it in later chats. Say “yaad rakho…” to save something or “bhool jao…” to remove it.</p>
+      <div class="mem-list" id="mem-list" aria-live="polite"></div>
+      <div class="mem-add"><input class="s-input" id="mem-input" maxlength="100" placeholder="Add something to remember" enterkeyhint="done"><button class="btn ok" type="button" id="mem-add">Add</button></div>
+      <div class="mem-foot"><button class="btn danger" type="button" id="mem-clear">Clear memory</button></div>
+      <p class="about">Memory is stored on this device only. A copy goes to the AI just to answer you, and it is never saved on the server. Passwords, numbers and private details are never saved.</p>
     </div>
   </section>
   </div>
@@ -2519,7 +2541,7 @@ function getRandomPrompts(count = 4) {
       const response = await fetch(API_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: text, history, mode: S.mode, user_name: S.name || '', client_id: CLIENT_ID, platform: getPlatform(), voice: voiceOn, images: images && images.length ? images : undefined }),
+        body: JSON.stringify({ message: text, history, mode: S.mode, user_name: S.name || '', client_id: CLIENT_ID, platform: getPlatform(), voice: voiceOn, memory: memTexts(), images: images && images.length ? images : undefined }),
         signal: controller.signal
       });
       let data = null;
@@ -2544,6 +2566,7 @@ function getRandomPrompts(count = 4) {
         );
       }
     } finally {
+      try { memLearn(text); } catch (e) {}
       clearTimeout(timeoutId); clearTimeout(hintId);
       busy = false; pendingChatId = null; stoppedByUser = false;
       updateTyping();
@@ -2841,7 +2864,7 @@ function getRandomPrompts(count = 4) {
   async function tryStream(chatId, text, history, signal, arm, images) {
     let res;
     try {
-      res = await fetch(API_URL + '/stream', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ message: text, history, mode: S.mode, user_name: S.name || '', client_id: CLIENT_ID, platform: getPlatform(), voice: voiceOn, images: images && images.length ? images : undefined }), signal });
+      res = await fetch(API_URL + '/stream', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ message: text, history, mode: S.mode, user_name: S.name || '', client_id: CLIENT_ID, platform: getPlatform(), voice: voiceOn, memory: memTexts(), images: images && images.length ? images : undefined }), signal });
     } catch (e) { if (e && e.name === 'AbortError') throw e; return false; }
     dbg('chat stream HTTP ' + res.status);
     if (!res.ok || !res.body) return false;
@@ -3054,6 +3077,71 @@ function getRandomPrompts(count = 4) {
   }
 
   function saveSettings() { try { localStorage.setItem(SET_KEY, JSON.stringify(S)); } catch (e) {} }
+
+  // ---- Memory: yaadein sirf is device (localStorage) mein rehti hain ----
+  const MEM_KEY = 'jarvis_memory', MEM_MAX = 40, MEM_LEN = 120;
+  const MEM_URL = API_URL.replace(/\/chat$/, '/memory/extract');
+  const MEM_HINT = /\b(mera|meri|mere|mujhe|mujhko|main|mai|hum|i am|i'm|im|my|me|i like|i love|i hate|i live|i work|i study|remember|yaad|bhool|bhul|forget|naam|name|rehta|rehti|padh|pasand|favourite|favorite|birthday|goal|dream|hobby)\b/i;
+  let mem = (() => { try { const a = JSON.parse(localStorage.getItem(MEM_KEY)); return Array.isArray(a) ? a.filter((x) => x && typeof x.t === 'string').slice(0, MEM_MAX) : []; } catch (e) { return []; } })();
+  function memSave() { try { localStorage.setItem(MEM_KEY, JSON.stringify(mem)); } catch (e) {} }
+  function memOn() { return S.memory !== false; }
+  function memTexts() { return memOn() ? mem.map((m) => m.t) : []; }
+  const memNorm = (t) => String(t || '').replace(/\s+/g, ' ').trim().slice(0, MEM_LEN);
+  const memKey = (t) => t.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+  function memAdd(t) {
+    t = memNorm(t);
+    if (t.length < 3) return false;
+    const k = memKey(t);
+    if (mem.some((m) => memKey(m.t) === k)) return false;
+    mem.unshift({ t, ts: Date.now() });
+    if (mem.length > MEM_MAX) mem.length = MEM_MAX;
+    return true;
+  }
+  const memListEl = $('mem-list'), memInput = $('mem-input'), memToggle = $('mem-toggle');
+  function renderMem() {
+    if (!memListEl) return;
+    if (memToggle) memToggle.setAttribute('aria-checked', String(memOn()));
+    memListEl.replaceChildren();
+    if (!mem.length) {
+      const p = document.createElement('p'); p.className = 'mem-empty'; p.textContent = 'Nothing saved yet. Just tell JARVIS about yourself.';
+      memListEl.appendChild(p); return;
+    }
+    mem.forEach((m, i) => {
+      const row = document.createElement('div'); row.className = 'mem-item';
+      const sp = document.createElement('span'); sp.textContent = m.t;
+      const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', 'Forget: ' + m.t); b.textContent = '×';
+      b.addEventListener('click', () => { mem.splice(i, 1); memSave(); renderMem(); });
+      row.append(sp, b); memListEl.appendChild(row);
+    });
+  }
+  let memBusy = false;
+  async function memLearn(text) {
+    if (!memOn() || memBusy || !CLIENT_ID) return;
+    text = String(text || '').trim();
+    if (text.length < 8 || text.length > 600 || !MEM_HINT.test(text)) return;
+    memBusy = true;
+    try {
+      const r = await fetch(MEM_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ client_id: CLIENT_ID, message: text, memory: mem.map((m) => m.t) }) });
+      if (!r.ok) return;
+      const j = await r.json();
+      let changed = false;
+      const rm = (Array.isArray(j.remove) ? j.remove : []).map(Number).filter((n) => Number.isInteger(n) && n >= 0 && n < mem.length).sort((a, b) => b - a);
+      rm.forEach((n) => { mem.splice(n, 1); changed = true; });
+      (Array.isArray(j.add) ? j.add : []).slice(0, 3).forEach((t) => { if (memAdd(t)) changed = true; });
+      if (changed) { memSave(); renderMem(); if (!voiceOn) toast('Memory updated'); }
+    } catch (e) {} finally { memBusy = false; }
+  }
+  if (memToggle) memToggle.addEventListener('click', () => { S.memory = !memOn(); saveSettings(); renderMem(); toast(S.memory ? 'Memory on' : 'Memory off'); });
+  const memAddBtn = $('mem-add');
+  function memManualAdd() { if (!memInput) return; const t = memInput.value; if (memAdd(t)) { memSave(); renderMem(); memInput.value = ''; toast('Saved'); } else if (memNorm(t).length >= 3) { memInput.value = ''; toast('Already saved'); } }
+  if (memAddBtn) memAddBtn.addEventListener('click', memManualAdd);
+  if (memInput) memInput.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); memManualAdd(); } });
+  const memClearBtn = $('mem-clear');
+  if (memClearBtn) memClearBtn.addEventListener('click', async () => {
+    if (!mem.length) { toast('Memory is already empty'); return; }
+    if (await confirmDialog('JARVIS will forget everything it remembers about you.', 'Clear')) { mem = []; memSave(); renderMem(); toast('Memory cleared'); }
+  });
+  renderMem();
   function refreshOrb() {
     const st = speaking ? 'speaking' : listening ? 'listening' : busy ? 'thinking' : '';
     if (st) document.documentElement.dataset.orb = st; else document.documentElement.removeAttribute('data-orb');
