@@ -348,10 +348,29 @@
   .field:not(.has-text) #send-btn { display: none; }
   .field.has-text #voice-btn { display: none; }
   .field .attach-strip { padding: 10px 10px 4px; }
-  .plus-menu { position: absolute; left: 4px; bottom: calc(100% + 12px); z-index: 5; min-width: 200px; padding: 6px; border-radius: 18px; background: var(--panel); border: 1px solid var(--edge); box-shadow: var(--shadow), 0 0 28px var(--glow-soft); }
-  .plus-menu button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 0 12px; border-radius: 12px; text-align: left; font-weight: 600; }
-  .plus-menu button:hover, .plus-menu button:active { background: color-mix(in srgb, var(--accent) 12%, transparent); }
-  .plus-menu .ic { color: var(--accent-2); }
+  /* Attach sheet: Camera / Photos / Create image */
+  .att-scrim { position: fixed; inset: 0; z-index: 62; background: rgba(2, 6, 14, .5); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); opacity: 0; transition: opacity .22s; }
+  .att-scrim.open { opacity: 1; }
+  .att-sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 63; width: min(100%, 460px); margin: 0 auto; padding: 0 14px calc(16px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 4px; background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 9%, var(--surface)), var(--surface) 55%); border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--line)); border-bottom: 0; border-radius: 28px 28px 0 0; box-shadow: 0 -18px 50px rgba(0, 0, 0, .45), 0 -2px 34px var(--glow-soft); transform: translateY(105%); transition: transform .32s cubic-bezier(.2, .9, .25, 1.05); }
+  .att-sheet.open { transform: none; }
+  .att-sheet[hidden], .att-scrim[hidden] { display: none; }
+  .att-grab { padding: 10px 4px 8px; touch-action: none; cursor: grab; }
+  .att-grab .sheet-handle { margin-bottom: 4px; }
+  .att-row { display: flex; align-items: center; gap: 16px; width: 100%; min-height: 66px; padding: 8px 10px; border-radius: 20px; text-align: left; color: var(--text); opacity: 0; transform: translateY(14px); transition: background .15s, transform .15s, opacity .15s; }
+  .att-sheet.open .att-row { opacity: 1; transform: none; transition: opacity .3s calc(.06s + var(--i) * .05s), transform .38s calc(.06s + var(--i) * .05s) cubic-bezier(.2, .9, .25, 1.1), background .15s; }
+  .att-row:active { background: color-mix(in srgb, var(--accent) 14%, transparent); transform: scale(.98); transition-delay: 0s; }
+  .att-badge { flex: none; display: grid; place-items: center; width: 50px; height: 50px; border-radius: 50%; color: var(--accent-2); background: color-mix(in srgb, var(--accent) 12%, var(--surface-2)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 38%, transparent), 0 0 18px var(--glow-soft); }
+  .att-badge .ic { width: 24px; height: 24px; }
+  .att-txt { display: flex; flex-direction: column; gap: 1px; min-width: 0; flex: 1; }
+  .att-txt b { font-size: 1.05rem; font-weight: 650; }
+  .att-txt small { font-size: .8rem; color: var(--muted); }
+  .att-chev { flex: none; width: 20px; height: 20px; color: var(--accent); opacity: .8; }
+  .att-promo { margin-bottom: 2px; border-bottom: 1px solid var(--line); border-radius: 20px 20px 8px 8px; }
+  .att-promo .att-txt b, .att-promo .att-txt small { color: var(--accent); }
+  .att-promo .att-badge { background: color-mix(in srgb, var(--accent) 22%, var(--surface-2)); box-shadow: inset 0 0 0 1px var(--accent), 0 0 22px var(--glow-strong); }
+  .att-row.is-off { opacity: .45; pointer-events: none; }
+  .att-row.is-off .att-badge { filter: grayscale(1); box-shadow: none; }
+  @media (prefers-reduced-motion: reduce) { .att-sheet, .att-row, .att-scrim { transition: none !important; } }
   .mode-chips { display: flex; gap: 6px; padding: 0 2px 10px; overflow-x: auto; scrollbar-width: none; }
   .mode-chips::-webkit-scrollbar { display: none; }
   .mode-chips button { flex: 1 1 0; min-width: 0; display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 42px; padding: 0 8px; white-space: nowrap; border-radius: 999px; font-size: .9rem; font-weight: 600; color: color-mix(in srgb, var(--muted) 85%, var(--text)); border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--line)); background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 7%, var(--surface)), color-mix(in srgb, var(--surface) 92%, #000)); transition: color .15s, border-color .15s, background .15s, box-shadow .15s; }
@@ -893,13 +912,9 @@
       <button class="stop-pill" id="stop-pill" type="button" hidden><svg class="ic"><use href="#i-stop"/></svg><span>Stop generating</span></button>
       <div class="composer-inner">
         <div class="field" id="field">
-          <div class="plus-menu" id="plus-menu" hidden>
-            <button type="button" id="pm-photo"><svg class="ic"><use href="#i-image"/></svg>Photo upload</button>
-            <button type="button" id="pm-camera"><svg class="ic"><use href="#i-camera"/></svg>Camera</button>
-          </div>
           <div class="attach-strip" id="attach-strip" hidden></div>
           <div class="field-row">
-            <button class="tool plus" id="attach-btn" type="button" aria-label="Photo or camera" aria-haspopup="true" title="Photo or camera"><svg class="ic"><use href="#i-plus"/></svg></button>
+            <button class="tool plus" id="attach-btn" type="button" aria-label="Add photo or camera" aria-haspopup="dialog" aria-expanded="false" title="Add"><svg class="ic"><use href="#i-plus"/></svg></button>
             <label class="sr-only" for="user-input">Message JARVIS</label>
             <textarea id="user-input" rows="1" placeholder="Message JARVIS…" enterkeyhint="send" autocomplete="off"></textarea>
             <input type="file" id="file-input" accept="image/*" multiple hidden>
@@ -1037,6 +1052,27 @@
   <div class="lightbox-bar"><button class="btn" type="button" id="lb-dl">Download</button><button class="btn ok" type="button" id="lb-close">Close</button></div>
 </dialog>
 
+<div class="att-scrim" id="att-scrim" hidden></div>
+<div class="att-sheet" id="att-sheet" role="dialog" aria-modal="true" aria-label="Add to message" hidden>
+  <div class="att-grab" id="att-grab"><div class="sheet-handle"></div></div>
+  <button class="att-row att-promo" type="button" id="at-premium" style="--i:0">
+    <span class="att-badge"><svg class="ic" aria-hidden="true"><use href="#i-crown"/></svg></span>
+    <span class="att-txt"><b>JARVIS Premium</b><small>Coming soon</small></span>
+    <svg class="ic att-chev" aria-hidden="true"><use href="#i-chev"/></svg>
+  </button>
+  <button class="att-row" type="button" id="at-camera" style="--i:1">
+    <span class="att-badge"><svg class="ic" aria-hidden="true"><use href="#i-camera"/></svg></span>
+    <span class="att-txt"><b>Camera</b><small>Take a photo</small></span>
+  </button>
+  <button class="att-row" type="button" id="at-photos" style="--i:2">
+    <span class="att-badge"><svg class="ic" aria-hidden="true"><use href="#i-image"/></svg></span>
+    <span class="att-txt"><b>Photos</b><small>Choose from your gallery</small></span>
+  </button>
+  <button class="att-row" type="button" id="at-imagine" style="--i:3">
+    <span class="att-badge"><svg class="ic" aria-hidden="true"><use href="#i-imagine"/></svg></span>
+    <span class="att-txt"><b>Create image</b><small>Describe it, JARVIS draws it</small></span>
+  </button>
+</div>
 <dialog id="name-dlg" aria-labelledby="nm-title">
   <h3 id="nm-title">Welcome! What’s your name?</h3>
   <p>Please enter your name to start using JARVIS. It will address you by name.</p>
@@ -1727,14 +1763,63 @@ function getRandomPrompts(count = 4) {
     }
     attachBtn.disabled = false; renderStrip(); autosize();
   }
-  const plusMenu = $('plus-menu'), camInput = $('cam-input');
-  const closePlus = () => { plusMenu.hidden = true; attachBtn.classList.remove('open'); };
-  attachBtn.addEventListener('click', (e) => { e.stopPropagation(); plusMenu.hidden = !plusMenu.hidden; attachBtn.classList.toggle('open', !plusMenu.hidden); });
-  $('pm-photo').addEventListener('click', () => { closePlus(); fileInput.click(); });
-  $('pm-camera').addEventListener('click', () => { closePlus(); camInput.click(); });
+  const camInput = $('cam-input');
+  const attSheet = $('att-sheet'), attScrim = $('att-scrim'), attGrab = $('att-grab');
+  let attT = null, attOpenedAt = 0;
+  const attOpen = () => !attSheet.hidden && attSheet.classList.contains('open');
+  function openAttach() {
+    if (attOpen()) return;
+    clearTimeout(attT);
+    const full = pendingImages.length >= IMG_MAX;
+    ['at-camera', 'at-photos'].forEach((id) => {
+      const r = $(id); r.classList.toggle('is-off', full);
+      r.querySelector('small').textContent = full ? 'Up to ' + IMG_MAX + ' photos at a time' : (id === 'at-camera' ? 'Take a photo' : 'Choose from your gallery');
+    });
+    attSheet.style.transform = ''; attSheet.style.transition = '';
+    attSheet.hidden = false; attScrim.hidden = false;
+    void attSheet.offsetWidth;
+    attSheet.classList.add('open'); attScrim.classList.add('open');
+    attachBtn.classList.add('open'); attachBtn.setAttribute('aria-expanded', 'true');
+    attOpenedAt = Date.now();
+    try { if (navigator.vibrate) navigator.vibrate(8); } catch (e) {}
+  }
+  function closeAttach(then) {
+    attSheet.classList.remove('open'); attScrim.classList.remove('open');
+    attachBtn.classList.remove('open'); attachBtn.setAttribute('aria-expanded', 'false');
+    clearTimeout(attT);
+    attT = setTimeout(() => { attSheet.hidden = true; attScrim.hidden = true; attSheet.style.transform = ''; attSheet.style.transition = ''; }, 330);
+    if (typeof then === 'function') then();
+  }
+  attachBtn.addEventListener('click', (e) => { e.stopPropagation(); attOpen() ? closeAttach() : openAttach(); });
+  attScrim.addEventListener('click', () => { if (Date.now() - attOpenedAt > 250) closeAttach(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && attOpen()) closeAttach(); });
+  // Camera / Photos: sheet band hote hi picker khulta hai (user gesture ke andar hi click, taaki phone block na kare)
+  $('at-camera').addEventListener('click', () => { camInput.click(); closeAttach(); });
+  $('at-photos').addEventListener('click', () => { fileInput.click(); closeAttach(); });
+  $('at-imagine').addEventListener('click', () => {
+    closeAttach(() => {
+      showView('home');
+      if (!input.value.trim()) input.value = 'Create an image of ';
+      autosize(); input.focus();
+      try { input.setSelectionRange(input.value.length, input.value.length); } catch (e) {}
+    });
+  });
+  $('at-premium').addEventListener('click', () => closeAttach(() => showView('premium')));
   camInput.addEventListener('change', () => { addFiles(camInput.files); camInput.value = ''; });
-  document.addEventListener('click', (e) => { if (!plusMenu.hidden && !plusMenu.contains(e.target)) closePlus(); });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !plusMenu.hidden) closePlus(); });
+  // neeche kheench kar band karo
+  (() => {
+    let y0 = null, dy = 0;
+    attGrab.addEventListener('pointerdown', (e) => { y0 = e.clientY; dy = 0; attSheet.style.transition = 'none'; try { attGrab.setPointerCapture(e.pointerId); } catch (err) {} });
+    attGrab.addEventListener('pointermove', (e) => { if (y0 === null) return; dy = Math.max(0, e.clientY - y0); attSheet.style.transform = 'translateY(' + dy + 'px)'; });
+    const end = () => {
+      if (y0 === null) return;
+      const d = dy; y0 = null; dy = 0;
+      attSheet.style.transition = '';
+      if (d > 70) closeAttach(); else attSheet.style.transform = '';
+    };
+    attGrab.addEventListener('pointerup', end);
+    attGrab.addEventListener('pointercancel', end);
+  })();
   fileInput.addEventListener('change', () => { addFiles(fileInput.files); fileInput.value = ''; });
   input.addEventListener('paste', (e) => {
     const imgs = Array.from((e.clipboardData && e.clipboardData.files) || []).filter((f) => /^image\//.test(f.type));
