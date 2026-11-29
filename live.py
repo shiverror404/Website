@@ -1085,6 +1085,8 @@ def _commodity_one(item):
     lines = [f"{name.upper()} international price: ${p:,.2f} per {unit} (via {spot['via']}" + (f", {spot['when']}" if spot.get("when") else "") + ")."]
     if fx:
         lines.append(f"USD/INR used: {fx:.2f}.")
+    if item in ("gold", "silver", "platinum"):
+        lines.append(f"International in dollars: ${p / OZ_G:,.2f} per gram (${p / OZ_G * 10:,.2f} per 10 g, ${p:,.2f} per oz).")
     extra_jobs = {}
     if item in ("gold", "silver", "platinum") and fx:
         per_g = p / OZ_G * fx
@@ -1505,6 +1507,11 @@ RULES = (
     "- Answer the user's actual question directly and briefly, in your normal style and language. Do not dump the whole block. "
     "When useful, say where it comes from or how fresh it is (for example: Google News ke mutabik, abhi ke hisaab se).\n"
     "- If a number is marked ESTIMATE or PARITY (gold, silver), say clearly that it is an estimate and real shop rates differ a bit by city.\n"
+    "- CURRENCY: write rupees with the symbol \u20b9 and dollars with the symbol $. Never swap or mix them. Rs in the data means \u20b9. "
+    "If the user asks in dollars/USD (or says dollar, $, international, ounce), answer in $ first. Otherwise for Indian questions give \u20b9 first "
+    "and add the international $ price in one short line.\n"
+    "- GOLD/SILVER: lead with the ESTIMATE incl duty+GST (closest to what a shop charges). Mention PARITY only as a short note. "
+    "Always say the unit (per gram, per 10 g, per oz) next to every number.\n"
     "- If the block says it is older data (NOTE), mention that it may be slightly old.\n"
     "- If the data does not contain the answer, say honestly that you could not find it right now. NEVER invent scores, prices, "
     "dates or news. If sources disagree, say so.\n"
