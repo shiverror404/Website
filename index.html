@@ -1407,7 +1407,7 @@ function getRandomPrompts(count = 4) {
   let listening = false, speaking = false, voiceOn = false, vBusy = false, sayId = 0;
   const SET_KEY = 'jarvis_settings';
   const S = Object.assign({ lang: 'hi-IN', voice: 'jarvis', autoread: 'off', size: '14px', mode: 'normal', accent: 'cyan', name: '', nameAsked: false, imgStyle: 'auto', imgRatio: 'square' }, (() => { try { return JSON.parse(localStorage.getItem(SET_KEY)) || {}; } catch (e) { return {}; } })());
-  try { if (!localStorage.getItem('jarvis_voice_v2')) { localStorage.setItem('jarvis_voice_v2', '1'); if (S.voice === 'madhur') S.voice = 'jarvis'; localStorage.setItem(SET_KEY, JSON.stringify(S)); } } catch (e) {}
+  try { if (!localStorage.getItem('jarvis_voice_v2')) { localStorage.setItem('jarvis_voice_v2', '1'); if (S.voice === 'madhur') S.voice = 'jarvis'; localStorage.setItem(SET_KEY, JSON.stringify(S)); } if (S.voice === 'madhur' || S.voice === 'swara') { S.voice = 'jarvis'; localStorage.setItem(SET_KEY, JSON.stringify(S)); } } catch (e) {}
   if (!['14px','16px','18px'].includes(S.size)) S.size = '14px';
 
   function loadChats() {
@@ -3733,7 +3733,7 @@ function getRandomPrompts(count = 4) {
   const setDlg = $('settings');
   const SET_PICK = {
     lang: { title: 'Mic language', opts: [['hi-IN', 'Hindi'], ['en-IN', 'English']] },
-    voice: { title: 'Assistant voice', opts: [['jarvis', 'JARVIS'], ['madhur', 'Madhur'], ['swara', 'Swara'], ['prabhat', 'Prabhat'], ['neerja', 'Neerja']] },
+    voice: { title: 'Assistant voice', opts: [['jarvis', 'JARVIS (Male)'], ['ava', 'Ava (Female)'], ['prabhat', 'Prabhat'], ['neerja', 'Neerja']] },
     size: { title: 'Text size', opts: [['14px', 'Small'], ['16px', 'Medium'], ['18px', 'Large']] },
     accent: { title: 'Accent colour', opts: [['cyan', 'Blue', '#2ea8ff'], ['violet', 'Violet', '#a78bfa'], ['emerald', 'Emerald', '#34d399'], ['orange', 'Orange', '#fb923c'], ['pink', 'Pink', '#f472b6']] }
   };

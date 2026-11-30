@@ -1443,18 +1443,21 @@ def stt_check():
     return res
 
 TTS_VOICES = {
-    "madhur": "hi-IN-MadhurNeural",    # Hindi male
-    "swara": "hi-IN-SwaraNeural",      # Hindi female
+    "jarvis": "auto-jarvis",           # English -> British male (Ryan), Hindi/Hinglish -> Andrew Multilingual (ekdam human awaaz)
+    "ava": "auto-ava",                 # Female option: English + Hindi dono mein Ava Multilingual (human awaaz)
     "prabhat": "en-IN-PrabhatNeural",  # Indian-English male
     "neerja": "en-IN-NeerjaNeural",    # Indian-English female
-    "jarvis": "auto-jarvis",           # asli JARVIS jaisi: English -> British male, Hindi/Hinglish -> Madhur (dono thodi gehri + dheemi)
 }
 TTS_DEFAULT_VOICE = os.getenv("TTS_VOICE", "jarvis")
 JARVIS_EN = os.getenv("JARVIS_EN_VOICE", "en-GB-RyanNeural")
-JARVIS_HI = os.getenv("JARVIS_HI_VOICE", "hi-IN-MadhurNeural")
-# (rate, pitch): thodi dheemi aur gehri awaaz = calm, confident butler wali feel. Free edge-tts, koi paisa nahi.
+# Hindi ke liye purani robotic hi-IN Madhur/Swara hata di. Microsoft ki naye zamane ki Multilingual voices
+# Hindi + English ek hi saans mein insaan jaisi bolti hain. Env se badal sakte ho (AvaMultilingual, EmmaMultilingual, BrianMultilingual).
+JARVIS_HI = os.getenv("JARVIS_HI_VOICE", "en-US-AndrewMultilingualNeural")
+AVA_VOICE = os.getenv("AVA_VOICE", "en-US-AvaMultilingualNeural")
+# (rate, pitch): English JARVIS ko pehle jaisa gehra rakha. Hindi voice ko pitch se mat chhedo, warna robotic lagti hai.
 JARVIS_TUNE = {JARVIS_EN: (os.getenv("JARVIS_EN_RATE", "-3%"), os.getenv("JARVIS_EN_PITCH", "-8Hz")),
-               JARVIS_HI: (os.getenv("JARVIS_HI_RATE", "-4%"), os.getenv("JARVIS_HI_PITCH", "-6Hz"))}
+               JARVIS_HI: (os.getenv("JARVIS_HI_RATE", "-3%"), os.getenv("JARVIS_HI_PITCH", "+0Hz")),
+               AVA_VOICE: (os.getenv("AVA_RATE", "-2%"), os.getenv("AVA_PITCH", "+0Hz"))}
 TTS_RATE = os.getenv("TTS_RATE", "+0%")
 TRANSLIT_MODEL = os.getenv("TRANSLIT_MODEL", "llama-3.1-8b-instant")
 TRANSLIT_SYSTEM = (
@@ -1572,7 +1575,7 @@ async def synth_with_fallback(spoken: str, voice: str, rate: str = None, pitch: 
         _edge_down_until = time.time() + 90
     elif edge_tts is None:
         last = RuntimeError("edge-tts install nahi hai")
-    lang = "hi" if (voice.startswith("hi-IN") or re.search(r"[\u0900-\u097F]", spoken)) else "en"
+    lang = "hi" if (voice == JARVIS_HI or re.search(r"[\u0900-\u097F]", spoken) or needs_translit(spoken)) else "en"
     try:
         audio = await run_in_threadpool(_gtts_sync, spoken, lang)
         if audio:
@@ -1594,12 +1597,17 @@ async def text_to_speech(req: TTSRequest, request: Request):
     key_name = req.voice if req.voice in TTS_VOICES else TTS_DEFAULT_VOICE
     voice = TTS_VOICES.get(key_name, TTS_VOICES["jarvis"])
     rate = pitch = None
+    hindi = bool(re.search(r"[\u0900-\u097F]", text)) or needs_translit(text)
     if voice == "auto-jarvis":
-        hindi = bool(re.search(r"[\u0900-\u097F]", text)) or needs_translit(text)
         voice = JARVIS_HI if hindi else JARVIS_EN
+    elif voice == "auto-ava":
+        voice = AVA_VOICE
+    elif hindi:
+        voice = JARVIS_HI  # Prabhat/Neerja Hindi theek nahi bolti, Hindi hamesha human multilingual voice se
+    if voice in JARVIS_TUNE:
         rate, pitch = JARVIS_TUNE[voice]
     spoken = text
-    if voice.startswith("hi-IN") and re.search(r"[A-Za-z]", text) and needs_translit(text):
+    if hindi and re.search(r"[A-Za-z]", text) and needs_translit(text):
         spoken = await run_in_threadpool(to_devanagari, text)
     ck = (voice, rate, pitch, spoken)
     audio = _tts_cache.get(ck)

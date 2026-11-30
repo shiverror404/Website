@@ -2,6 +2,6 @@ fastapi
 uvicorn[standard]
 requests
 pydantic
-edge-tts
+edge-tts>=7.0.0
 ddgs
 psycopg2-binary
