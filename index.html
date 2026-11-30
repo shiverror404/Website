@@ -909,6 +909,46 @@
   .mem-add .s-input { min-height: 48px; flex: 1; min-width: 0; }
   .mem-add .btn { min-height: 48px; border-radius: 24px; padding: 0 20px; }
   .mem-foot { margin: 12px 0 0; display: flex; justify-content: flex-end; }
+
+  /* ---------- typography refresh: aesthetic chat + bold navigation ---------- */
+  /* Bot reply: no bubble, larger and calmer, like a reading column */
+  .prose { max-width: 100%; font-size: 1.0625rem; font-weight: 500; line-height: 1.68; letter-spacing: -.004em; color: var(--text); -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+  .prose p { margin: 0 0 .85em; }
+  .prose strong { font-weight: 800; }
+  .prose h4 { font-family: var(--display); font-size: 1.12rem; font-weight: 700; letter-spacing: 0; margin: 1.1em 0 .4em; }
+  .prose li { margin: .28em 0; }
+  .prose code { font-weight: 500; }
+  .codeblock pre { font-size: .86rem; font-weight: 400; }
+  .msg-bot { gap: 12px; }
+  .thread { gap: 26px; }
+
+  /* User message: soft tinted pill, same size and weight as the reply */
+  .bubble { padding: 12px 18px; font-size: 1.0625rem; font-weight: 500; line-height: 1.55; letter-spacing: -.004em; color: var(--text); background: color-mix(in srgb, var(--accent) 18%, var(--surface)); border: 1px solid color-mix(in srgb, var(--accent) 34%, transparent); box-shadow: 0 4px 18px var(--glow-soft); border-radius: 22px 22px 6px 22px; }
+  html[data-theme="light"] .bubble { background: color-mix(in srgb, var(--accent) 12%, #fff); }
+
+  /* Action row under each reply: larger, evenly spaced icons */
+  .msg-actions { gap: 4px; margin-top: 10px; opacity: .85; }
+  .chip-btn { min-width: 40px; height: 40px; border-radius: 12px; }
+  .chip-btn .ic { width: 20px; height: 20px; stroke-width: 1.7; }
+  .action-divider { height: 18px; margin: 0 6px; }
+
+  /* Sidebar, History, Tools: every name bold */
+  .rail-btn { font-weight: 700; letter-spacing: .015em; }
+  .rail-btn span { font-weight: 700; }
+  .wordmark { font-weight: 800; }
+  .btn-primary, .btn-ghost { font-weight: 700; letter-spacing: .01em; }
+  .group-label { font-weight: 800; letter-spacing: .12em; }
+  .hist-title { font-size: 1rem; font-weight: 700; letter-spacing: -.003em; color: color-mix(in srgb, var(--text) 82%, var(--muted)); padding: 13px 12px; }
+  .hist-item.active .hist-title { font-weight: 800; color: var(--text); }
+  .hist-edit { font-weight: 700; }
+  .search input { font-weight: 600; }
+  .mode-chips button { font-weight: 700; }
+  .tool-mode b { font-weight: 700; font-size: 1.12rem; letter-spacing: .002em; }
+  .tool-mode small { font-weight: 500; }
+  .tool-act .p-tx { font-weight: 700; }
+  .tool-act .p-tx small { font-weight: 500; }
+  .set-row > span { font-weight: 700; }
+  .chat-title { font-weight: 700; }
 </style>
 </head>
 <body>
