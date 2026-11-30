@@ -219,11 +219,53 @@ class ChatRequest(BaseModel):
 # ---------------------------------------------------------------------------
 ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD", "")  # Render > Environment > ADMIN_PASSWORD
 DB_PATH = os.getenv("DB_PATH", "jarvis.db")
+# DATABASE_URL set hai to saara data Postgres (Neon/Supabase) mein jata hai: Render redeploy/restart par kabhi reset nahi hota.
+# Set nahi hai to purana local SQLite chalega (sirf testing ke liye; Render par ye har deploy par mit jata hai).
+DATABASE_URL = os.getenv("DATABASE_URL", "").strip()
+USE_PG = DATABASE_URL.startswith(("postgres://", "postgresql://"))
+if USE_PG:
+    import psycopg2
 IST = timedelta(hours=5, minutes=30)
 
 _tl = threading.local()
 
+# SQLite ke kuch functions Postgres mein alag hote hain; baaki SQL dono mein same chalta hai.
+_PG_SWAPS = (
+    ("CAST(strftime('%H', ts + 19800, 'unixepoch') AS INTEGER)",
+     "CAST(EXTRACT(HOUR FROM to_timestamp(ts + 19800) AT TIME ZONE 'UTC') AS INTEGER)"),
+    ("date(ts + 19800, 'unixepoch')",
+     "to_char(to_timestamp(ts + 19800) AT TIME ZONE 'UTC', 'YYYY-MM-DD')"),
+)
+
+def _pg_sql(sql: str) -> str:
+    for a, b in _PG_SWAPS:
+        sql = sql.replace(a, b)
+    return sql.replace("?", "%s")
+
+class _PGConn:
+    """sqlite3 jaisa chhota wrapper: conn.execute(sql, args) -> cursor, commit(), rollback()."""
+    def __init__(self):
+        self.raw = psycopg2.connect(DATABASE_URL, connect_timeout=10, keepalives=1,
+                                    keepalives_idle=30, keepalives_interval=10, keepalives_count=3)
+        self.last = time.time()
+    def execute(self, sql, args=()):
+        cur = self.raw.cursor()
+        cur.execute(_pg_sql(sql), tuple(args))
+        self.last = time.time()
+        return cur
+    def commit(self):
+        self.raw.commit()
+    def rollback(self):
+        self.raw.rollback()
+    def close(self):
+        try:
+            self.raw.close()
+        except Exception:
+            pass
+
 def _connect():
+    if USE_PG:
+        return _PGConn()
     conn = sqlite3.connect(DB_PATH, timeout=10)
     try:
         conn.execute("PRAGMA journal_mode=WAL")      # readers aur writer ek dusre ko block nahi karte
@@ -237,23 +279,42 @@ def _connect():
 def now_ist() -> datetime:
     return datetime.now(timezone.utc) + IST
 
+def _drop_conn():
+    conn = getattr(_tl, "conn", None)
+    _tl.conn = None
+    if conn is not None and USE_PG:
+        conn.close()
+
 @contextmanager
 def db():
     # Har request par naya connection kholne-band karne ki jagah, har thread apna ek connection reuse karta hai.
     conn = getattr(_tl, "conn", None)
+    if conn is not None and USE_PG and time.time() - conn.last > 15:
+        # Neon/Supabase idle connection kaat dete hain; pehle check karo, toot gaya ho to naya kholo.
+        try:
+            conn.execute("SELECT 1").close()
+            conn.commit()
+        except Exception:
+            _drop_conn()
+            conn = None
     if conn is None:
         conn = _tl.conn = _connect()
     try:
         yield conn
         conn.commit()
-    except BaseException:
+    except BaseException as e:
         try:
             conn.rollback()
-        except sqlite3.Error:
-            pass
+        except Exception:
+            _drop_conn()
+        if USE_PG and isinstance(e, (psycopg2.OperationalError, psycopg2.InterfaceError)):
+            _drop_conn()
         raise
 
 def init_db():
+    if USE_PG:
+        _init_pg()
+        return
     with db() as c:
         c.execute("CREATE TABLE IF NOT EXISTS users (client_id TEXT PRIMARY KEY, name TEXT DEFAULT '', first_seen INTEGER, last_seen INTEGER, messages INTEGER DEFAULT 0, blocked INTEGER DEFAULT 0, device TEXT DEFAULT '')")
         c.execute("CREATE TABLE IF NOT EXISTS events (ts INTEGER, client_id TEXT, mode TEXT)")
@@ -274,6 +335,54 @@ def init_db():
             c.execute("ALTER TABLE users ADD COLUMN platform TEXT DEFAULT ''")
         except sqlite3.OperationalError:
             pass
+
+_PG_TABLES = ("users", "events", "feedback", "visits", "settings")
+
+def _init_pg():
+    with db() as c:
+        c.execute("SELECT pg_advisory_xact_lock(7342001)")  # do worker ek saath start hon to tables ki race na ho
+        c.execute("CREATE TABLE IF NOT EXISTS users (client_id TEXT PRIMARY KEY, name TEXT DEFAULT '', first_seen BIGINT, last_seen BIGINT, messages BIGINT DEFAULT 0, blocked INTEGER DEFAULT 0, device TEXT DEFAULT '', platform TEXT DEFAULT '')")
+        c.execute("CREATE TABLE IF NOT EXISTS events (ts BIGINT, client_id TEXT, mode TEXT)")
+        c.execute("CREATE INDEX IF NOT EXISTS idx_events_ts ON events (ts)")
+        c.execute("CREATE INDEX IF NOT EXISTS idx_events_cid_mode_ts ON events (client_id, mode, ts)")
+        c.execute("CREATE INDEX IF NOT EXISTS idx_users_last_seen ON users (last_seen)")
+        c.execute("CREATE INDEX IF NOT EXISTS idx_users_first_seen ON users (first_seen)")
+        c.execute("CREATE TABLE IF NOT EXISTS settings (k TEXT PRIMARY KEY, v TEXT)")
+        c.execute("CREATE TABLE IF NOT EXISTS feedback (client_id TEXT, msg_id TEXT, rating TEXT, mode TEXT, ts BIGINT, PRIMARY KEY (client_id, msg_id))")
+        c.execute("CREATE INDEX IF NOT EXISTS idx_feedback_ts ON feedback (ts)")
+        c.execute("CREATE TABLE IF NOT EXISTS visits (ts BIGINT, client_id TEXT, platform TEXT)")
+        c.execute("CREATE INDEX IF NOT EXISTS idx_visits_ts ON visits (ts)")
+        c.execute("CREATE INDEX IF NOT EXISTS idx_visits_cid ON visits (client_id, ts)")
+        c.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS platform TEXT DEFAULT ''")
+    _import_old_sqlite()
+
+def _import_old_sqlite():
+    """Ek baar ka kaam: Postgres khaali ho aur purani jarvis.db file abhi bhi maujood ho to uska data Postgres mein le aata hai."""
+    try:
+        if not os.path.exists(DB_PATH):
+            return
+        with db() as c:
+            if any(c.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0] for t in ("users", "events", "visits")):
+                return
+        src = sqlite3.connect(DB_PATH, timeout=10)
+        try:
+            with db() as c:
+                for t in _PG_TABLES:
+                    try:
+                        cur = src.execute(f"SELECT * FROM {t}")
+                    except sqlite3.Error:
+                        continue
+                    cols = [d[0] for d in cur.description]
+                    q = f"INSERT INTO {t} ({','.join(cols)}) VALUES ({','.join('?' * len(cols))}) ON CONFLICT DO NOTHING"
+                    n = 0
+                    for row in cur:
+                        c.execute(q, row)
+                        n += 1
+                    log.info("old sqlite -> postgres: %s rows copied into %s", n, t)
+        finally:
+            src.close()
+    except Exception:
+        log.exception("old sqlite import failed (ignored)")
 
 _settings_cache = {}
 SETTINGS_TTL = 3.0  # seconds
@@ -1713,22 +1822,24 @@ def post_visit(req: VisitRequest, request: Request):
     plat = "app" if (req.platform or "").strip().lower() == "app" else "web"
     now = int(time.time())
     name = re.sub(r"\s+", " ", (req.name or "")).strip()[:24]
+    device = device_from_ua(request.headers.get("user-agent", ""))
     try:
-        if req.name_only:
-            if name:
-                with db() as c:
-                    c.execute("UPDATE users SET name=? WHERE client_id=?", (name, cid))
-            return {"ok": True, "counted": False}
         with db() as c:
-            if name:
-                c.execute("UPDATE users SET name=? WHERE client_id=?", (name, cid))
+            # Jaise hi koi device app/web khole, wo users mein REGISTER ho jata hai (chat karna zaruri nahi).
+            # Naya ho to row banti hai; purana ho to naam/last_seen/platform taaza hote hain. Block flag kabhi nahi chhuta.
+            c.execute(
+                "INSERT INTO users (client_id, name, first_seen, last_seen, messages, blocked, device, platform) VALUES (?,?,?,?,0,0,?,?) "
+                "ON CONFLICT(client_id) DO UPDATE SET last_seen=excluded.last_seen, device=excluded.device, platform=excluded.platform, "
+                "name=CASE WHEN excluded.name<>'' THEN excluded.name ELSE users.name END",
+                (cid, name, now, now, device, plat))
+            if req.name_only:
+                return {"ok": True, "counted": False}
             last = c.execute("SELECT MAX(ts) FROM visits WHERE client_id=?", (cid,)).fetchone()[0]
             if last and now - last < VISIT_GAP:
                 counted = False
             else:
                 c.execute("INSERT INTO visits (ts, client_id, platform) VALUES (?,?,?)", (now, cid, plat))
                 counted = True
-            c.execute("UPDATE users SET platform=? WHERE client_id=?", (plat, cid))  # chat karne walon ka web/app bhi taaza rahe
     except Exception:
         log.exception("visit save failed")
         return {"ok": False}

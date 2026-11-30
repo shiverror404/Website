@@ -1328,17 +1328,28 @@
   // Visit: web ya app khulte hi 1 visit (chat na bhi kare). 30 min ke andar dobara kholna naya visit nahi.
   const VISIT_URL = API_URL.replace(/\/chat$/, '/visit');
   const VISIT_GAP_MS = 30 * 60 * 1000;
-  function pingVisit() {
-    if (!CLIENT_ID || !navigator.onLine) return;
+  let _visitBusy = false;
+  function pingVisit(tries) {
+    tries = typeof tries === 'number' ? tries : 0;   // 'online' event ka object tries nahi hai
+    if (!CLIENT_ID || !navigator.onLine || _visitBusy) return;
     try {
       const last = Number(localStorage.getItem('jv_last_visit') || 0);
       if (Date.now() - last < VISIT_GAP_MS) return;
-      localStorage.setItem('jv_last_visit', String(Date.now()));
     } catch (e) {}
+    _visitBusy = true;
+    // Timestamp tabhi save hota hai jab server ne sach mein visit le liya; fail ho to thodi der baad dobara try.
+    const retry = () => { _visitBusy = false; if (tries < 4) setTimeout(() => pingVisit(tries + 1), 4000 * (tries + 1)); };
     try {
       fetch(VISIT_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, keepalive: true,
-        body: JSON.stringify({ client_id: CLIENT_ID, platform: getPlatform(), name: (typeof S !== 'undefined' && S.name) || '' }) }).catch(() => {});
-    } catch (e) {}
+        body: JSON.stringify({ client_id: CLIENT_ID, platform: getPlatform(), name: (typeof S !== 'undefined' && S.name) || '' }) })
+        .then((r) => r.json())
+        .then((j) => {
+          _visitBusy = false;
+          if (j && j.ok) { try { localStorage.setItem('jv_last_visit', String(Date.now())); } catch (e) {} }
+          else retry();
+        })
+        .catch(retry);
+    } catch (e) { retry(); }
   }
   const GREETING  = "Hello! I’m JARVIS.";
   const REQUEST_TIMEOUT_MS = 60000;

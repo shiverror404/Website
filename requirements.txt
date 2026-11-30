@@ -4,3 +4,4 @@ requests
 pydantic
 edge-tts
 ddgs
+psycopg2-binary
