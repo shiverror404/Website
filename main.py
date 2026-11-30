@@ -1511,6 +1511,38 @@ def to_devanagari(text: str) -> str:
         _translit_cache[text] = out
     return out
 
+# ---- ElevenLabs (sabse human Hindi awaaz). Key SIRF Render Environment mein: ELEVENLABS_API_KEY
+ELEVEN_KEY = os.getenv("ELEVENLABS_API_KEY", "").strip()
+ELEVEN_VOICE_ID = os.getenv("ELEVENLABS_VOICE_ID", "").strip()          # ElevenLabs dashboard se voice ID
+ELEVEN_MODEL = os.getenv("ELEVENLABS_MODEL", "eleven_multilingual_v2")  # sabse natural. Tez chahiye to: eleven_flash_v2_5
+ELEVEN_FOR = os.getenv("ELEVENLABS_FOR", "hindi")                       # "hindi" = sirf Hindi/Hinglish (quota bachta hai), "all" = sab kuch
+_eleven_down_until = 0.0
+
+def _eleven_sync(text: str) -> bytes:
+    r = requests.post(
+        f"https://api.elevenlabs.io/v1/text-to-speech/{ELEVEN_VOICE_ID}",
+        params={"output_format": "mp3_44100_64"},
+        headers={"xi-api-key": ELEVEN_KEY, "Content-Type": "application/json", "Accept": "audio/mpeg"},
+        json={"text": text, "model_id": ELEVEN_MODEL,
+              "voice_settings": {"stability": 0.45, "similarity_boost": 0.8, "style": 0.15, "use_speaker_boost": True}},
+        timeout=(5, 20))
+    if r.status_code != 200:
+        raise RuntimeError(f"eleven http {r.status_code} {r.text[:120]}")
+    return r.content
+
+async def eleven_synth(text: str):
+    """mp3 bytes ya None. Quota/key/network dikkat ho to 10 min ke liye skip, tab edge-tts chalega."""
+    global _eleven_down_until
+    if not (ELEVEN_KEY and ELEVEN_VOICE_ID) or time.time() < _eleven_down_until:
+        return None
+    try:
+        return await run_in_threadpool(_eleven_sync, text)
+    except Exception as e:
+        log.warning("elevenlabs failed: %s %s", type(e).__name__, str(e)[:160])
+        if any(c in str(e) for c in ("401", "402", "429")):
+            _eleven_down_until = time.time() + 600
+        return None
+
 class TTSRequest(BaseModel):
     text: str
     voice: str = ""
@@ -1609,8 +1641,16 @@ async def text_to_speech(req: TTSRequest, request: Request):
     spoken = text
     if hindi and re.search(r"[A-Za-z]", text) and needs_translit(text):
         spoken = await run_in_threadpool(to_devanagari, text)
-    ck = (voice, rate, pitch, spoken)
+    use_eleven = bool(ELEVEN_KEY and ELEVEN_VOICE_ID) and (hindi or ELEVEN_FOR == "all")
+    ck = ("eleven" if use_eleven else "", voice, rate, pitch, spoken)
     audio = _tts_cache.get(ck)
+    if audio is None and use_eleven:
+        audio = await eleven_synth(spoken)
+        if audio:
+            log.info("tts ok via elevenlabs (%d KB)", len(audio) // 1024)
+            _tts_cache[ck] = audio
+            if len(_tts_cache) > 80:
+                _tts_cache.popitem(last=False)
     if audio is None:
         audio, engine, why = await synth_with_fallback(spoken, voice, rate, pitch)
         if not audio:
@@ -1626,7 +1666,14 @@ async def text_to_speech(req: TTSRequest, request: Request):
 @app.get("/tts/check")
 async def tts_check():
     """Browser mein kholo: https://<tumhara-render-url>/tts/check  -> bataega edge-tts chal raha hai ya nahi."""
-    res = {"edge_tts_installed": edge_tts is not None, "edge": "skipped", "google": "skipped"}
+    res = {"edge_tts_installed": edge_tts is not None, "edge": "skipped", "google": "skipped",
+           "elevenlabs": "not set (ELEVENLABS_API_KEY / ELEVENLABS_VOICE_ID missing)"}
+    if ELEVEN_KEY and ELEVEN_VOICE_ID:
+        try:
+            a = await run_in_threadpool(_eleven_sync, "\u0928\u092e\u0938\u094d\u0924\u0947, main JARVIS hoon.")
+            res["elevenlabs"] = f"ok ({len(a)} bytes)"
+        except Exception as e:
+            res["elevenlabs"] = f"FAIL {str(e)[:150]}"
     if edge_tts is not None:
         try:
             a = await asyncio.wait_for(_edge_synth("Hello, voice check.", "en-IN-NeerjaNeural"), timeout=10)
