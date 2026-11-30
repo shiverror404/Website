@@ -1399,6 +1399,7 @@ async def speech_to_text(request: Request, lang: str = "hi", x_client_id: str = 
     if len(data) > STT_MAX_BYTES:
         return fail("The audio is too long. Please keep it shorter.", 413)
     mime = (request.headers.get("content-type") or "audio/wav").split(";")[0].strip().lower()
+    threading.Thread(target=eleven_warm, daemon=True).start()  # jab tak Whisper + AI soch raha hai, ElevenLabs connection ready
     try:
         text = await run_in_threadpool(_stt_sync, data, mime, lang if lang in ("hi", "en") else "hi")
         return {"text": text[:1000]}
@@ -1514,34 +1515,53 @@ def to_devanagari(text: str) -> str:
 # ---- ElevenLabs (sabse human Hindi awaaz). Key SIRF Render Environment mein: ELEVENLABS_API_KEY
 ELEVEN_KEY = os.getenv("ELEVENLABS_API_KEY", "").strip()
 ELEVEN_VOICE_ID = os.getenv("ELEVENLABS_VOICE_ID", "").strip()          # ElevenLabs dashboard se voice ID
-ELEVEN_MODEL = os.getenv("ELEVENLABS_MODEL", "eleven_multilingual_v2")  # sabse natural. Tez chahiye to: eleven_flash_v2_5
+ELEVEN_MODEL = os.getenv("ELEVENLABS_MODEL", "eleven_flash_v2_5")  # sabse tez (~0.3s), Hindi support. Aur natural chahiye to: eleven_multilingual_v2
 ELEVEN_FOR = os.getenv("ELEVENLABS_FOR", "hindi")                       # "hindi" = sirf Hindi/Hinglish (quota bachta hai), "all" = sab kuch
 _eleven_down_until = 0.0
+_eleven_sem = None  # free plan par ek saath 2 hi requests chalti hain; zyada bhejne par 429 aata hai
 
 def _eleven_sync(text: str) -> bytes:
-    r = requests.post(
+    r = http.post(  # http = shared Session -> connection dobara use hota hai (har baar TLS handshake nahi)
         f"https://api.elevenlabs.io/v1/text-to-speech/{ELEVEN_VOICE_ID}",
         params={"output_format": "mp3_44100_64"},
         headers={"xi-api-key": ELEVEN_KEY, "Content-Type": "application/json", "Accept": "audio/mpeg"},
         json={"text": text, "model_id": ELEVEN_MODEL,
-              "voice_settings": {"stability": 0.45, "similarity_boost": 0.8, "style": 0.15, "use_speaker_boost": True}},
-        timeout=(5, 20))
+              "voice_settings": {"stability": 0.45, "similarity_boost": 0.8, "style": 0.0, "use_speaker_boost": False}},
+        timeout=(4, 12))
     if r.status_code != 200:
-        raise RuntimeError(f"eleven http {r.status_code} {r.text[:120]}")
+        raise RuntimeError(f"eleven http {r.status_code} {r.text[:160]}")
     return r.content
 
+def eleven_warm():
+    """Connection pehle se garam: user bol raha hota hai tab ye chalta hai, to pehle vakya mein handshake ka time nahi lagta."""
+    if not (ELEVEN_KEY and ELEVEN_VOICE_ID):
+        return
+    try:
+        http.head("https://api.elevenlabs.io/v1/models", headers={"xi-api-key": ELEVEN_KEY}, timeout=4)
+    except Exception:
+        pass
+
 async def eleven_synth(text: str):
-    """mp3 bytes ya None. Quota/key/network dikkat ho to 10 min ke liye skip, tab edge-tts chalega."""
-    global _eleven_down_until
+    """mp3 bytes ya None. Key/quota dikkat ho to 10 min skip (tab edge-tts). Sirf concurrency 429 par skip nahi hota."""
+    global _eleven_down_until, _eleven_sem
     if not (ELEVEN_KEY and ELEVEN_VOICE_ID) or time.time() < _eleven_down_until:
         return None
-    try:
-        return await run_in_threadpool(_eleven_sync, text)
-    except Exception as e:
-        log.warning("elevenlabs failed: %s %s", type(e).__name__, str(e)[:160])
-        if any(c in str(e) for c in ("401", "402", "429")):
-            _eleven_down_until = time.time() + 600
-        return None
+    if _eleven_sem is None:
+        _eleven_sem = asyncio.Semaphore(int(os.getenv("ELEVENLABS_CONCURRENCY", "2")))
+    async with _eleven_sem:
+        for attempt in (0, 1):
+            try:
+                return await run_in_threadpool(_eleven_sync, text)
+            except Exception as e:
+                s = str(e)
+                log.warning("elevenlabs failed: %s %s", type(e).__name__, s[:160])
+                busy = "concurrent" in s.lower() or "too_many" in s.lower()
+                if busy and attempt == 0:
+                    await asyncio.sleep(0.4)
+                    continue
+                if not busy and any(c in s for c in ("401", "402", "429")):
+                    _eleven_down_until = time.time() + 600
+                return None
 
 class TTSRequest(BaseModel):
     text: str

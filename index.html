@@ -3340,12 +3340,12 @@ function getRandomPrompts(count = 4) {
 
   // streaming text -> bolne layak tukde. Pehla tukda jaldi (18+ akshar), baaki thode lambe (40+) taaki beech mein ruk-ruk na ho.
   function chunkSpeech(buf, pend, sent, final) {
-    const out = [], re = /[.!?।…]+["'’)\]]*\s+|\n+/g;
+    const out = [], re = (sent === 0 && !pend) ? /[.!?।…,;:]+["'’)\]]*\s+|\n+/g : /[.!?।…]+["'’)\]]*\s+|\n+/g;
     let last = 0, m;
     while ((m = re.exec(buf))) {
       const end = m.index + m[0].length, joined = pend + buf.slice(last, end);
       last = end;
-      if (speakable(joined).length >= (sent + out.length ? 40 : 18)) { out.push(joined); pend = ''; } else pend = joined;
+      if (speakable(joined).length >= (sent + out.length ? 40 : 14)) { out.push(joined); pend = ''; } else pend = joined;
     }
     buf = buf.slice(last);
     while (buf.length > 170) { // bina full-stop ka lamba hissa: comma par todo
@@ -3681,7 +3681,7 @@ function getRandomPrompts(count = 4) {
     player.stop(); player.unlock();
     try { fetch(API_URL.replace(/\/chat$/, '/health'), { cache: 'no-store' }).catch(() => {}); } catch (e) {} // server ko jagao
     const rec = createRecorder({
-      endSilenceMs: 750,
+      endSilenceMs: 520,
       onLevel: (l) => { vLevel = l; },
       onBarge: vBarge,
       onSpeechStart: () => { if (voiceOn && listening) vSet('hearing', 'Voice detected…'); },
