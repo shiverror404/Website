@@ -3874,14 +3874,14 @@ function getRandomPrompts(count = 4) {
 
   const WA_LIST = ['whatsapp', 'whats app', 'whatsap', 'watsapp', 'whatapp', 'व्हाट्सएप्प', 'व्हाट्सएप', 'व्हाट्सऐप', 'व्हाट्सप', 'वॉट्सऐप', 'वॉट्सएप', 'वाट्सएप', 'वाट्सऐप', 'व्हॉट्सएप', 'व्हॉट्सऐप', 'व्हाट्स एप', 'व्हाट्स ऐप', 'वॉट्स एप', 'व्हाट्सअप', 'वाट्सअप'];
   const WA_RE = new RegExp(WA_LIST.join('|'), 'g');
-  const OPEN_V = new Set('open launch start run visit show kholo khol kholna kholiye khulo chalu chalao chala shuru dikhao dikha dekho खोलो खोल खोलिए खोलना चालू चलाओ शुरू ओपन लॉन्च दिखाओ'.split(' '));
+  const OPEN_V = new Set('open launch start run visit show kholo khol kholna kholiye khulo chalu chalao chala shuru kuru kholu kolo kholdo kholde khodo dikhao dikha dekho खोलो खोल खोलिए खोलना चालू चलाओ शुरू ओपन लॉन्च दिखाओ'.split(' '));
   const STOPN = new Set('me my mujhe mera meri mere main mai tum aap ye yeh wo woh usko isko usse use kya kaun kaise kisi sabko sab a an the it this that function method api number nahi ko se to'.split(' '));
 
   function cmdNorm(raw) {
     let t = String(raw || '').toLowerCase().replace(/[“”"‘’`]/g, '').replace(/&/g, ' and ').replace(/[,.;:!?।|()\[\]{}]/g, ' ').replace(/\s+/g, ' ').trim();
     t = t.replace(WA_RE, 'whatsapp');
     let prev;
-    do { prev = t; t = t.replace(/^(?:hey|hi|ok|okay|arre|are|yaar|bhai|bro|please|plz|pls|jarvis|zara|can you|could you|would you|will you|kya tum|kya aap|mujhe|ek kaam karo|जार्विस|जरा|ज़रा|प्लीज|कृपया)\s+/, ''); } while (t !== prev);
+    do { prev = t; t = t.replace(/^(?:hello|hii|hey|hi|ok|okay|namaste|suno|arre|are|yaar|bhai|bro|please|plz|pls|jarvis|zara|can you|could you|would you|will you|kya tum|kya aap|mujhe|ek kaam karo|जार्विस|जरा|ज़रा|प्लीज|कृपया)\s+/, ''); } while (t !== prev);
     do { prev = t; t = t.replace(/\s+(?:please|plz|pls|na|yaar|bhai|jarvis|now|जरा|ज़रा|प्लीज)$/, ''); } while (t !== prev);
     return t;
   }
@@ -4026,7 +4026,8 @@ function getRandomPrompts(count = 4) {
     }
     // ---- open app
     const app = findApp(t);
-    if (app && (hasOpen || w.length <= 2 || /^go to /.test(t))) {
+    const lax = w.length <= 4 && app && app[0] !== 'google' && !/(kya|what|why|kyu|kyon|kaise|how|who|kaun|hai|hota|meaning|matlab)/.test(t) && !/\?/.test(raw);
+    if (app && (hasOpen || lax || w.length <= 2 || /^go to /.test(t))) {
       let sq = '';
       const s2 = t.match(/(?:and|aur|then|phir|और|फिर)\s+(?:search|play|dhundo|bajao|chalao|खोजो|ढूंढो|बजाओ)\s+(.+)$/);
       if (s2 && (app[0] === 'youtube' || app[0] === 'spotify')) sq = s2[1].replace(tailV, '').trim();
