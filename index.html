@@ -540,6 +540,7 @@
   .splash.out { opacity: 0; visibility: hidden; }
   .nm-err { min-height: 1.2em; margin-top: 8px; font-size: .82rem; color: #ff8b8b; }
   #np-dlg { text-align: center; }
+  #np-later[hidden] { display: none; }
   .np-ic { width: 60px; height: 60px; margin: 2px auto 14px; border-radius: 50%; display: grid; place-items: center; color: var(--accent-2); border: 1px solid var(--edge); background: radial-gradient(circle, color-mix(in srgb, var(--accent) 26%, transparent), transparent 72%); box-shadow: 0 0 28px var(--glow); animation: npRing 2.4s ease-in-out infinite; }
   .np-ic .ic { width: 26px; height: 26px; }
   @keyframes npRing { 0%, 100% { transform: rotate(0); } 8%, 24% { transform: rotate(-14deg); } 16%, 32% { transform: rotate(14deg); } 40% { transform: rotate(0); } }
@@ -1353,9 +1354,9 @@
 </dialog>
 <dialog id="np-dlg" aria-labelledby="np-title">
   <div class="np-ic" aria-hidden="true"><svg class="ic"><use href="#i-bell"/></svg></div>
-  <h3 id="np-title">Stay in the loop</h3>
-  <p>Allow notifications to get new features and important updates from JARVIS. You can turn this off anytime in Settings.</p>
-  <div class="dialog-actions" style="gap:10px"><button class="btn" type="button" id="np-later" style="flex:1">Not now</button><button class="btn ok" type="button" id="np-allow" style="flex:1">Allow</button></div>
+  <h3 id="np-title">Turn on notifications</h3>
+  <p id="np-text">JARVIS sends new features and important updates. Tap Allow, then choose Allow on the next screen.</p>
+  <div class="dialog-actions" style="gap:10px"><button class="btn" type="button" id="np-later" style="flex:1" hidden>Continue</button><button class="btn ok" type="button" id="np-allow" style="flex:1">Allow notifications</button></div>
 </dialog>
 <div class="rm-ring" id="rm-ring" hidden role="alertdialog" aria-modal="true" aria-labelledby="rm-ring-title" aria-describedby="rm-ring-msg">
   <div class="rm-card">
@@ -3329,7 +3330,8 @@ function getRandomPrompts(count = 4) {
   }
   // ---- Push notifications: admin panel se aane wali updates (app band ho tab bhi) ----
   const PUSH_BASE = API_URL.replace(/\/chat$/, '');
-  const NP_FLAG = 'jv_push_on', NP_ASK = 'jv_np_ask', NP_SYNC = 'jv_np_sync';
+  const NP_FLAG = 'jv_push_on', NP_ASK = 'jv_np_ask', NP_SYNC = 'jv_np_sync', NP_ERR = 'jv_np_err';
+  let npBlockedShown = false;
   const npToggle = $('np-toggle'), npNote = $('np-note'), npDlg = $('np-dlg');
   const npIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const npSupported = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && location.protocol.startsWith('http');
@@ -3345,7 +3347,7 @@ function getRandomPrompts(count = 4) {
   async function npServerKey() {
     const r = await fetch(PUSH_BASE + '/push/key', { cache: 'no-store' });
     const j = await r.json();
-    if (!j || !j.enabled || !j.key) throw new Error('push off');
+    if (!j || !j.enabled || !j.key) throw new Error('server push not ready');
     return j.key;
   }
   function npSameKey(sub, kb) {
@@ -3391,6 +3393,8 @@ function getRandomPrompts(count = 4) {
       st === 'blocked' ? 'Notifications are blocked. Allow them in your browser or phone settings, then come back.' :
       st === 'on' ? 'You will get new features and announcements, even when the app is closed.' :
       'Get new features and important announcements, even when the app is closed.';
+    const er = lsGet(NP_ERR);
+    if (st === 'on' && er) npNote.textContent = 'Notifications are allowed, but setup failed (' + er + '). It will retry automatically.';
   }
   async function npTurnOn() {
     if (Notification.permission !== 'granted') {
@@ -3411,36 +3415,55 @@ function getRandomPrompts(count = 4) {
     catch (e) { toast('Could not turn on notifications. Please try again.', 2400); }
     finally { npToggle.disabled = false; npRender(); }
   });
-  // Pehle se allow hai to chupchap subscription taaza rakho (naya phone token, naya platform, server reset)
-  async function npEnsure() {
+  // Pehle se allow hai to chupchap subscription taaza rakho. Fail ho to dobara try; wajah Settings mein dikhti hai.
+  async function npEnsure(tries) {
+    tries = typeof tries === 'number' ? tries : 0;
     if (npState() !== 'on' || !CLIENT_ID || !navigator.onLine) return;
     try {
       const last = JSON.parse(lsGet(NP_SYNC) || '{}');
       const reg = await npReg();
       const sub = await reg.pushManager.getSubscription();
-      if (sub && last.t && Date.now() - last.t < 12 * 3600 * 1000 && last.p === getPlatform()) return;
-      await npSubscribe();
-    } catch (e) {}
+      if (!(sub && last.t && Date.now() - last.t < 12 * 3600 * 1000 && last.p === getPlatform())) await npSubscribe();
+      lsSet(NP_ERR, '');
+    } catch (e) {
+      lsSet(NP_ERR, String((e && e.message) || 'error').slice(0, 80));
+      if (tries < 3) setTimeout(() => npEnsure(tries + 1), 8000 * (tries + 1));
+    }
+    npRender();
   }
-  // Pehli baar: sundar sa popup (iPhone par permission sirf button dabane par mil sakti hai)
+  // Sabke liye zaroori: jab tak notification allow nahi, har baar app kholne par popup aata hai.
+  function npSheet(blocked) {
+    $('np-title').textContent = blocked ? 'Notifications are blocked' : 'Turn on notifications';
+    $('np-text').textContent = blocked
+      ? 'JARVIS needs notifications for important updates. Open your browser or phone settings, go to Site / App settings, set Notifications to Allow, then come back and tap Try again.'
+      : 'JARVIS sends new features and important updates. Tap Allow, then choose Allow on the next screen.';
+    $('np-allow').textContent = blocked ? 'Try again' : 'Allow notifications';
+    $('np-later').hidden = !blocked;
+  }
   function npMaybeAsk() {
-    if (npState() !== 'off' || Notification.permission !== 'default' || lsGet(NP_FLAG) === '0') return;
-    if (!hasName() || !CLIENT_ID || document.visibilityState !== 'visible' || document.querySelector('dialog[open]')) return;
-    if (Date.now() - Number(lsGet(NP_ASK) || 0) < 5 * 86400000) return;
-    if (npIOS && getPlatform() !== 'app') return;
+    if (!npSupported() || !CLIENT_ID || lsGet(NP_FLAG) === '0' || Notification.permission === 'granted') return;
+    if (npIOS && getPlatform() !== 'app') return;   // iPhone: browser tab mein push possible nahi
+    if (!hasName() || document.visibilityState !== 'visible' || document.querySelector('dialog[open]')) return;
+    const blocked = Notification.permission === 'denied';
+    if (blocked && npBlockedShown) return;
+    if (blocked) npBlockedShown = true;
+    npSheet(blocked);
     try { npDlg.showModal(); } catch (e) {}
   }
-  $('np-later').addEventListener('click', () => { lsSet(NP_ASK, String(Date.now())); npDlg.close(); });
+  npDlg.addEventListener('cancel', (e) => { if (Notification.permission !== 'denied') e.preventDefault(); });   // Esc / back se band nahi hota
+  $('np-later').addEventListener('click', () => npDlg.close());
   $('np-allow').addEventListener('click', async () => {
+    if (Notification.permission === 'denied') { npSheet(true); toast('Still blocked. Allow notifications in settings first.', 2600); return; }
     npDlg.close();
-    try { if (await npTurnOn()) toast('Notifications on'); } catch (e) { toast('Could not turn on notifications.', 2200); }
+    try { if (await npTurnOn()) toast('Notifications on'); else setTimeout(npMaybeAsk, 600); }
+    catch (e) { toast('Could not turn on notifications. Please try again.', 2400); }
     npRender();
   });
-  if (nameDlg) nameDlg.addEventListener('close', () => setTimeout(npMaybeAsk, 4000));
+  if (nameDlg) nameDlg.addEventListener('close', () => setTimeout(npMaybeAsk, 2500));
   ['focus', 'pageshow'].forEach((ev) => window.addEventListener(ev, npRender));
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') npRender(); });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { npRender(); setTimeout(() => { npEnsure(); npMaybeAsk(); }, 1200); } });
   npRender();
-  setTimeout(() => { npEnsure(); npMaybeAsk(); }, 6000);
+  setTimeout(() => { npEnsure(); npMaybeAsk(); }, 2500);
 
   function askName() {
     if (hasName() || nameDlg.open || !nameDlg.showModal) return;
