@@ -539,6 +539,11 @@
   .splash { position: fixed; inset: 0; z-index: 200; display: grid; place-content: center; justify-items: center; gap: 18px; background: var(--bg); transition: opacity .35s ease, visibility .35s; }
   .splash.out { opacity: 0; visibility: hidden; }
   .nm-err { min-height: 1.2em; margin-top: 8px; font-size: .82rem; color: #ff8b8b; }
+  #np-dlg { text-align: center; }
+  .np-ic { width: 60px; height: 60px; margin: 2px auto 14px; border-radius: 50%; display: grid; place-items: center; color: var(--accent-2); border: 1px solid var(--edge); background: radial-gradient(circle, color-mix(in srgb, var(--accent) 26%, transparent), transparent 72%); box-shadow: 0 0 28px var(--glow); animation: npRing 2.4s ease-in-out infinite; }
+  .np-ic .ic { width: 26px; height: 26px; }
+  @keyframes npRing { 0%, 100% { transform: rotate(0); } 8%, 24% { transform: rotate(-14deg); } 16%, 32% { transform: rotate(14deg); } 40% { transform: rotate(0); } }
+  @media (prefers-reduced-motion: reduce) { .np-ic { animation: none; } }
   #name-dlg.shake { animation: nmShake .35s; }
   @keyframes nmShake { 20%, 60% { transform: translateX(-7px); } 40%, 80% { transform: translateX(7px); } }
   .splash img { width: min(46vw, 200px); height: min(46vw, 200px); border-radius: 50%; object-fit: cover; box-shadow: 0 0 70px var(--glow-strong); animation: splashIn .6s cubic-bezier(.2,.8,.2,1) both; }
@@ -1257,6 +1262,13 @@
       <div class="mem-add"><input class="s-input" id="mem-input" maxlength="100" placeholder="Add something to remember" enterkeyhint="done"><button class="btn ok" type="button" id="mem-add">Add</button></div>
       <div class="mem-foot"><button class="btn danger" type="button" id="mem-clear">Clear memory</button></div>
       <p class="about">Memory is stored on this device only. A copy goes to the AI just to answer you, and it is never saved on the server. Passwords, numbers and private details are never saved.</p>
+      <div class="sec-title">Notifications</div>
+      <div class="s-stack">
+        <div class="s-card">
+          <button class="s-row" type="button" role="switch" aria-checked="false" id="np-toggle"><span class="s-lbl">Updates from JARVIS</span><span class="sw" aria-hidden="true"><i></i></span></button>
+        </div>
+      </div>
+      <p class="s-note" id="np-note">Get new features and important announcements, even when the app is closed.</p>
     </div>
   </section>
   </div>
@@ -1338,6 +1350,12 @@
   <input class="txt" id="nm-input" maxlength="24" placeholder="e.g. Shiv" autocomplete="given-name" enterkeyhint="done">
   <div class="nm-err" id="nm-err" role="alert" aria-live="assertive"></div>
   <div class="dialog-actions" style="margin-top:12px"><button class="btn ok" type="button" id="nm-save" style="width:100%">Continue</button></div>
+</dialog>
+<dialog id="np-dlg" aria-labelledby="np-title">
+  <div class="np-ic" aria-hidden="true"><svg class="ic"><use href="#i-bell"/></svg></div>
+  <h3 id="np-title">Stay in the loop</h3>
+  <p>Allow notifications to get new features and important updates from JARVIS. You can turn this off anytime in Settings.</p>
+  <div class="dialog-actions" style="gap:10px"><button class="btn" type="button" id="np-later" style="flex:1">Not now</button><button class="btn ok" type="button" id="np-allow" style="flex:1">Allow</button></div>
 </dialog>
 <div class="rm-ring" id="rm-ring" hidden role="alertdialog" aria-modal="true" aria-labelledby="rm-ring-title" aria-describedby="rm-ring-msg">
   <div class="rm-card">
@@ -3309,6 +3327,121 @@ function getRandomPrompts(count = 4) {
         body: JSON.stringify({ client_id: CLIENT_ID, platform: getPlatform(), name: S.name, name_only: true }) }).catch(() => {});
     } catch (e) {}
   }
+  // ---- Push notifications: admin panel se aane wali updates (app band ho tab bhi) ----
+  const PUSH_BASE = API_URL.replace(/\/chat$/, '');
+  const NP_FLAG = 'jv_push_on', NP_ASK = 'jv_np_ask', NP_SYNC = 'jv_np_sync';
+  const npToggle = $('np-toggle'), npNote = $('np-note'), npDlg = $('np-dlg');
+  const npIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const npSupported = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && location.protocol.startsWith('http');
+  const lsGet = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+  function npBytes(b64) {
+    const raw = atob((b64 + '='.repeat((4 - b64.length % 4) % 4)).replace(/-/g, '+').replace(/_/g, '/'));
+    const a = new Uint8Array(raw.length);
+    for (let i = 0; i < raw.length; i++) a[i] = raw.charCodeAt(i);
+    return a;
+  }
+  const npReg = () => Promise.race([navigator.serviceWorker.ready, new Promise((_, rej) => setTimeout(() => rej(new Error('sw')), 8000))]);
+  async function npServerKey() {
+    const r = await fetch(PUSH_BASE + '/push/key', { cache: 'no-store' });
+    const j = await r.json();
+    if (!j || !j.enabled || !j.key) throw new Error('push off');
+    return j.key;
+  }
+  function npSameKey(sub, kb) {
+    try {
+      const cur = new Uint8Array(sub.options.applicationServerKey);
+      return cur.length === kb.length && cur.every((v, i) => v === kb[i]);
+    } catch (e) { return true; }
+  }
+  async function npSubscribe() {
+    const reg = await npReg();
+    const kb = npBytes(await npServerKey());
+    let sub = await reg.pushManager.getSubscription();
+    if (sub && !npSameKey(sub, kb)) { try { await sub.unsubscribe(); } catch (e) {} sub = null; }
+    if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: kb });
+    const r = await fetch(PUSH_BASE + '/push/subscribe', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ client_id: CLIENT_ID, subscription: sub.toJSON(), platform: getPlatform() }) });
+    if (!r.ok) throw new Error('save failed');
+    lsSet(NP_SYNC, JSON.stringify({ t: Date.now(), p: getPlatform() }));
+    return sub;
+  }
+  async function npUnsubscribe() {
+    try {
+      const reg = await npReg();
+      const sub = await reg.pushManager.getSubscription();
+      if (!sub) return;
+      const ep = sub.endpoint;
+      await sub.unsubscribe();
+      fetch(PUSH_BASE + '/push/unsubscribe', { method: 'POST', headers: { 'Content-Type': 'application/json' }, keepalive: true,
+        body: JSON.stringify({ client_id: CLIENT_ID, endpoint: ep }) }).catch(() => {});
+    } catch (e) {}
+  }
+  function npState() {
+    if (!npSupported()) return 'unsupported';
+    if (Notification.permission === 'denied') return 'blocked';
+    return Notification.permission === 'granted' && lsGet(NP_FLAG) !== '0' ? 'on' : 'off';
+  }
+  function npRender() {
+    if (!npToggle) return;
+    const st = npState();
+    npToggle.setAttribute('aria-checked', String(st === 'on'));
+    npNote.textContent =
+      st === 'unsupported' ? (npIOS ? 'On iPhone, add JARVIS to your Home Screen first (see the App page), then turn this on.' : 'This browser does not support notifications.') :
+      st === 'blocked' ? 'Notifications are blocked. Allow them in your browser or phone settings, then come back.' :
+      st === 'on' ? 'You will get new features and announcements, even when the app is closed.' :
+      'Get new features and important announcements, even when the app is closed.';
+  }
+  async function npTurnOn() {
+    if (Notification.permission !== 'granted') {
+      const p = await Notification.requestPermission();
+      if (p !== 'granted') { lsSet(NP_ASK, String(Date.now())); return false; }
+    }
+    await npSubscribe();
+    lsSet(NP_FLAG, '1');
+    return true;
+  }
+  if (npToggle) npToggle.addEventListener('click', async () => {
+    const st = npState();
+    if (st === 'unsupported') { toast(npIOS ? 'Add JARVIS to your Home Screen first.' : 'Notifications are not supported here.', 2400); return; }
+    if (st === 'blocked') { toast('Notifications are blocked. Allow them in your browser or phone settings.', 2800); return; }
+    if (st === 'on') { lsSet(NP_FLAG, '0'); await npUnsubscribe(); npRender(); toast('Notifications off'); return; }
+    npToggle.disabled = true;
+    try { if (await npTurnOn()) toast('Notifications on'); }
+    catch (e) { toast('Could not turn on notifications. Please try again.', 2400); }
+    finally { npToggle.disabled = false; npRender(); }
+  });
+  // Pehle se allow hai to chupchap subscription taaza rakho (naya phone token, naya platform, server reset)
+  async function npEnsure() {
+    if (npState() !== 'on' || !CLIENT_ID || !navigator.onLine) return;
+    try {
+      const last = JSON.parse(lsGet(NP_SYNC) || '{}');
+      const reg = await npReg();
+      const sub = await reg.pushManager.getSubscription();
+      if (sub && last.t && Date.now() - last.t < 12 * 3600 * 1000 && last.p === getPlatform()) return;
+      await npSubscribe();
+    } catch (e) {}
+  }
+  // Pehli baar: sundar sa popup (iPhone par permission sirf button dabane par mil sakti hai)
+  function npMaybeAsk() {
+    if (npState() !== 'off' || Notification.permission !== 'default' || lsGet(NP_FLAG) === '0') return;
+    if (!hasName() || !CLIENT_ID || document.visibilityState !== 'visible' || document.querySelector('dialog[open]')) return;
+    if (Date.now() - Number(lsGet(NP_ASK) || 0) < 5 * 86400000) return;
+    if (npIOS && getPlatform() !== 'app') return;
+    try { npDlg.showModal(); } catch (e) {}
+  }
+  $('np-later').addEventListener('click', () => { lsSet(NP_ASK, String(Date.now())); npDlg.close(); });
+  $('np-allow').addEventListener('click', async () => {
+    npDlg.close();
+    try { if (await npTurnOn()) toast('Notifications on'); } catch (e) { toast('Could not turn on notifications.', 2200); }
+    npRender();
+  });
+  if (nameDlg) nameDlg.addEventListener('close', () => setTimeout(npMaybeAsk, 4000));
+  ['focus', 'pageshow'].forEach((ev) => window.addEventListener(ev, npRender));
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') npRender(); });
+  npRender();
+  setTimeout(() => { npEnsure(); npMaybeAsk(); }, 6000);
+
   function askName() {
     if (hasName() || nameDlg.open || !nameDlg.showModal) return;
     nmInput.value = cleanName(S.name); nmErr.textContent = '';

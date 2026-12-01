@@ -161,6 +161,54 @@ td .id{color:var(--mut);font-size:12px;font-family:ui-monospace,monospace}
   .plat-big .pb small { color: var(--mut); font-size: .85rem; font-weight: 700; }
   .plat-big .pb b { font-size: 2rem; line-height: 1.1; }
   .plat-big .pb span { color: var(--mut); font-size: .76rem; }
+
+  /* ---- Notifications page ---- */
+  #push-stats .stat{padding-bottom:52px}
+  #push-stats .stat .d{position:static;display:block;clear:both;padding-top:6px;font-size:12px}
+  .composer h3 .sub{display:block;font-size:13px;font-weight:500;color:var(--mut);margin-top:2px}
+  .composer .fld{display:grid;gap:6px;margin-bottom:13px}
+  .composer .fld>label{display:flex;justify-content:space-between;gap:8px;font-weight:700;font-size:13px;color:#b4c0df}
+  .composer .fld>label small{color:var(--mut);font-weight:600}
+  .composer input[type=text],.composer input[type=url],.composer textarea,.composer select{width:100%;background:#060d1e;border:1px solid var(--line);border-radius:12px;padding:11px 13px;outline:0;transition:border-color .15s,box-shadow .15s}
+  .composer input:focus,.composer textarea:focus,.composer select:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(47,139,255,.2)}
+  .composer textarea{min-height:96px;resize:vertical}
+  .composer select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,#7f8db0 50%),linear-gradient(135deg,#7f8db0 50%,transparent 50%);background-position:calc(100% - 18px) 50%,calc(100% - 12px) 50%;background-size:6px 6px;background-repeat:no-repeat;padding-right:34px}
+  .tpl{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+  .tpl button{background:rgba(47,139,255,.08);border:1px solid var(--line);border-radius:99px;padding:6px 12px;font-size:12.5px;font-weight:700;color:#c5d0ee;transition:.15s}
+  .tpl button:hover{background:rgba(47,139,255,.2);border-color:rgba(47,139,255,.5);transform:translateY(-1px)}
+  .aud .seg{display:flex;width:100%}
+  .aud .seg button{flex:1;padding:8px 6px}
+  .reachbar{display:flex;align-items:center;gap:10px;margin:2px 0 14px;padding:11px 13px;border-radius:12px;background:linear-gradient(90deg,rgba(34,197,94,.12),rgba(47,139,255,.08));border:1px solid rgba(34,197,94,.3);font-weight:700}
+  .reachbar.zero{background:rgba(239,68,68,.08);border-color:rgba(239,68,68,.35);color:#ff8b8b}
+  .reachbar b{font-size:18px}
+  .btn.send{width:100%;justify-content:center;padding:14px;font-size:15px;font-weight:800;background:linear-gradient(120deg,#2f8bff,#8b5cf6);border:0;color:#fff;box-shadow:0 8px 26px rgba(47,139,255,.38);letter-spacing:.01em}
+  .btn.send:hover{filter:brightness(1.1)}
+  .btn.send:disabled{box-shadow:none;filter:grayscale(.55) brightness(.8)}
+  .pres{margin-top:12px;padding:11px 13px;border-radius:12px;background:rgba(34,197,94,.1);border:1px solid rgba(34,197,94,.35);font-weight:600;line-height:1.7}
+  .pres span{white-space:nowrap;margin-right:10px}
+  .phone{position:relative;border-radius:30px;padding:26px 16px 22px;min-height:320px;overflow:hidden;border:1px solid rgba(47,139,255,.35);background:radial-gradient(260px 200px at 80% 0%,rgba(139,92,246,.35),transparent 70%),radial-gradient(240px 220px at 10% 100%,rgba(47,139,255,.4),transparent 70%),linear-gradient(170deg,#0a1a3f,#050a17);box-shadow:0 0 40px rgba(47,139,255,.18),inset 0 0 0 6px rgba(5,10,23,.7)}
+  .phone::before{content:"";position:absolute;top:10px;left:50%;width:72px;height:18px;border-radius:99px;background:#02050d;transform:translateX(-50%)}
+  .lock{text-align:center;margin:18px 0 22px}
+  .lock .clk{font-size:54px;font-weight:800;line-height:1;letter-spacing:-.02em}
+  .lock .dt{color:#b4c0df;font-weight:600;margin-top:4px}
+  .npv{display:flex;gap:11px;align-items:flex-start;padding:12px 13px;border-radius:20px;background:rgba(20,32,66,.72);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.12);box-shadow:0 10px 30px rgba(0,0,0,.4);animation:npIn .5s cubic-bezier(.3,1.4,.5,1)}
+  @keyframes npIn{from{opacity:0;transform:translateY(14px) scale(.96)}to{opacity:1;transform:none}}
+  .npv .ic2{width:38px;height:38px;border-radius:10px;flex:none;display:grid;place-items:center;overflow:hidden;background:radial-gradient(circle,#0b1f45,#050a17);border:1.5px solid var(--blue);color:var(--blue);font-weight:800;box-shadow:0 0 12px rgba(47,139,255,.5)}
+  .npv .ic2 img{width:100%;height:100%;object-fit:cover}
+  .npv .tx{min-width:0;flex:1}
+  .npv .tp{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:#9fb0d8;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+  .npv .nt{font-weight:800;margin-top:2px;overflow-wrap:anywhere}
+  .npv .nb{color:#cdd8f2;font-size:13.5px;margin-top:2px;overflow-wrap:anywhere;white-space:pre-line;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+  .hlist{list-style:none;padding:0;display:grid;gap:10px}
+  .hi{padding:13px 14px;border-radius:14px;background:rgba(47,139,255,.05);border:1px solid var(--line)}
+  .hi-top{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+  .hi-top b{font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .hi-top time{color:var(--mut);font-size:12.5px;white-space:nowrap}
+  .hi-b{color:#b4c0df;margin:3px 0 9px;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .hi-m{display:flex;flex-wrap:wrap;gap:6px 8px;margin-bottom:9px}
+  .hi-m .pill{font-size:12px}
+  .ubell{margin-left:4px;font-size:12px}
+  @media(max-width:560px){.lock .clk{font-size:44px}.pres span{display:block}}
 </style>
 </head>
 <body>
@@ -182,6 +230,7 @@ td .id{color:var(--mut);font-size:12px;font-family:ui-monospace,monospace}
     <button class="nav" data-view="users"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.8c2 .6 3.2 2.3 3.5 5.2"/></svg>Users</button>
     <button class="nav" data-view="ana"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Analytics</button>
     <button class="nav" data-view="fb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 11v9H4a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1zM7 11l4-8a2.5 2.5 0 0 1 2.5 2.7L13 9h5.5a2 2 0 0 1 2 2.3l-1.2 7A2 2 0 0 1 17.3 20H7"/></svg>Feedback</button>
+    <button class="nav" data-view="push"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>Notifications</button>
     <button class="nav" data-view="set"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</button>
     <div class="sstat"><b>JARVIS</b><small id="s-state">All Systems Online</small><svg id="s-spark" viewBox="0 0 200 50" width="100%" height="50" preserveAspectRatio="none"></svg></div>
   </aside>
@@ -215,6 +264,7 @@ td .id{color:var(--mut);font-size:12px;font-family:ui-monospace,monospace}
       <div class="row3">
         <div class="card"><div class="hd"><h3>Recent Activity</h3><button class="btn sm" data-go="users">View All</button></div><ul class="act" id="act"></ul></div>
         <div class="card"><h3>Quick Actions</h3><div class="qa">
+          <button class="btn pri" data-go="push" style="grid-column:1/-1">🔔 Send Notification</button>
           <button class="btn" data-go="users">👥 Manage Users</button>
           <button class="btn" data-go="ana">📊 Analytics</button>
           <button class="btn" data-go="fb">👍 Feedback</button>
@@ -258,6 +308,48 @@ td .id{color:var(--mut);font-size:12px;font-family:ui-monospace,monospace}
         <div class="card"><h3>By mode</h3><div id="fb-modes"></div></div>
         <div class="card"><h3>Recent Feedback</h3><ul class="act" id="fb-recent"></ul><div class="note">Chat text is not stored, only the rating and mode.</div></div>
       </div>
+    </section>
+
+        <section id="v-push" hidden>
+      <div class="pgh"><div class="t"><h1>Notifications 🔔</h1><p>Send a push notification to every phone that has JARVIS installed.</p></div>
+        <div class="seg" id="push-range"><button data-d="7">7D</button><button data-d="14" class="on">14D</button><button data-d="30">30D</button></div></div>
+      <div class="banner" id="push-warn" hidden></div>
+      <div class="stats" id="push-stats"></div>
+      <div class="grid2">
+        <div class="card composer">
+          <h3>Compose<span class="sub">Only people who allowed notifications will receive it.</span></h3>
+          <div class="tpl" id="pu-tpl">
+            <button type="button" data-i="0">🎉 New update</button>
+            <button type="button" data-i="1">🛠 Maintenance</button>
+            <button type="button" data-i="2">👋 We miss you</button>
+            <button type="button" data-i="3">📣 Announcement</button>
+          </div>
+          <div class="fld"><label for="pu-title">Title <small id="pu-tc">0/60</small></label><input type="text" id="pu-title" maxlength="60" placeholder="e.g. New feature is live!" autocomplete="off"></div>
+          <div class="fld"><label for="pu-body">Message <small id="pu-bc">0/200</small></label><textarea id="pu-body" maxlength="200" placeholder="Write what you want everyone to see…"></textarea></div>
+          <div class="fld"><label for="pu-url">Link <small>optional</small></label><input type="url" id="pu-url" inputmode="url" placeholder="https://…  (empty = opens JARVIS)" autocomplete="off"></div>
+          <div class="fld aud"><label>Send to</label>
+            <div class="seg" id="pu-aud"><button type="button" data-t="all" class="on">Everyone</button><button type="button" data-t="app">📱 App</button><button type="button" data-t="web">🌐 Web</button><button type="button" data-t="user">One user</button></div></div>
+          <div class="fld" id="pu-user-w" hidden><label for="pu-user">User</label><select id="pu-user"></select></div>
+          <div class="reachbar" id="pu-reach"></div>
+          <button class="btn send" id="pu-send" type="button" disabled>🚀 Send Notification</button>
+          <div class="pres" id="push-res" hidden></div>
+        </div>
+        <div class="card">
+          <h3>Live Preview</h3>
+          <div class="phone">
+            <div class="lock"><div class="clk" id="pv-clk">9:41</div><div class="dt" id="pv-dt"></div></div>
+            <div class="npv"><div class="ic2" data-logo>J</div>
+              <div class="tx"><div class="tp"><span>JARVIS</span><span>now</span></div><div class="nt" id="pv-t">Your title</div><div class="nb" id="pv-b">Your message appears here.</div></div></div>
+          </div>
+          <div class="note">This is how it looks on a lock screen. Exact look depends on the phone.</div>
+        </div>
+      </div>
+      <div class="grid2e">
+        <div class="card"><h3>Notifications per day</h3><div class="chart" id="push-chart"></div><div class="lgd"><span><i style="background:#22c55e"></i>Opened</span><span><i style="background:#2f8bff"></i>Not opened yet</span></div></div>
+        <div class="card"><h3>Reach</h3><div class="donutw"><div class="donut" id="push-donut"></div><div class="leg" id="push-leg"></div></div><div id="push-bars" style="margin-top:14px"></div></div>
+      </div>
+      <div class="card"><div class="hd"><h3>Sent history</h3></div><ul class="hlist" id="push-hist"></ul>
+        <div class="note">All numbers are stored in the database and never reset. Sent = accepted by the phone’s push service. Opened = tapped by the user.</div></div>
     </section>
 
     <section id="v-set" hidden><div class="card"><h3>Maintenance</h3><div class="field">
@@ -312,7 +404,7 @@ td .id{color:var(--mut);font-size:12px;font-family:ui-monospace,monospace}
     const slow = setTimeout(() => { $('live-t').textContent = 'Server is waking up…'; }, 6000);
     try {
       DATA = await api('/admin/stats?days=' + days);
-      showDash(); render();
+      showDash(); render(); loadPush(false);
       $('live').classList.remove('off'); $('live-t').textContent = 'Live';
       if (manual) toast('Refreshed');
     } catch (err) {
@@ -463,7 +555,8 @@ td .id{color:var(--mut);font-size:12px;font-family:ui-monospace,monospace}
     if (!list.length) { const tr = el('tr'), td = el('td', 'empty', DATA.users.length ? 'No matching users' : 'No users yet.'); td.colSpan = 8; tr.appendChild(td); body.appendChild(tr); return; }
     list.forEach((u) => {
       const tr = el('tr'), nameTd = el('td'), online = now - u.last_seen < 300;
-      nameTd.append(el('div', '', u.name || 'Anonymous'), el('div', 'id', u.client_id.slice(0, 8)));
+      const nm = el('div', '', u.name || 'Anonymous'); if (pushSet().has(u.client_id)) { const bl = el('span', 'ubell', '🔔'); bl.title = 'Notifications on'; nm.appendChild(bl); }
+      nameTd.append(nm, el('div', 'id', u.client_id.slice(0, 8)));
       const st = el('td'); st.appendChild(el('span', 'pill ' + (u.blocked ? 'blk' : online ? 'on' : ''), u.blocked ? 'Blocked' : online ? 'Online' : 'Offline'));
       const act = el('td'), b = el('button', 'btn sm ' + (u.blocked ? '' : 'danger'), u.blocked ? 'Unblock' : 'Block'); b.type = 'button';
       b.addEventListener('click', () => toggleBlock(u, b)); act.appendChild(b);
@@ -651,16 +744,117 @@ td .id{color:var(--mut);font-size:12px;font-family:ui-monospace,monospace}
     try { FB = await api('/admin/feedback?days=' + fbDays); drawFb(); if (manual) toast('Refreshed'); }
     catch (err) { viewError(err); } finally { fbBusy = false; }
   }
-  const loadView = (manual) => { if (view === 'ana') loadAna(manual); else if (view === 'fb') loadFb(manual); };
+  const loadView = (manual) => { if (view === 'ana') loadAna(manual); else if (view === 'fb') loadFb(manual); else if (view === 'push') loadPush(manual); };
   document.querySelectorAll('#ana-range,#fb-range').forEach((box) => box.addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return;
     box.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
     if (box.id === 'ana-range') { anaDays = +b.dataset.d; loadAna(false); } else { fbDays = +b.dataset.d; loadFb(false); }
   }));
 
+  // ---------- Notifications page ----------
+  let PUSH = null, pushDays = 14, pushBusy = false, pushTarget = 'all', pushSending = false;
+  const TARGETS = { all: 'Everyone', app: '📱 App users', web: '🌐 Web users', user: 'One user' };
+  const TPL = [
+    ['🎉 JARVIS just got better', 'New features are live. Open JARVIS and try them now!'],
+    ['🛠 Short maintenance', 'JARVIS will be down for a few minutes for an upgrade. Thanks for your patience!'],
+    ['👋 We miss you', 'Come back and chat with JARVIS. Something new is waiting for you.'],
+    ['📣 Important update', 'Please open JARVIS to see an important announcement.']
+  ];
+  const pushSet = () => new Set(((PUSH && PUSH.subscribers) || []).map((x) => x.client_id));
+  async function loadPush(manual) {
+    if (pushBusy) return; pushBusy = true;
+    try {
+      PUSH = await api('/admin/push/stats?days=' + pushDays);
+      if (view === 'push') drawPush();
+      if (DATA) renderUsers();
+      if (manual) toast('Refreshed');
+    } catch (err) { if (view === 'push') viewError(err); } finally { pushBusy = false; }
+  }
+  function pushCount() {
+    if (!PUSH) return 0;
+    if (pushTarget === 'user') { const u = ($('pu-user').value || ''); const r = PUSH.subscribers.find((x) => x.client_id === u); return r ? r.devices : 0; }
+    return pushTarget === 'app' ? PUSH.subs.app : pushTarget === 'web' ? PUSH.subs.web : PUSH.subs.devices;
+  }
+  function pushForm() {
+    const t = $('pu-title').value.trim(), b = $('pu-body').value.trim(), n = pushCount();
+    $('pu-tc').textContent = $('pu-title').value.length + '/60'; $('pu-bc').textContent = $('pu-body').value.length + '/200';
+    $('pv-t').textContent = t || 'Your title'; $('pv-b').textContent = b || 'Your message appears here.';
+    const r = $('pu-reach'); r.className = 'reachbar' + (n ? '' : ' zero'); r.replaceChildren();
+    if (!PUSH) r.textContent = 'Loading…';
+    else if (!n) r.textContent = pushTarget === 'user' ? '📵 This user has no notification device yet.' : '📵 Nobody has turned on notifications yet. Users get asked when they open the app.';
+    else { r.append('📲 Will reach up to ', el('b', '', num(n)), ' device' + (n === 1 ? '' : 's')); }
+    $('pu-send').disabled = !(t && b && n) || pushSending;
+    $('pu-send').textContent = pushSending ? 'Sending…' : '🚀 Send Notification';
+  }
+  function fillPushUsers() {
+    const sel = $('pu-user'), cur = sel.value; sel.replaceChildren();
+    ((PUSH && PUSH.subscribers) || []).forEach((x) => {
+      const o = document.createElement('option'); o.value = x.client_id;
+      o.textContent = (x.name || 'Anonymous') + ' · ' + x.client_id.slice(0, 6) + (x.devices > 1 ? ' (' + x.devices + ' devices)' : '') + (x.platform === 'app' ? ' · 📱' : ' · 🌐');
+      sel.appendChild(o);
+    });
+    if (cur) sel.value = cur;
+  }
+  function drawPush() {
+    const P = PUSH, S = P.series, T = P.totals, U = P.subs, msgs = [];
+    if (!P.ready) msgs.push('⚠ Push is not active on the server yet. Add “pywebpush” to requirements.txt and redeploy.');
+    if (!P.persistent) msgs.push('⚠ Your database is temporary, so subscribers and numbers will reset on every deploy. Add DATABASE_URL (Neon / Supabase Postgres) in Render > Environment to keep everything forever.');
+    const wb = $('push-warn'); wb.hidden = !msgs.length; wb.textContent = msgs.join(' ');
+    const ctr = T.sent ? Math.round(T.clicks / T.sent * 100) : 0;
+    statCards($('push-stats'), [
+      ['c1', '🔔', U.users, 'Subscribed Users', num(U.devices) + ' devices · ' + num(U.app) + ' app · ' + num(U.web) + ' web', S.map((d) => d.sent)],
+      ['c2', '📤', T.sent, 'Notifications Sent', '+' + num(T.sent_today) + ' aaj', S.map((d) => d.sent)],
+      ['c3', '👆', T.clicks, 'Opened', ctr + '% open rate', S.map((d) => d.clicks)],
+      ['c4', '📣', T.broadcasts, 'Broadcasts', num(T.failed) + ' failed · ' + num(U.ever) + ' devices ever', S.map((d) => d.broadcasts)]
+    ]);
+    const st = labelStep(S.length);
+    if (!T.sent) emptyNote($('push-chart'), 'Nothing sent in this period yet');
+    else stackChart($('push-chart'), S.map((d) => ({ label: dmy(d.date), tip: d.date.slice(5), v: { open: Math.min(d.clicks, d.sent), rest: Math.max(0, d.sent - d.clicks) } })), ['open', 'rest'],
+      (k) => (k === 'open' ? '#22c55e' : '#2f8bff'), (k) => (k === 'open' ? 'Opened' : 'Not opened'), (d, i, n) => i % st === 0 || i === n - 1);
+    const total = Math.max(P.users_total, U.users);
+    donutInto($('push-donut'), $('push-leg'), [['Notifications ON', U.users, '#22c55e'], ['Not enabled', Math.max(0, total - U.users), '#64748b']], pct(U.users, total) + '%', 'reachable');
+    barRows($('push-bars'), [{ name: '📱 App devices', n: U.app, color: '#22c55e' }, { name: '🌐 Web devices', n: U.web, color: '#2f8bff' }], U.devices, false);
+    const ul = $('push-hist'); ul.replaceChildren();
+    if (!P.history.length) ul.appendChild(el('li', 'empty', 'No notifications sent yet'));
+    P.history.forEach((h) => {
+      const li = el('li', 'hi'), top = el('div', 'hi-top'), m = el('div', 'hi-m');
+      top.append(el('b', '', h.title), el('time', '', ago(h.ts, P.server_time)));
+      m.append(el('span', 'pill', TARGETS[h.target] || h.target), el('span', 'pill on', '📤 ' + num(h.sent) + ' / ' + num(h.targeted)), el('span', 'pill', '👆 ' + num(h.clicks) + ' opened · ' + pct(h.clicks, h.sent) + '%'));
+      if (h.failed) m.appendChild(el('span', 'pill blk', '⚠ ' + num(h.failed) + ' failed'));
+      const bar = el('div', 'bt'), i = el('i'); i.style.width = Math.max(3, pct(h.clicks, h.sent)) + '%'; i.style.background = '#22c55e'; bar.appendChild(i);
+      li.append(top, el('div', 'hi-b', h.body), m, bar); ul.appendChild(li);
+    });
+    fillPushUsers(); pushForm();
+  }
+  $('push-range').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; pushDays = +b.dataset.d; document.querySelectorAll('#push-range button').forEach((x) => x.classList.toggle('on', x === b)); loadPush(false); });
+  $('pu-aud').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; pushTarget = b.dataset.t; document.querySelectorAll('#pu-aud button').forEach((x) => x.classList.toggle('on', x === b)); $('pu-user-w').hidden = pushTarget !== 'user'; pushForm(); });
+  ['pu-title', 'pu-body'].forEach((id) => $(id).addEventListener('input', pushForm));
+  $('pu-user').addEventListener('change', pushForm);
+  $('pu-tpl').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; const t = TPL[+b.dataset.i]; $('pu-title').value = t[0]; $('pu-body').value = t[1]; pushForm(); });
+  $('pv-dt').textContent = new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' });
+  const tickClock = () => { $('pv-clk').textContent = new Date().toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', hour12: false }); };
+  tickClock(); setInterval(tickClock, 20000);
+  $('pu-send').addEventListener('click', async () => {
+    const title = $('pu-title').value.trim(), body = $('pu-body').value.trim(), url = $('pu-url').value.trim(), n = pushCount();
+    if (!title || !body || !n || pushSending) return;
+    if (url && !/^https:\/\//i.test(url) && !url.startsWith('./') && !url.startsWith('/')) { toast('Link must start with https://'); return; }
+    if (!confirm('Send “' + title + '” to up to ' + n + ' device' + (n === 1 ? '' : 's') + ' now?')) return;
+    pushSending = true; pushForm();
+    try {
+      const r = await api('/admin/push/send', { method: 'POST', body: JSON.stringify({ title, body, url, target: pushTarget, client_id: pushTarget === 'user' ? $('pu-user').value : '' }) });
+      const box = $('push-res'); box.replaceChildren(); box.hidden = false;
+      [['✅ Sent', r.sent], ['⚠ Failed', r.failed], ['🗑 Expired removed', r.gone]].forEach(([l, v]) => box.appendChild(el('span', '', l + ': ' + num(v))));
+      toast('Sent to ' + num(r.sent) + ' device' + (r.sent === 1 ? '' : 's'));
+      $('pu-title').value = ''; $('pu-body').value = ''; $('pu-url').value = '';
+      pushSending = false; pushBusy = false; await loadPush(false);
+    } catch (err) {
+      if (err.status === 401) viewError(err); else toast(err.message || 'Failed to send');
+    } finally { pushSending = false; pushForm(); }
+  });
+
   function go(v) {
     view = v;
-    ['dash', 'users', 'ana', 'fb', 'set'].forEach((k) => { $('v-' + k).hidden = k !== v; });
+    ['dash', 'users', 'ana', 'fb', 'push', 'set'].forEach((k) => { $('v-' + k).hidden = k !== v; });
     document.querySelectorAll('.nav').forEach((n) => n.classList.toggle('on', n.dataset.view === v));
     $('dash').classList.remove('open'); scrollTo(0, 0);
     loadView(false);
@@ -675,7 +869,7 @@ td .id{color:var(--mut);font-size:12px;font-family:ui-monospace,monospace}
   document.querySelectorAll('th[data-sort]').forEach((th) => th.addEventListener('click', () => { const k = th.dataset.sort; if (sortKey === k) sortDir *= -1; else { sortKey = k; sortDir = k === 'name' || k === 'device' || k === 'platform' ? 1 : -1; } if (DATA) renderUsers(); }));
   $('refresh').addEventListener('click', () => { load(true); loadView(false); });
   $('qa-ref').addEventListener('click', () => { load(true); loadView(false); });
-  const out = () => { try { sessionStorage.removeItem('jv_admin'); } catch (e) {} KEY = ''; DATA = null; ANA = null; FB = null; showLogin(''); };
+  const out = () => { try { sessionStorage.removeItem('jv_admin'); } catch (e) {} KEY = ''; DATA = null; ANA = null; FB = null; PUSH = null; showLogin(''); };
   $('logout').addEventListener('click', out); $('qa-out').addEventListener('click', out);
   $('save-maint').addEventListener('click', () => saveMaint($('paused').checked, $('pause-msg').value));
   $('srv-btn').addEventListener('click', () => { if (DATA) saveMaint(!DATA.settings.paused, DATA.settings.pause_message || ''); });

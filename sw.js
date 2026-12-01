@@ -1,4 +1,4 @@
-const V = 'jarvis-v40';
+const V = 'jarvis-v41';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './logo.png'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(V).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -21,10 +21,38 @@ self.addEventListener('fetch', (e) => {
     return hit || net;
   }));
 });
-// Reminder notification ke buttons: Snooze / Done / open
+// Admin panel se aayi push notification (app band ho tab bhi chalta hai)
+self.addEventListener('push', (e) => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch (_) { try { d = { b: e.data.text() }; } catch (__) {} }
+  const title = String(d.t || 'JARVIS').slice(0, 80);
+  const opts = {
+    body: String(d.b || '').slice(0, 240),
+    icon: 'icon-192.png', badge: 'icon-192.png',
+    tag: d.i ? 'jv-push-' + d.i : 'jv-push', renotify: true,
+    vibrate: [120, 60, 120],
+    data: { push: 1, id: d.i || '', url: d.u || './index.html', click: d.c || '' }
+  };
+  e.waitUntil(self.registration.showNotification(title, opts));
+});
+async function openPushTarget(d) {
+  // kitne logon ne notification kholi: server ko batao (fail ho jaye to koi dikkat nahi)
+  if (d.click) { try { fetch(d.click, { method: 'POST', mode: 'no-cors', keepalive: true }); } catch (_) {} }
+  let u;
+  try { u = new URL(d.url || './index.html', self.registration.scope); } catch (_) { u = new URL('./index.html', self.registration.scope); }
+  if (u.origin !== self.location.origin && u.protocol !== 'https:') u = new URL('./index.html', self.registration.scope);
+  const list = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+  if (u.origin === self.location.origin) {
+    const w = list.find((c) => 'focus' in c);
+    if (w) { try { await w.focus(); } catch (_) {} return; }
+  }
+  if (self.clients.openWindow) await self.clients.openWindow(u.href);
+}
+// Notification ke buttons: Snooze / Done / open
 self.addEventListener('notificationclick', (e) => {
   const n = e.notification, d = n.data || {}, act = e.action || 'open';
   n.close();
+  if (d.push) { e.waitUntil(openPushTarget(d)); return; }
   e.waitUntil((async () => {
     const list = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     list.forEach((c) => { try { c.postMessage({ type: 'rm-action', id: d.id, action: act }); } catch (_) {} });

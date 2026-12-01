@@ -5,3 +5,4 @@ pydantic
 edge-tts>=7.0.0
 ddgs
 psycopg2-binary
+pywebpush

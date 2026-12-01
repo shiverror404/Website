@@ -29,6 +29,12 @@ except Exception:  # package na ho to /tts band rahega, app browser voice par ch
     edge_tts = None
 
 try:
+    from pywebpush import webpush, WebPushException  # push notifications (requirements.txt: pywebpush)
+    from py_vapid import Vapid
+except Exception:  # package na ho to push band rahega, baaki app chalta rahega
+    webpush = WebPushException = Vapid = None
+
+try:
     import live  # live.py: news, cricket, weather, crypto, forex, stock aur web search (free)
 except Exception:  # file na ho to JARVIS purani tarah chalta rahega, bas live search band
     live = None
@@ -311,6 +317,13 @@ def db():
             _drop_conn()
         raise
 
+def _init_push_tables(c):
+    """Push notification ke tables. Subscribers 'delete' nahi hote, sirf active=0 hote hain, taaki ginti kabhi ghate nahi."""
+    c.execute("CREATE TABLE IF NOT EXISTS push_subs (endpoint TEXT PRIMARY KEY, client_id TEXT, p256dh TEXT, auth TEXT, platform TEXT DEFAULT '', created BIGINT, last_ok BIGINT DEFAULT 0, fails INTEGER DEFAULT 0, active INTEGER DEFAULT 1)")
+    c.execute("CREATE INDEX IF NOT EXISTS idx_push_subs_cid ON push_subs (client_id)")
+    c.execute("CREATE TABLE IF NOT EXISTS push_log (id TEXT PRIMARY KEY, ts BIGINT, title TEXT, body TEXT, url TEXT, target TEXT, targeted INTEGER DEFAULT 0, sent INTEGER DEFAULT 0, failed INTEGER DEFAULT 0, gone INTEGER DEFAULT 0, clicks INTEGER DEFAULT 0)")
+    c.execute("CREATE INDEX IF NOT EXISTS idx_push_log_ts ON push_log (ts)")
+
 def init_db():
     if USE_PG:
         _init_pg()
@@ -335,6 +348,7 @@ def init_db():
             c.execute("ALTER TABLE users ADD COLUMN platform TEXT DEFAULT ''")
         except sqlite3.OperationalError:
             pass
+        _init_push_tables(c)
 
 _PG_TABLES = ("users", "events", "feedback", "visits", "settings")
 
@@ -354,6 +368,7 @@ def _init_pg():
         c.execute("CREATE INDEX IF NOT EXISTS idx_visits_ts ON visits (ts)")
         c.execute("CREATE INDEX IF NOT EXISTS idx_visits_cid ON visits (client_id, ts)")
         c.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS platform TEXT DEFAULT ''")
+        _init_push_tables(c)
     _import_old_sqlite()
 
 def _import_old_sqlite():
@@ -2044,7 +2059,265 @@ def admin_analytics(request: Request, days: int = 30, x_admin_key: str = Header(
     }
 
 
+# ---------------------------------------------------------------------------
+# PUSH NOTIFICATIONS (Web Push / VAPID): admin panel se sabke phone mein notification
+# - Subscriptions aur har notification ka hisaab database mein rehta hai (DATABASE_URL = Postgres ho to kabhi reset nahi hota).
+# - VAPID keys: Render > Environment mein VAPID_PUBLIC_KEY + VAPID_PRIVATE_KEY de sakte ho (optional).
+#   Na do to pehli baar apne aap ban kar database mein save ho jati hain (private key kabhi code/GitHub mein nahi aati).
+# - VAPID_EMAIL (optional): mailto:tumhara@email.com
+# ---------------------------------------------------------------------------
+VAPID_SUB = os.getenv("VAPID_EMAIL", "mailto:admin@jarvis.app").strip()
+if not VAPID_SUB.startswith(("mailto:", "https://")):
+    VAPID_SUB = "mailto:" + VAPID_SUB
+PUSH_TTL = int(os.getenv("PUSH_TTL", "86400"))          # phone band/offline ho to itni der tak server notification rokta hai
+PUSH_MAX_TARGETS = 5000
+PUSH_HOSTS = (".googleapis.com", ".mozilla.com", ".apple.com", ".windows.com", ".mozaws.net")  # sirf asli browser push servers
+_vapid_cache = {}
+_vapid_lock = threading.Lock()
+_push_last = 0.0
+
+def _b64u(b: bytes) -> str:
+    return base64.urlsafe_b64encode(b).rstrip(b"=").decode("ascii")
+
+def _gen_vapid() -> dict:
+    from cryptography.hazmat.primitives import serialization
+    from cryptography.hazmat.primitives.asymmetric import ec
+    k = ec.generate_private_key(ec.SECP256R1())
+    priv = _b64u(k.private_numbers().private_value.to_bytes(32, "big"))
+    pub = _b64u(k.public_key().public_bytes(serialization.Encoding.X962, serialization.PublicFormat.UncompressedPoint))
+    return {"pub": pub, "priv": priv}
+
+def vapid_keys() -> dict:
+    if _vapid_cache:
+        return _vapid_cache
+    with _vapid_lock:
+        if _vapid_cache:
+            return _vapid_cache
+        pub, priv = os.getenv("VAPID_PUBLIC_KEY", "").strip(), os.getenv("VAPID_PRIVATE_KEY", "").strip()
+        if pub and priv:
+            _vapid_cache.update(pub=pub, priv=priv)
+            return _vapid_cache
+        raw = get_setting("vapid_json")
+        if not raw:
+            new = json.dumps(_gen_vapid())
+            with db() as c:   # do worker ek saath bane to bhi ek hi jodi bachti hai
+                c.execute("INSERT INTO settings (k, v) VALUES (?, ?) ON CONFLICT(k) DO NOTHING", ("vapid_json", new))
+            _settings_cache.pop("vapid_json", None)
+            raw = get_setting("vapid_json")
+        _vapid_cache.update(json.loads(raw))
+        return _vapid_cache
+
+def push_endpoint_ok(ep: str) -> bool:
+    try:
+        from urllib.parse import urlparse
+        u = urlparse(ep)
+        host = (u.hostname or "").lower()
+        return u.scheme == "https" and len(ep) <= 700 and any(host.endswith(h) for h in PUSH_HOSTS)
+    except Exception:
+        return False
+
+@app.get("/push/key")
+def push_key():
+    try:
+        return {"key": vapid_keys()["pub"], "enabled": webpush is not None}
+    except Exception:
+        log.exception("vapid keys failed")
+        return {"key": "", "enabled": False}
+
+class PushSubRequest(BaseModel):
+    client_id: str = ""
+    subscription: dict = {}
+    platform: str = ""
+
+class PushUnsubRequest(BaseModel):
+    client_id: str = ""
+    endpoint: str = ""
+
+@app.post("/push/subscribe")
+def push_subscribe(req: PushSubRequest, request: Request):
+    ip = request.client.host if request.client else "?"
+    if not fb_rate_ok(ip, 60):
+        return fail("Too many requests. Please slow down.", 429)
+    cid = clean_cid(req.client_id)
+    sub = req.subscription if isinstance(req.subscription, dict) else {}
+    keys = sub.get("keys") if isinstance(sub.get("keys"), dict) else {}
+    ep, p256, auth = str(sub.get("endpoint") or ""), str(keys.get("p256dh") or ""), str(keys.get("auth") or "")
+    if not cid or not push_endpoint_ok(ep) or not (20 <= len(p256) <= 200) or not (8 <= len(auth) <= 100):
+        return fail("Notification registration is invalid.", 400)
+    plat = "app" if (req.platform or "").strip().lower() == "app" else "web"
+    now = int(time.time())
+    device = device_from_ua(request.headers.get("user-agent", ""))
+    try:
+        with db() as c:
+            c.execute("INSERT INTO users (client_id, name, first_seen, last_seen, messages, blocked, device, platform) VALUES (?,'',?,?,0,0,?,?) ON CONFLICT(client_id) DO NOTHING",
+                      (cid, now, now, device, plat))
+            c.execute("INSERT INTO push_subs (endpoint, client_id, p256dh, auth, platform, created, last_ok, fails, active) VALUES (?,?,?,?,?,?,0,0,1) "
+                      "ON CONFLICT(endpoint) DO UPDATE SET client_id=excluded.client_id, p256dh=excluded.p256dh, auth=excluded.auth, platform=excluded.platform, active=1, fails=0",
+                      (ep, cid, p256, auth, plat, now))
+    except Exception:
+        log.exception("push subscribe failed")
+        return fail("Could not save notification settings.", 500)
+    return {"ok": True}
+
+@app.post("/push/unsubscribe")
+def push_unsubscribe(req: PushUnsubRequest, request: Request):
+    ip = request.client.host if request.client else "?"
+    if not fb_rate_ok(ip, 60):
+        return fail("Too many requests. Please slow down.", 429)
+    cid = clean_cid(req.client_id)
+    if not cid or not req.endpoint:
+        return {"ok": False}
+    try:
+        with db() as c:
+            c.execute("UPDATE push_subs SET active=0 WHERE endpoint=? AND client_id=?", (req.endpoint[:700], cid))
+    except Exception:
+        log.exception("push unsubscribe failed")
+        return {"ok": False}
+    return {"ok": True}
+
+@app.post("/push/click/{pid}")
+def push_click(pid: str, request: Request):
+    """Service worker ye call karta hai jab user notification kholta hai (Opened ginti ke liye)."""
+    ip = request.client.host if request.client else "?"
+    if not re.fullmatch(r"[0-9a-f]{12}", pid or "") or not fb_rate_ok(ip, 120):
+        return Response(status_code=204)
+    try:
+        with db() as c:
+            c.execute("UPDATE push_log SET clicks=clicks+1 WHERE id=?", (pid,))
+    except Exception:
+        log.exception("push click failed")
+    return Response(status_code=204)
+
+class PushSendRequest(BaseModel):
+    title: str = ""
+    body: str = ""
+    url: str = ""
+    target: str = "all"      # all | app | web | user
+    client_id: str = ""      # target=user ke liye
+
+def _push_one(sub, payload: str, vap):
+    ep, p256, auth = sub
+    try:
+        webpush(subscription_info={"endpoint": ep, "keys": {"p256dh": p256, "auth": auth}}, data=payload,
+                vapid_private_key=vap, vapid_claims={"sub": VAPID_SUB}, ttl=PUSH_TTL, timeout=10)
+        return ep, "ok"
+    except WebPushException as e:
+        code = getattr(getattr(e, "response", None), "status_code", 0) or 0
+        if code not in (404, 410):
+            log.warning("push failed %s: %s", code, str(e)[:120])
+        return ep, "gone" if code in (404, 410) else "fail"
+    except Exception as e:
+        log.warning("push error: %s %s", type(e).__name__, str(e)[:120])
+        return ep, "fail"
+
+@app.post("/admin/push/send")
+def admin_push_send(body: PushSendRequest, request: Request, x_admin_key: str = Header(default="")):
+    global _push_last
+    require_admin(request, x_admin_key)
+    if webpush is None:
+        raise HTTPException(503, "pywebpush is not installed. Add 'pywebpush' to requirements.txt and redeploy.")
+    title = re.sub(r"\s+", " ", body.title or "").strip()[:60]
+    text = re.sub(r"[ \t]+", " ", (body.body or "").replace("\r", "")).strip()[:200]
+    if not title or not text:
+        raise HTTPException(400, "Title and message are both required.")
+    url = (body.url or "").strip()[:300]
+    if url and not (url.startswith("https://") or url.startswith("./") or url.startswith("/")):
+        raise HTTPException(400, "Link must start with https://")
+    target = body.target if body.target in ("all", "app", "web", "user") else "all"
+    cid = clean_cid(body.client_id)
+    if target == "user" and not cid:
+        raise HTTPException(400, "Pick a user.")
+    now = time.time()
+    if now - _push_last < 3:
+        raise HTTPException(429, "Please wait a few seconds before sending another notification.")
+    _push_last = now
+    sql = ("SELECT s.endpoint, s.p256dh, s.auth FROM push_subs s LEFT JOIN users u ON u.client_id = s.client_id "
+           "WHERE s.active=1 AND COALESCE(u.blocked,0)=0")
+    args = []
+    if target in ("app", "web"):
+        sql += " AND s.platform=?"
+        args.append(target)
+    elif target == "user":
+        sql += " AND s.client_id=?"
+        args.append(cid)
+    with db() as c:
+        subs = [tuple(r) for r in c.execute(sql + f" LIMIT {PUSH_MAX_TARGETS}", tuple(args)).fetchall()]
+    pid = secrets.token_hex(6)
+    ts = int(time.time())
+    with db() as c:
+        c.execute("INSERT INTO push_log (id, ts, title, body, url, target, targeted) VALUES (?,?,?,?,?,?,?)",
+                  (pid, ts, title, text, url, target, len(subs)))
+    if not subs:
+        return {"ok": True, "id": pid, "targeted": 0, "sent": 0, "failed": 0, "gone": 0}
+    payload = json.dumps({"t": title, "b": text, "u": url or "./index.html", "i": pid,
+                          "c": public_base(request) + "/push/click/" + pid, "ts": ts}, ensure_ascii=False)
+    try:
+        keys = vapid_keys()
+        try:
+            vap = Vapid.from_raw(keys["priv"].encode("ascii"))
+        except Exception:
+            vap = keys["priv"]
+    except Exception:
+        log.exception("vapid setup failed")
+        raise HTTPException(500, "Notification keys could not be prepared.")
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(max_workers=12) as ex:
+        results = list(ex.map(lambda s: _push_one(s, payload, vap), subs))
+    ok = [e for e, r in results if r == "ok"]
+    gone = [e for e, r in results if r == "gone"]
+    bad = [e for e, r in results if r == "fail"]
+    with db() as c:
+        for ep in ok:
+            c.execute("UPDATE push_subs SET last_ok=?, fails=0 WHERE endpoint=?", (ts, ep))
+        for ep in gone:   # browser ne subscription band kar di (app uninstall / permission off)
+            c.execute("UPDATE push_subs SET active=0 WHERE endpoint=?", (ep,))
+        for ep in bad:    # lagataar kai baar fail ho to us device ko rok do
+            c.execute("UPDATE push_subs SET fails=fails+1, active=CASE WHEN fails+1>=8 THEN 0 ELSE active END WHERE endpoint=?", (ep,))
+        c.execute("UPDATE push_log SET sent=?, failed=?, gone=? WHERE id=?", (len(ok), len(bad), len(gone), pid))
+    log.info("push %s target=%s sent=%d failed=%d gone=%d", pid, target, len(ok), len(bad), len(gone))
+    return {"ok": True, "id": pid, "targeted": len(subs), "sent": len(ok), "failed": len(bad), "gone": len(gone)}
+
+@app.get("/admin/push/stats")
+def admin_push_stats(request: Request, days: int = 14, x_admin_key: str = Header(default="")):
+    require_admin(request, x_admin_key)
+    days = max(1, min(days, 60))
+    now = int(time.time())
+    dates = ist_days(days)
+    t0 = ist_day_start_ts(dates[-1])
+    day_expr = "date(ts + 19800, 'unixepoch')"
+    with db() as c:
+        total_users = c.execute("SELECT COUNT(*) FROM users").fetchone()[0]
+        per_plat = {"app": 0, "web": 0}
+        for p, n in c.execute("SELECT platform, COUNT(*) FROM push_subs WHERE active=1 GROUP BY 1"):
+            if p in per_plat:
+                per_plat[p] = n
+        devices = sum(per_plat.values())
+        ever = c.execute("SELECT COUNT(*) FROM push_subs").fetchone()[0]
+        reach = c.execute("SELECT COUNT(DISTINCT client_id) FROM push_subs WHERE active=1").fetchone()[0]
+        row = c.execute("SELECT COUNT(*), COALESCE(SUM(targeted),0), COALESCE(SUM(sent),0), COALESCE(SUM(failed),0), COALESCE(SUM(clicks),0) FROM push_log").fetchone()
+        today = c.execute("SELECT COALESCE(SUM(sent),0), COUNT(*) FROM push_log WHERE ts >= ?", (t0,)).fetchone()
+        by_day = {d: (s, k, b) for d, s, k, b in c.execute(
+            f"SELECT {day_expr}, COALESCE(SUM(sent),0), COALESCE(SUM(clicks),0), COUNT(*) FROM push_log WHERE ts >= ? GROUP BY 1", (now - (days + 1) * 86400,))}
+        history = [{"id": r[0], "ts": r[1], "title": r[2], "body": r[3], "target": r[4], "targeted": r[5], "sent": r[6], "failed": r[7], "gone": r[8], "clicks": r[9]}
+                   for r in c.execute("SELECT id, ts, title, body, target, targeted, sent, failed, gone, clicks FROM push_log ORDER BY ts DESC LIMIT 25")]
+        subscribers = [{"client_id": r[0], "name": r[1] or "", "platform": r[2] or "", "devices": r[3]}
+                       for r in c.execute("SELECT s.client_id, MAX(u.name), MAX(s.platform), COUNT(*) FROM push_subs s LEFT JOIN users u ON u.client_id=s.client_id "
+                                          "WHERE s.active=1 GROUP BY s.client_id ORDER BY MAX(s.last_ok) DESC, MAX(s.created) DESC LIMIT 500")]
+    series = []
+    for d in dates:
+        sent, clicks, n = by_day.get(d, (0, 0, 0))
+        series.append({"date": d, "sent": sent, "clicks": clicks, "broadcasts": n})
+    return {
+        "ready": webpush is not None,
+        "persistent": USE_PG,
+        "users_total": total_users,
+        "subs": {"devices": devices, "app": per_plat["app"], "web": per_plat["web"], "users": reach, "ever": ever},
+        "totals": {"broadcasts": row[0], "targeted": row[1], "sent": row[2], "failed": row[3], "clicks": row[4],
+                   "sent_today": today[0], "broadcasts_today": today[1]},
+        "series": series, "history": history, "subscribers": subscribers, "server_time": now,
+    }
+
+
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run(app, host="0.0.0.0", port=int(os.getenv("PORT", "8000")))
     uvicorn.run(app, host="0.0.0.0", port=int(os.getenv("PORT", "8000")))
