@@ -1224,11 +1224,9 @@
         <div class="s-card">
           <button class="s-row" type="button" role="switch" aria-checked="false" data-toggle="autoread"><span class="s-lbl">Read replies aloud</span><span class="sw" aria-hidden="true"><i></i></span></button>
           <button class="s-row" type="button" role="switch" aria-checked="true" data-toggle="barge"><span class="s-lbl">Interrupt while speaking</span><span class="sw" aria-hidden="true"><i></i></span></button>
-          <button class="s-row" type="button" role="switch" aria-checked="false" data-toggle="wake"><span class="s-lbl">Wake word “Hey Jarvis”</span><span class="sw" aria-hidden="true"><i></i></span></button>
         </div>
       </div>
       <p class="s-note">JARVIS can read replies out loud, and you can cut in any time during voice mode.</p>
-      <p class="s-note">Wake word: say “Hey Jarvis” or “Open Jarvis” and voice mode opens. It works in Chrome on Android while the app is open and the screen is on. The mic stays on while it is enabled, and Chrome may play a small sound when it restarts.</p>
       <div class="sec-title">Look</div>
       <div class="s-stack">
         <button class="s-row" type="button" data-pick="size" aria-haspopup="listbox"><span class="s-lbl">Text size</span><span class="s-val"></span><svg class="ic s-chev" aria-hidden="true"><use href="#i-chevd"/></svg></button>
@@ -3427,7 +3425,6 @@ function getRandomPrompts(count = 4) {
     }
     return {
       async open() {
-        wkHold(true);
         stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } });
         ctx = new ACtx();
         if (ctx.state === 'suspended') await ctx.resume();
@@ -3442,7 +3439,6 @@ function getRandomPrompts(count = 4) {
       pause() { armed = false; reset(); },
       flush() { if (armed && state === 'speech') emit(); else { armed = false; reset(); if (o.onTimeout) o.onTimeout(); } },
       close() {
-        wkHold(false);
         armed = false;
         try { node && node.disconnect(); srcN && srcN.disconnect(); sink && sink.disconnect(); } catch (e) {}
         try { stream && stream.getTracks().forEach((t) => t.stop()); } catch (e) {}
@@ -4571,68 +4567,6 @@ function getRandomPrompts(count = 4) {
   renderReminders(); rmSchedule();
   setTimeout(rmTick, document.getElementById('splash') ? 1500 : 400);
 
-  // ======================================================================
-  // WAKE WORD   "Hey Jarvis" / "Open Jarvis" bolo -> voice mode khul jaye
-  //   Chrome (Android) ka SpeechRecognition use hota hai. Sirf tab jab app khula ho aur screen on ho.
-  // ======================================================================
-  const WK_SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  const WK_NAME = 'jarvis|jarvish|jarwis|jarves|jaarvis|jarvice|जार्विस|जारविस|जार्विश|जरविस|यारविस';
-  const WK_RE = new RegExp('(?:^|\\s)(?:hey|hay|hi|hello|ok|okay|open|start|launch|wake up|suno|are|arre|uth|khol|kholo|हे|हेय|हाय|ओपन|ओके|सुनो|अरे|खोलो)\\s+(?:' + WK_NAME + ')(?=\\s|$)|^\\s*(?:' + WK_NAME + ')(?:\\s+(?:ji|open|suno|sun|khol|kholo|uth|wake up))?\\s*$');
-  let wkRec = null, wkRun = false, wkTimer = 0, wkFails = 0, wkT0 = 0, wkMicBusy = false, wkGiveUp = false, wkHitAt = 0;
-  const wkSupported = () => !!WK_SR && HAS_MIC;
-  const wkWanted = () => S.wake === true && wkSupported() && !wkMicBusy && !voiceOn && !wkGiveUp && document.visibilityState === 'visible';
-  function wkStop() {
-    clearTimeout(wkTimer);
-    const r = wkRec; wkRec = null; wkRun = false;
-    if (r) { r.onresult = r.onerror = r.onend = null; try { r.abort(); } catch (e) {} }
-  }
-  function wkRefresh() { if (wkWanted()) wkStart(); else wkStop(); }
-  function wkHold(on) { wkMicBusy = !!on; if (on) wkStop(); else setTimeout(wkRefresh, 900); }   // mic koi aur use kar raha ho to wake word ruk jata hai
-  function wkHit() {
-    if (Date.now() - wkHitAt < 3000) return;
-    wkHitAt = Date.now(); wkStop();
-    try { if (navigator.vibrate) navigator.vibrate(40); } catch (e) {}
-    setTimeout(() => { if (!voiceOn && S.wake === true) openVoice(); }, 350);
-  }
-  function wkStart() {
-    if (wkRun || !wkWanted()) return;
-    try {
-      const r = new WK_SR();
-      r.continuous = true; r.interimResults = true; r.maxAlternatives = 3; r.lang = 'en-IN';
-      r.onresult = (e) => {
-        for (let i = e.resultIndex; i < e.results.length; i++) {
-          for (let k = 0; k < e.results[i].length; k++) {
-            const t = String(e.results[i][k].transcript || '').toLowerCase().replace(/[^\p{L}\p{M}\p{N}\s]/gu, ' ').replace(/\s+/g, ' ').trim();
-            if (t && WK_RE.test(t)) { wkHit(); return; }
-          }
-        }
-      };
-      r.onerror = (e) => {
-        const er = e && e.error;
-        if (er === 'not-allowed' || er === 'service-not-allowed') { S.wake = false; saveSettings(); syncSettingsUI(); wkStop(); toast('Wake word needs microphone permission. Allow it, then turn it on again.'); }
-        else if (er === 'language-not-supported') { S.wake = false; saveSettings(); syncSettingsUI(); wkStop(); toast('Wake word is not supported on this device.'); }
-      };
-      r.onend = () => {
-        wkRun = false; wkRec = null;
-        if (!wkWanted()) return;
-        const quick = Date.now() - wkT0 < 2000;
-        wkFails = quick ? wkFails + 1 : 0;
-        if (wkFails > 6) { wkGiveUp = true; toast('Wake word paused. Toggle it in Settings to try again.'); return; }
-        wkTimer = setTimeout(wkStart, quick ? Math.min(400 * wkFails, 4000) : 250);
-      };
-      wkT0 = Date.now(); wkRec = r; wkRun = true; r.start();
-    } catch (e) { wkRun = false; wkRec = null; }
-  }
-  function wkToggle() {
-    if (S.wake === true) { S.wake = false; saveSettings(); wkStop(); toast('Wake word off'); return; }
-    if (!wkSupported()) { toast('Wake word works in Chrome on Android. This browser doesn’t support it.'); return; }
-    S.wake = true; wkGiveUp = false; wkFails = 0; saveSettings();
-    wkStart();    // mic permission yahin maangi jayegi
-    toast('Wake word on. Say “Hey Jarvis”.');
-  }
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { wkGiveUp = false; wkFails = 0; } wkRefresh(); });
-  setTimeout(wkRefresh, 2600);
-
   function startRename(chat, btn) {
     const inp = document.createElement('input');
     inp.className = 'hist-edit'; inp.value = chat.title || ''; inp.maxLength = 40;
@@ -4664,7 +4598,7 @@ function getRandomPrompts(count = 4) {
       if (o[2]) { const d = document.createElement('i'); d.className = 's-dot'; d.style.setProperty('--c', o[2]); v.appendChild(d); }
       v.appendChild(document.createTextNode(o[1]));
     });
-    const tg = { cmds: S.cmds !== false, autoread: S.autoread === 'on', barge: (() => { try { return localStorage.getItem('jarvis_barge') !== '0'; } catch (e) { return true; } })(), dark: isDark(), wake: S.wake === true };
+    const tg = { cmds: S.cmds !== false, autoread: S.autoread === 'on', barge: (() => { try { return localStorage.getItem('jarvis_barge') !== '0'; } catch (e) { return true; } })(), dark: isDark() };
     setDlg.querySelectorAll('[data-toggle]').forEach((r) => r.setAttribute('aria-checked', String(!!tg[r.dataset.toggle])));
     document.documentElement.style.setProperty('--fs', S.size);
     document.documentElement.dataset.accent = S.accent;
@@ -4737,7 +4671,6 @@ function getRandomPrompts(count = 4) {
     else if (k === 'cmds') { S.cmds = S.cmds === false; saveSettings(); toast(S.cmds === false ? 'Commands off' : 'Commands on'); }
     else if (k === 'barge') { vBargeBtn.click(); }          // wahi purana logic (storage + voice mode)
     else if (k === 'dark') { themeBtn.click(); }
-    else if (k === 'wake') { wkToggle(); }
     try { if (navigator.vibrate) navigator.vibrate(6); } catch (err) {}
     syncSettingsUI();
   });
