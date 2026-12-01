@@ -26,9 +26,7 @@
   (function () {
     try {
       var t = localStorage.getItem('jarvis_theme');
-      if (t !== 'light' && t !== 'dark') {
-        t = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
-      }
+      if (t !== 'light' && t !== 'dark') t = 'dark';   // default hamesha dark (system theme ignore)
       document.documentElement.setAttribute('data-theme', t);
       document.getElementById('meta-theme').setAttribute('content', t === 'light' ? '#f2f6fb' : '#020711');
       var st = JSON.parse(localStorage.getItem('jarvis_settings') || '{}');
@@ -4014,6 +4012,42 @@ function getRandomPrompts(count = 4) {
     return null;
   }
 
+  // [naam, symbol, coingecko-id, aliases]
+  const COINS = [
+    ['Bitcoin', 'BTC', 'bitcoin', ['bitcoin', 'btc', 'बिटकॉइन', 'बिटकोइन']],
+    ['Ethereum', 'ETH', 'ethereum', ['ethereum', 'eth', 'ether', 'इथेरियम']],
+    ['Dogecoin', 'DOGE', 'dogecoin', ['dogecoin', 'doge']],
+    ['Solana', 'SOL', 'solana', ['solana', 'sol']],
+    ['XRP', 'XRP', 'ripple', ['xrp', 'ripple']],
+    ['BNB', 'BNB', 'binancecoin', ['bnb']],
+    ['Cardano', 'ADA', 'cardano', ['cardano', 'ada']],
+    ['Litecoin', 'LTC', 'litecoin', ['litecoin', 'ltc']],
+    ['Shiba Inu', 'SHIB', 'shiba-inu', ['shiba', 'shib']]
+  ];
+  let lastCoin = null;
+  async function getJSON(url) {
+    const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 6000);
+    try { const r = await fetch(url, { signal: ac.signal, cache: 'no-store' }); if (!r.ok) throw new Error(r.status); return await r.json(); }
+    finally { clearTimeout(tm); }
+  }
+  async function fetchCoin(c) {
+    const sym = c[1];
+    let usd = null, inr = null, src = '';
+    try { const d = await getJSON('https://api.binance.com/api/v3/ticker/price?symbol=' + sym + 'USDT'); usd = parseFloat(d.price); src = 'Binance'; } catch (e) {}
+    if (!(usd > 0)) { try { const d = await getJSON('https://api.coinbase.com/v2/prices/' + sym + '-USD/spot'); usd = parseFloat(d.data.amount); src = 'Coinbase'; } catch (e) {} }
+    try { const d = await getJSON('https://api.coinbase.com/v2/prices/' + sym + '-INR/spot'); inr = parseFloat(d.data.amount); } catch (e) {}
+    if (!(usd > 0) || !(inr > 0)) {
+      try {
+        const d = await getJSON('https://api.coingecko.com/api/v3/simple/price?ids=' + c[2] + '&vs_currencies=usd,inr');
+        if (!(usd > 0)) { usd = d[c[2]].usd; src = 'CoinGecko'; }
+        if (!(inr > 0)) inr = d[c[2]].inr;
+      } catch (e) {}
+    }
+    if (!(inr > 0) && usd > 0) { try { const d = await getJSON('https://open.er-api.com/v6/latest/USD'); inr = usd * d.rates.INR; } catch (e) {} }
+    return usd > 0 ? { usd, inr: inr > 0 ? inr : null, src } : null;
+  }
+  const fmtPrice = (n, loc) => n.toLocaleString(loc, { maximumFractionDigits: n < 1 ? 6 : 2, minimumFractionDigits: n < 1 ? 2 : 2 });
+
   function parseCommand(raw) {
     const t = cmdNorm(raw);
     if (!t || t.length > 200) return null;
@@ -4033,6 +4067,14 @@ function getRandomPrompts(count = 4) {
       if (hasOpen && (m = t.match(/\b(?:settings?|history|tools)\b|सेटिंग्स?|हिस्ट्री|टूल्स/))) {
         return { type: 'page', view: /history|हिस्ट्री/.test(m[0]) ? 'history' : /tool|टूल/.test(m[0]) ? 'tools' : 'settings', silent: true };
       }
+    }
+    // ---- live crypto price (Binance / Coinbase se seedha, backend ki zaroorat nahi)
+    if (w.length <= 12 && /(rate|price|bhav|bhaav|kimat|keemat|value|worth|kitna|kitne|trading ?view|live|भाव|कीमत|रेट)/.test(t) && !/(explain|history|invest|should|kaise|how|why|kyu|kyon|forecast|predict)/.test(t)) {
+      const sqz = t.replace(/\s+/g, '');
+      let coin = COINS.find((c) => c[3].some((al) => (al.length <= 4 ? w.includes(al) : sqz.includes(al))));
+      const src = /(trading ?view|binance|coinbase)/.test(t);
+      if (!coin && lastCoin && (src || w.length <= 5)) coin = lastCoin;
+      if (coin) { lastCoin = coin; return { type: 'price', coin, tv: /trading ?view/.test(t) }; }
     }
     // ---- time / date
     if (w.length <= 8 && /(what(?:'s|s| is)? the time|what time is it|current time|time kya|time batao|kitne baje|kitna baja|abhi kitna time|टाइम क्या|कितने बजे|समय क्या)/.test(t)) return { type: 'time' };
@@ -4163,6 +4205,15 @@ function getRandomPrompts(count = 4) {
       } else if (cmd.type === 'near') {
         url = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(cmd.q + ' near me'); label = 'Open Maps';
         reply = R('Aapke paas ' + cmd.q + ' dhoondh raha hoon.', 'Searching for ' + cmd.q + ' near you.');
+      } else if (cmd.type === 'price') {
+        const nm = cmd.coin[0], d = await fetchCoin(cmd.coin);
+        if (!d) reply = R(nm + ' ka live rate abhi nahi mil paaya. Internet check karke thodi der baad try karo.', 'I couldn’t fetch the live ' + nm + ' price right now. Please check your connection and try again.');
+        else {
+          const usdS = 'US$' + fmtPrice(d.usd, 'en-US'), inrS = d.inr ? '₹' + fmtPrice(d.inr, 'en-IN') : '';
+          const tvNote = cmd.tv ? R(' TradingView ka seedha data nahi mil sakta, lekin ye wahi live market rate hai (' + d.src + ').', ' I can’t read TradingView directly, but this is the same live market rate (' + d.src + ').') : '';
+          reply = R(nm + ' ka live rate: ' + usdS + (inrS ? ', yaani ' + inrS : '') + ' per coin (' + d.src + ').' + tvNote,
+                    nm + ' is at ' + usdS + (inrS ? ' (' + inrS + ')' : '') + ' per coin (' + d.src + ').' + tvNote);
+        }
       } else if (cmd.type === 'time') {
         const tm = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
         reply = R('Abhi ' + tm + ' ho rahe hain.', 'It’s ' + tm + ' right now.');
