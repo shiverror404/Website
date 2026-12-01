@@ -949,6 +949,16 @@
   .tool-act .p-tx small { font-weight: 400; }
   .set-row > span { font-weight: 600; }
   .chat-title { font-weight: 600; }
+
+  /* ---------- voice / text commands ---------- */
+  .cmd-act, .v-act { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; min-height: 40px; padding: 0 18px; border-radius: 999px; font-weight: 700; font-size: .9rem; color: var(--accent); text-decoration: none; background: color-mix(in srgb, var(--accent) 14%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent); box-shadow: 0 0 18px var(--glow-soft); }
+  .cmd-act { margin-top: 8px; }
+  .v-act { margin-top: 6px; min-height: 46px; padding: 0 24px; font-size: 1rem; }
+  .v-act[hidden] { display: none; }
+  .cn-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+  .ct-add { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 0; align-items: center; }
+  .ct-add .s-input { min-height: 48px; flex: 1 1 130px; min-width: 0; }
+  .ct-add .btn { min-height: 48px; border-radius: 24px; padding: 0 20px; }
 </style>
 </head>
 <body>
@@ -1187,6 +1197,16 @@
       <div class="sec-title">Profile</div>
       <div class="s-field"><label for="set-name">Nickname</label><input class="s-input" id="set-name" maxlength="24" placeholder="Your name" autocomplete="given-name"></div>
       <p class="about">Chats are saved on this device only. The owner can see only your name and usage count, never your messages.</p>
+      <div class="sec-title">Commands</div>
+      <div class="s-stack">
+        <div class="s-card">
+          <button class="s-row" type="button" role="switch" aria-checked="true" data-toggle="cmds"><span class="s-lbl">Voice &amp; text commands</span><span class="sw" aria-hidden="true"><i></i></span></button>
+        </div>
+      </div>
+      <p class="s-note">Speak or type: “open YouTube”, “open WhatsApp and chat with Advik and say hello”, “Advik ko hello bhejo”, “call Mom”, “play Arijit Singh on YouTube”, “navigate to Delhi airport”, “petrol pump near me”, “dark mode”. Hindi, English and Hinglish all work.</p>
+      <div class="mem-list" id="ct-list" aria-live="polite"></div>
+      <div class="ct-add"><input class="s-input" id="ct-name" maxlength="24" placeholder="Name (e.g. Advik)" autocomplete="off"><input class="s-input" id="ct-num" maxlength="18" inputmode="tel" placeholder="Phone number" autocomplete="off"><button class="btn ok" type="button" id="ct-add">Add</button></div>
+      <p class="about">Contacts for WhatsApp and calls are stored on this device only. A 10-digit number gets +91; for other countries type the full number with country code.</p>
       <div class="sec-title">Memory</div>
       <div class="s-stack">
         <div class="s-card">
@@ -1266,6 +1286,13 @@
     </div>
   </div>
 </div>
+<dialog id="cn-dlg" aria-labelledby="cn-title">
+  <h3 id="cn-title">Number</h3>
+  <p id="cn-sub"></p>
+  <input class="txt" id="cn-input" type="tel" inputmode="tel" maxlength="18" placeholder="e.g. 98765 43210" autocomplete="off" enterkeyhint="done">
+  <div class="nm-err" id="cn-err" role="alert" aria-live="assertive"></div>
+  <div class="cn-actions"><button class="btn" type="button" id="cn-cancel">Cancel</button><button class="btn" type="button" id="cn-skip">Pick in WhatsApp</button><button class="btn ok" type="button" id="cn-save">Save &amp; open</button></div>
+</dialog>
 <dialog id="name-dlg" aria-labelledby="nm-title">
   <h3 id="nm-title">Welcome! What’s your name?</h3>
   <p>Please enter your name to start using JARVIS. It will address you by name.</p>
@@ -1284,6 +1311,7 @@
   <p class="v-status" id="v-status">Systems online</p>
   <p class="v-you" id="v-you"></p>
   <p class="v-text" id="v-text"></p>
+  <a class="v-act" id="v-act" href="#" hidden rel="noopener noreferrer"></a>
   <div class="v-foot">
     <button class="v-barge" id="v-barge" type="button" aria-pressed="true"><span>Interrupt</span><span class="sw" aria-hidden="true"><i></i></span></button>
     <p class="v-hint">Speak or tap the orb to interrupt JARVIS</p>
@@ -1664,7 +1692,12 @@ function getRandomPrompts(count = 4) {
         const zm = document.createElement('button'); zm.type = 'button'; zm.className = 'chip-btn'; zm.dataset.zoom = '1'; zm.title = 'View larger'; zm.setAttribute('aria-label', 'View larger'); zm.innerHTML = icon('expand');
         actions.prepend(dl, zm);
       }
-      col.append(body, actions);
+      if (msg.cmd) { const rg = actions.querySelector('[data-regen]'); if (rg) rg.remove(); }
+      if (msg.action && typeof msg.action.url === 'string' && /^(https?:|tel:)/.test(msg.action.url)) {
+        const ab = document.createElement('a'); ab.className = 'cmd-act'; ab.href = msg.action.url; ab.textContent = String(msg.action.label || 'Open') + ' ↗';
+        if (/^https?:/.test(msg.action.url)) { ab.target = '_blank'; ab.rel = 'noopener noreferrer'; }
+        col.append(body, ab, actions);
+      } else col.append(body, actions);
       el.appendChild(col);
       el._raw = msg.content;
       el._message = msg;
@@ -2520,7 +2553,7 @@ function getRandomPrompts(count = 4) {
   lightbox.addEventListener('click', (e) => { if (e.target === lightbox) lightbox.close(); });
 
   async function sendMessage(textOverride) {
-    if (busy) return;
+    if (busy || cmdBusy) return;
     if (!voiceOn) player.stop();
     const fromBox = typeof textOverride !== 'string';
     const imgs = fromBox ? pendingImages.slice() : [];
@@ -2529,6 +2562,9 @@ function getRandomPrompts(count = 4) {
     const chat = getChat();
     if (!chat) return;
     clearError();
+    let cmd = null;
+    if (!imgs.length && cmdOn()) { try { cmd = parseCommand(text); } catch (e) { cmd = null; } }
+    if (cmd && cmd.silent) { if (fromBox) { input.value = ''; autosize(); } await runSilent(cmd, text); return; }
     sendBtn.classList.remove('pulse'); void sendBtn.offsetWidth; sendBtn.classList.add('pulse');
     sendBtn.addEventListener('animationend', () => sendBtn.classList.remove('pulse'), { once: true });
     const stored = pushMessage(chat.id, 'user', text);
@@ -2537,6 +2573,7 @@ function getRandomPrompts(count = 4) {
     input.value = '';
     autosize();
     await appendMessage(stored || { role: 'user', content: text });
+    if (cmd) { await runCommand(chat.id, cmd, text); return; }
     if (getChat(chat.id)) await requestReply(chat.id, text);
   }
 
@@ -3703,6 +3740,7 @@ function getRandomPrompts(count = 4) {
       if (!text) { toast('Signal unclear. Please speak again.'); return; }
       vYou.textContent = '“' + (text.length > 90 ? text.slice(0, 90) + '…' : text) + '”';
       vText.textContent = '';
+      vActEl.hidden = true;
       await sendMessage(text);
     } catch (e) {
       if (voiceOn && my === vToken) toast('Could not process audio. Please speak again.');
@@ -3737,7 +3775,7 @@ function getRandomPrompts(count = 4) {
     player.stop(); VO.stop(); vWakeOff();
     if (busy && activeController) { stoppedByUser = true; activeController.abort(); }
     if (vRec) { vRec.close(); vRec = null; }
-    vBusy = false; speaking = false; listening = false; voiceEl.hidden = true; refreshOrb();
+    vBusy = false; speaking = false; listening = false; voiceEl.hidden = true; refreshOrb(); vActEl.hidden = true;
   }
   voiceBtn.addEventListener('click', openVoice);
   $('voice-close').addEventListener('click', closeVoice);
@@ -3754,6 +3792,393 @@ function getRandomPrompts(count = 4) {
     vText.textContent = raw.length > 150 ? raw.slice(0, 150) + '…' : raw;
     say(raw, vResume);
   }
+
+  // ===== Voice & text commands: apps, WhatsApp, calls, search, maps =====
+  const CT_KEY = 'jarvis_contacts';
+  let contacts = (() => { try { const a = JSON.parse(localStorage.getItem(CT_KEY)); return Array.isArray(a) ? a.filter((c) => c && typeof c.n === 'string' && typeof c.p === 'string').slice(0, 100) : []; } catch (e) { return []; } })();
+  const ctSave = () => { try { localStorage.setItem(CT_KEY, JSON.stringify(contacts)); } catch (e) {} };
+  const cmdOn = () => S.cmds !== false;
+  let cmdBusy = false;
+  const vActEl = $('v-act');
+  const cap = (s) => String(s).replace(/(^|\s)(\S)/g, (m, a, b) => a + b.toUpperCase());
+  const waNum = (p) => { let d = String(p || '').replace(/\D/g, ''); if (d.length === 10) d = '91' + d; else if (d.length === 11 && d[0] === '0') d = '91' + d.slice(1); return d.length >= 11 && d.length <= 15 ? d : null; };
+
+  // Devanagari/English naam ko ek "skeleton" mein badalna, taaki "अद्विक" aur "Advik" match ho jaye
+  const DEVK = { 'क': 'k', 'ख': 'k', 'ग': 'g', 'घ': 'g', 'च': 'k', 'छ': 'k', 'ज': 'j', 'झ': 'j', 'ट': 't', 'ठ': 't', 'ड': 'd', 'ढ': 'd', 'ण': 'n', 'त': 't', 'थ': 't', 'द': 'd', 'ध': 'd', 'न': 'n', 'प': 'p', 'फ': 'f', 'ब': 'b', 'भ': 'b', 'म': 'm', 'य': '', 'र': 'r', 'ल': 'l', 'व': 'v', 'श': 's', 'ष': 's', 'स': 's', 'ह': '' };
+  const skel = (s) => {
+    let o = '';
+    for (const ch of String(s).toLowerCase()) { if (DEVK[ch] !== undefined) o += DEVK[ch]; else if (/[a-z]/.test(ch)) o += ch; }
+    return o.replace(/ph/g, 'f').replace(/[wv]/g, 'v').replace(/[zj]/g, 'j').replace(/[qck]/g, 'k').replace(/[aeiouyh]/g, '').replace(/(.)\1+/g, '$1');
+  };
+  function findContact(name) {
+    const n = String(name || '').trim().toLowerCase();
+    if (!n) return null;
+    let c = contacts.find((x) => x.n.toLowerCase() === n);
+    if (c) return c;
+    c = contacts.find((x) => { const a = x.n.toLowerCase(); return a.startsWith(n + ' ') || n.startsWith(a + ' ') || a.split(' ')[0] === n.split(' ')[0]; });
+    if (c) return c;
+    const k = skel(n);
+    if (k.length < 2) return null;
+    const hit = contacts.filter((x) => skel(x.n) === k || skel(x.n.split(' ')[0]) === k);
+    return hit.length === 1 ? hit[0] : null;
+  }
+
+  // [id, naam, url, aliases]. Specific pehle, general (google) baad mein. 3 akshar ya kam wale alias poore shabd se match hote hain.
+  const APPS = [
+    ['youtube', 'YouTube', 'https://www.youtube.com', ['youtube', 'you tube', 'yt', 'यूट्यूब', 'यू ट्यूब']],
+    ['whatsapp', 'WhatsApp', 'https://wa.me/', ['whatsapp']],
+    ['instagram', 'Instagram', 'https://www.instagram.com', ['instagram', 'insta', 'ig', 'इंस्टाग्राम', 'इंस्टा']],
+    ['facebook', 'Facebook', 'https://www.facebook.com', ['facebook', 'fb', 'फेसबुक']],
+    ['x', 'X (Twitter)', 'https://x.com', ['twitter', 'x', 'ट्विटर']],
+    ['maps', 'Google Maps', 'https://www.google.com/maps', ['google maps', 'maps', 'map', 'गूगल मैप्स', 'मैप्स', 'नक्शा']],
+    ['drive', 'Google Drive', 'https://drive.google.com', ['google drive', 'drive', 'ड्राइव']],
+    ['photos', 'Google Photos', 'https://photos.google.com', ['google photos', 'photos']],
+    ['meet', 'Google Meet', 'https://meet.google.com', ['google meet']],
+    ['translate', 'Google Translate', 'https://translate.google.com', ['google translate', 'translate']],
+    ['gmail', 'Gmail', 'https://mail.google.com', ['gmail', 'mail', 'जीमेल', 'ईमेल']],
+    ['playstore', 'Play Store', 'https://play.google.com/store', ['play store', 'playstore', 'प्ले स्टोर']],
+    ['spotify', 'Spotify', 'https://open.spotify.com', ['spotify', 'स्पोटिफाई']],
+    ['netflix', 'Netflix', 'https://www.netflix.com', ['netflix', 'नेटफ्लिक्स']],
+    ['hotstar', 'JioHotstar', 'https://www.hotstar.com', ['hotstar', 'jiohotstar', 'हॉटस्टार']],
+    ['prime', 'Prime Video', 'https://www.primevideo.com', ['prime video', 'primevideo']],
+    ['telegram', 'Telegram', 'https://web.telegram.org', ['telegram', 'टेलीग्राम']],
+    ['snapchat', 'Snapchat', 'https://www.snapchat.com', ['snapchat', 'स्नैपचैट']],
+    ['linkedin', 'LinkedIn', 'https://www.linkedin.com', ['linkedin', 'लिंक्डइन']],
+    ['pinterest', 'Pinterest', 'https://www.pinterest.com', ['pinterest']],
+    ['reddit', 'Reddit', 'https://www.reddit.com', ['reddit']],
+    ['amazon', 'Amazon', 'https://www.amazon.in', ['amazon', 'अमेज़न', 'अमेजन']],
+    ['flipkart', 'Flipkart', 'https://www.flipkart.com', ['flipkart', 'फ्लिपकार्ट']],
+    ['myntra', 'Myntra', 'https://www.myntra.com', ['myntra']],
+    ['zomato', 'Zomato', 'https://www.zomato.com', ['zomato', 'ज़ोमैटो', 'जोमैटो']],
+    ['swiggy', 'Swiggy', 'https://www.swiggy.com', ['swiggy', 'स्विगी']],
+    ['uber', 'Uber', 'https://m.uber.com', ['uber', 'उबर']],
+    ['ola', 'Ola', 'https://www.olacabs.com', ['ola']],
+    ['paytm', 'Paytm', 'https://paytm.com', ['paytm', 'पेटीएम']],
+    ['chatgpt', 'ChatGPT', 'https://chatgpt.com', ['chatgpt', 'chat gpt']],
+    ['github', 'GitHub', 'https://github.com', ['github']],
+    ['wikipedia', 'Wikipedia', 'https://www.wikipedia.org', ['wikipedia', 'विकिपीडिया']],
+    ['google', 'Google', 'https://www.google.com', ['google', 'गूगल']]
+  ];
+  function findApp(t) {
+    const w = t.split(' '), sq = t.replace(/\s+/g, '');
+    for (const a of APPS) for (const al of a[3]) {
+      if (al.length <= 3 ? w.includes(al) : sq.includes(al.replace(/\s+/g, ''))) return a;
+    }
+    return null;
+  }
+  const SEARCH_URL = (eng, q) => {
+    const e = encodeURIComponent(q);
+    return eng === 'youtube' ? 'https://www.youtube.com/results?search_query=' + e : eng === 'spotify' ? 'https://open.spotify.com/search/' + e : 'https://www.google.com/search?q=' + e;
+  };
+  const ENG_NAME = { youtube: 'YouTube', spotify: 'Spotify', google: 'Google' };
+
+  const WA_LIST = ['whatsapp', 'whats app', 'whatsap', 'watsapp', 'whatapp', 'व्हाट्सएप्प', 'व्हाट्सएप', 'व्हाट्सऐप', 'व्हाट्सप', 'वॉट्सऐप', 'वॉट्सएप', 'वाट्सएप', 'वाट्सऐप', 'व्हॉट्सएप', 'व्हॉट्सऐप', 'व्हाट्स एप', 'व्हाट्स ऐप', 'वॉट्स एप', 'व्हाट्सअप', 'वाट्सअप'];
+  const WA_RE = new RegExp(WA_LIST.join('|'), 'g');
+  const OPEN_V = new Set('open launch start run visit show kholo khol kholna kholiye khulo chalu chalao chala shuru dikhao dikha dekho खोलो खोल खोलिए खोलना चालू चलाओ शुरू ओपन लॉन्च दिखाओ'.split(' '));
+  const STOPN = new Set('me my mujhe mera meri mere main mai tum aap ye yeh wo woh usko isko usse use kya kaun kaise kisi sabko sab a an the it this that function method api number nahi ko se to'.split(' '));
+
+  function cmdNorm(raw) {
+    let t = String(raw || '').toLowerCase().replace(/[“”"‘’`]/g, '').replace(/&/g, ' and ').replace(/[,.;:!?।|()\[\]{}]/g, ' ').replace(/\s+/g, ' ').trim();
+    t = t.replace(WA_RE, 'whatsapp');
+    let prev;
+    do { prev = t; t = t.replace(/^(?:hey|hi|ok|okay|arre|are|yaar|bhai|bro|please|plz|pls|jarvis|zara|can you|could you|would you|will you|kya tum|kya aap|mujhe|ek kaam karo|जार्विस|जरा|ज़रा|प्लीज|कृपया)\s+/, ''); } while (t !== prev);
+    do { prev = t; t = t.replace(/\s+(?:please|plz|pls|na|yaar|bhai|jarvis|now|जरा|ज़रा|प्लीज)$/, ''); } while (t !== prev);
+    return t;
+  }
+  const cmdHi = (s) => /[\u0900-\u097f]/.test(s) || /\b(kholo|khol|karo|kro|bhejo|bhej|bolo|chalao|bajao|batao|aur|hai|ki|ke|ko|pe|par|mein|dhundo|likho|baje|aaj|raha|hoon)\b/i.test(s);
+
+  // Message ke aage-peeche ke bolne wale shabd hatana: "aur hello bolo" -> "hello"
+  function cmdMsg(rest) {
+    let r = String(rest || '').trim();
+    const LEAD = /^(?:chat karo|chat kar|baat karo|baat kar|message karo|msg karo|and|then|aur|phir|और|फिर|say|tell|saying|says|send|type|write|ask|bolo|bol do|bol|keh do|keh|kaho|bhejo|bhej do|likho|likh do|ki|ke|that|message|msg|text|chat|baat|karo|him|her|them|usse|usko|use|बोलो|बोल|कहो|भेजो|लिखो|की|कि|मैसेज)\s+/;
+    const TRAIL = /\s+(?:bolo|bol do|bol dena|bol de|bol|keh do|keh dena|kaho|bhejo|bhej do|bhej de|bhej dena|bhejna|likho|likh do|likh dena|karo|kar do|send karo|send kar do|send|please|plz|ok|बोलो|बोल दो|कहो|भेजो|भेज दो|लिखो|करो)$/;
+    for (let i = 0; i < 5; i++) { const n = r.replace(LEAD, ''); if (n === r) break; r = n; }
+    for (let i = 0; i < 3; i++) { const n = r.replace(TRAIL, ''); if (n === r) break; r = n; }
+    if (/^(?:and|then|aur|say|tell|ki|ke|that|bolo|bol|kaho|message|msg|text|chat|baat|send|type|write|karo|ok|bhejo|likho)$/.test(r)) r = '';
+    return r.trim();
+  }
+  // Original text se message waapas nikalna (capital letters / punctuation ke saath)
+  function origMsg(raw, msg) {
+    if (!msg) return '';
+    const rw = String(raw).replace(/\s+/g, ' ').trim().split(' '), mw = msg.split(' ');
+    const strip = (s) => s.toLowerCase().replace(/[“”"‘’`,.;:!?।|()\[\]{}]/g, '');
+    for (let i = rw.length - mw.length; i >= 0; i--) {
+      if (mw.every((x, k) => strip(rw[i + k]) === x)) return rw.slice(i, i + mw.length).join(' ').replace(/[,;:]+$/, '');
+    }
+    return msg.charAt(0).toUpperCase() + msg.slice(1);
+  }
+
+  function parseWA(t) {
+    const hasWA = t.includes('whatsapp');
+    let s = t, lead = false;
+    const m0 = s.match(/^(?:(?:open|launch|start|kholo|khol|खोलो|खोल)\s+)?whatsapp(?:\s+(?:kholo|khol|open|karo|par|pe|on|and|then|aur|phir|se|me|mein|खोलो|और|फिर))*(?:\s+|$)/);
+    if (m0) { s = s.slice(m0[0].length); lead = true; }
+    s = s.replace(/\s*(?:(?:on|in|via|through|using|se|pe|par)\s+)?whatsapp(?:\s+(?:pe|par|on|se|me|mein|via|through))?/g, ' ').replace(/\s+/g, ' ').trim();
+    const w = s.split(' ').filter(Boolean);
+    if (!w.length) return null;
+    const MK = new Set('and then aur phir say tell saying says send type write ask ki ke that bolo bol keh kaho bhejo likho और फिर बोलो बोल कहो भेजो लिखो की कि'.split(' '));
+    const SEND = /(bhej|send|message|msg|text|chat|bol|likh|keh|kaho|baat|मैसेज|चैट|बोल|भेज|लिख|कह|बात)/;
+    const STRONG = /(bhej|send|message|msg|मैसेज|भेज)/;
+    const okName = (n) => n.length >= 1 && n.length <= 2 && !n.some((x) => STOPN.has(x) || x.length > 20 || findApp(x));
+    const trusted = (n) => hasWA || lead || !!findContact(n.join(' '));
+    const split = (arr) => {
+      const i = arr.findIndex((x, k) => k > 0 && MK.has(x));
+      if (i === -1) return arr.length <= 2 ? [arr, []] : [arr.slice(0, 1), arr.slice(1)];
+      return [arr.slice(0, Math.min(i, 2)), arr.slice(i)];
+    };
+    const out = (n, rest) => ({ type: 'wa', name: cap(n.join(' ')), msg: cmdMsg(rest.join(' ')) });
+    let m, n, rest;
+    // chat with X and say Y
+    if ((m = s.match(/^(?:chat|talk|text|message|msg)\s+(?:with|to)\s+(.+)$/))) {
+      [n, rest] = split(m[1].split(' '));
+      if (okName(n) && trusted(n)) return out(n, rest);
+      return null;
+    }
+    // say / send / tell Y to X
+    if (/^(?:say|tell|send|type|write)\s/.test(s) && w.includes('to')) {
+      const j = w.lastIndexOf('to');
+      n = w.slice(j + 1);
+      if (j > 1 && okName(n) && trusted(n)) return out(n, w.slice(1, j));
+    }
+    // message X Y
+    if (/^(?:message|msg|text)\s/.test(s)) {
+      [n, rest] = split(w.slice(1));
+      if (okName(n) && trusted(n)) return out(n, rest);
+    }
+    // Hinglish: X ko hello bhejo / X se chat karo aur hello bolo
+    const j = w.findIndex((x) => x === 'ko' || x === 'se' || x === 'को' || x === 'से');
+    if (j >= 1 && j <= 2) {
+      n = w.slice(0, j);
+      let after = w.slice(j + 1);
+      if ((after[0] === 'ke' || after[0] === 'k') && /^(?:saath|sath|sang)$/.test(after[1] || '')) after = after.slice(2);
+      const r = after.join(' ');
+      if (okName(n) && SEND.test(r) && (hasWA || lead || STRONG.test(r) || findContact(n.join(' ')))) return out(n, after);
+    }
+    // "whatsapp advik hello"
+    if (lead && hasWA) { [n, rest] = split(w); if (okName(n)) return out(n, rest); }
+    return null;
+  }
+
+  function parseCommand(raw) {
+    const t = cmdNorm(raw);
+    if (!t || t.length > 200) return null;
+    const w = t.split(' ');
+    if (w.length > 30) return null;
+    const hasOpen = w.some((x) => OPEN_V.has(x));
+    let m;
+    // ---- app ke andar ke commands (chat mein kuch save nahi hota)
+    if (w.length <= 7 && !/(kya|what|why|kyu|kyon|explain|how)/.test(t)) {
+      if (/(mode|theme|मोड|थीम)/.test(t) && /(dark|डार्क)/.test(t)) return { type: 'theme', dark: true, silent: true };
+      if (/(mode|theme|मोड|थीम)/.test(t) && /(light|लाइट)/.test(t)) return { type: 'theme', dark: false, silent: true };
+      if ((m = t.match(/\b(normal|study|coder|funny|fun)\s+mode\b/))) return { type: 'mode', val: m[1] === 'fun' ? 'funny' : m[1], silent: true };
+    }
+    if (w.length <= 5) {
+      if (/^(?:new chat|nayi chat|naya chat|nai chat|new conversation|नई चैट|नयी चैट)(?:\s|$)/.test(t)) return { type: 'newchat', silent: true };
+      if (hasOpen && (m = t.match(/\b(?:settings?|history|tools)\b|सेटिंग्स?|हिस्ट्री|टूल्स/))) {
+        return { type: 'page', view: /history|हिस्ट्री/.test(m[0]) ? 'history' : /tool|टूल/.test(m[0]) ? 'tools' : 'settings', silent: true };
+      }
+    }
+    // ---- time / date
+    if (w.length <= 8 && /(what(?:'s|s| is)? the time|what time is it|current time|time kya|time batao|kitne baje|kitna baja|abhi kitna time|टाइम क्या|कितने बजे|समय क्या)/.test(t)) return { type: 'time' };
+    if (w.length <= 8 && /(today(?:'s|s)? date|what(?:'s|s| is)? the date|current date|what day is it|aaj ki date|aaj kya date|aaj ki tarikh|aaj kya tarikh|aaj kaun sa din|आज की तारीख|आज क्या तारीख|आज कौन सा दिन)/.test(t)) return { type: 'date' };
+    // ---- WhatsApp message
+    if ((m = parseWA(t))) return m;
+    // ---- call
+    if (!t.includes('whatsapp')) {
+      let target = null;
+      if ((m = t.match(/^(?:call|dial|phone|ring)\s+(.+)$/))) target = m[1];
+      else if ((m = t.match(/^(.+?)\s+(?:ko|को)\s+(?:call|phone|dial|कॉल|फोन|फ़ोन)(?:\s+.*)?$/))) target = m[1];
+      if (target) {
+        target = target.replace(/\s+(?:karo|kar do|lagao|laga do|now|please|करो|लगाओ)$/, '').replace(/^(?:to|up)\s+/, '').trim();
+        const digits = target.replace(/[\s-]/g, '');
+        if (/^\+?\d{7,15}$/.test(digits)) return { type: 'call', num: digits };
+        const nm = target.split(' ');
+        if (target && nm.length <= 2 && !nm.some((x) => STOPN.has(x))) return { type: 'call', name: cap(target) };
+      }
+    }
+    // ---- maps
+    if ((m = t.match(/^(?:navigate|directions?|route|take me|rasta|raasta)\s+(?:to\s+)?(.+)$/)) || (m = t.match(/^(.+?)\s+(?:ka|ki|ke liye)\s+(?:rasta|raasta|route|direction|directions)(?:\s+.*)?$/))) {
+      const q = m[1].replace(/\s+(?:karo|please|dikhao|batao)$/, '').trim();
+      if (q) return { type: 'nav', q };
+    }
+    if ((m = t.match(/^(?:(?:show|find|dhundo|search)\s+)?(.+?)\s+(?:near me|nearby|near by|mere paas|aas paas)(?:\s+.*)?$/)) && m[1].split(' ').length <= 4) return { type: 'near', q: m[1] };
+    // ---- play / search
+    const ENG = '(youtube|you tube|यूट्यूब|spotify|google|गूगल)';
+    const engOf = (e) => (/you|यूट्यूब/.test(e) ? 'youtube' : /spotify/.test(e) ? 'spotify' : 'google');
+    const tailV = /\s+(?:search karo|search kar do|search kar|search|karo|kar do|please|play karo|play kar do|play|chalao|chala do|bajao|baja do|dhundo|sunao|dikhao|ढूंढो|खोजो|बजाओ|चलाओ)$/;
+    let eng = null, q = '', kind = '';
+    if ((m = t.match(new RegExp('^' + ENG + '\\s+(?:pe|par|on|me|mein|mai|पर|में)\\s+(.+)$')))) { eng = engOf(m[1]); q = m[2]; kind = 'x'; }
+    else if ((m = t.match(/^(play|bajao|baja do|baja|chalao|chala do|sunao|watch|search|dhundo|dhoondo|khojo|look up|ढूंढो|खोजो|बजाओ|चलाओ|सुनाओ)\s+(.+)$/))) { kind = /search|dhundo|dhoondo|khojo|look up|ढूंढो|खोजो/.test(m[1]) ? 's' : 'p'; q = m[2]; }
+    else if ((m = t.match(/^(.+?)\s+(search karo|search kar do|search kar|dhundo|dhoondo|khojo|google karo|bajao|baja do|chalao|chala do|sunao|play karo|play kar do|ढूंढो|खोजो|बजाओ|चलाओ|सुनाओ)$/))) { kind = /search|dhundo|dhoondo|khojo|google|ढूंढो|खोजो/.test(m[2]) ? 's' : 'p'; q = m[1]; }
+    if (q) {
+      const e2 = q.match(new RegExp('^(.*?)\\s+(?:on|in|at|pe|par|me|mein|mai|पर|में)\\s+' + ENG + '$'));
+      if (e2) { q = e2[1]; eng = engOf(e2[2]); }
+      q = q.replace(tailV, '').replace(tailV, '').trim();
+      const skip = !q || /^(?:play\s?store|प्ले स्टोर)/.test(t) || q.split(' ').length > 8 || /^(?:karke|kar ke|karna)\b/.test(q) || (kind !== 'x' && !eng && q.split(' ').length <= 2 && findApp(q));
+      if (!skip) return { type: 'search', eng: eng || (kind === 'p' ? 'youtube' : 'google'), q };
+    }
+    // ---- website
+    const dm = String(raw).toLowerCase().match(/(?:^|\s)((?:https?:\/\/)?(?:[a-z0-9-]+\.)+(?:com|in|org|net|co|io|app|dev|ai|edu|gov|me|tv)(?:\/\S*)?)(?=[\s,!?]|$)/);
+    if (hasOpen && dm) {
+      let u = dm[1].replace(/[.,!?]+$/, '');
+      if (!/^https?:/.test(u)) u = 'https://' + u;
+      return { type: 'site', url: u };
+    }
+    // ---- open app
+    const app = findApp(t);
+    if (app && (hasOpen || w.length <= 2 || /^go to /.test(t))) {
+      let sq = '';
+      const s2 = t.match(/(?:and|aur|then|phir|और|फिर)\s+(?:search|play|dhundo|bajao|chalao|खोजो|ढूंढो|बजाओ)\s+(.+)$/);
+      if (s2 && (app[0] === 'youtube' || app[0] === 'spotify')) sq = s2[1].replace(tailV, '').trim();
+      return { type: 'app', app, q: sq };
+    }
+    return null;
+  }
+
+  // ---- number poochne wala dialog (WhatsApp / call ke liye)
+  const cnDlg = $('cn-dlg'), cnInput = $('cn-input'), cnErr = $('cn-err'), cnSkip = $('cn-skip');
+  function askNumber(name, forCall) {
+    return new Promise((resolve) => {
+      if (typeof cnDlg.showModal !== 'function') {
+        const v = window.prompt(name + ' ka number / ' + name + '’s number:');
+        resolve(v && waNum(v) ? { num: v } : null); return;
+      }
+      $('cn-title').textContent = name + '’s ' + (forCall ? 'phone' : 'WhatsApp') + ' number';
+      $('cn-sub').textContent = 'Saved on this device only, so next time you can just say the name.';
+      cnSkip.hidden = !!forCall; cnInput.value = ''; cnErr.textContent = '';
+      let done = false;
+      const fin = (v) => { if (done) return; done = true; if (cnDlg.open) cnDlg.close(); resolve(v); };
+      const save = () => { if (!waNum(cnInput.value)) { cnErr.textContent = 'Enter a valid number (10 digits, or with country code).'; return; } fin({ num: cnInput.value }); };
+      $('cn-save').onclick = save;
+      cnInput.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); save(); } };
+      cnSkip.onclick = () => fin('skip');
+      $('cn-cancel').onclick = () => fin(null);
+      cnDlg.oncancel = () => fin(null);
+      cnDlg.showModal();
+      setTimeout(() => { try { cnInput.focus(); } catch (e) {} }, 60);
+    });
+  }
+  function addContact(name, p) {
+    const n = cap(name.trim()), i = contacts.findIndex((c) => c.n.toLowerCase() === n.toLowerCase());
+    if (i >= 0) contacts[i].p = p; else contacts.unshift({ n, p });
+    ctSave(); renderContacts();
+  }
+
+  function openUrl(url) {
+    try {
+      const a = document.createElement('a'); a.href = url;
+      if (/^https?:/.test(url)) { a.target = '_blank'; a.rel = 'noopener noreferrer'; }
+      a.style.display = 'none'; document.body.appendChild(a); a.click(); a.remove();
+    } catch (e) {}
+  }
+  const canAuto = () => !navigator.userActivation || navigator.userActivation.isActive;
+
+  async function runSilent(cmd, raw) {
+    let msg = '';
+    if (cmd.type === 'theme') { if (isDark() !== cmd.dark) themeBtn.click(); msg = (cmd.dark ? 'Dark' : 'Light') + ' mode on.'; }
+    else if (cmd.type === 'mode') { S.mode = cmd.val; saveSettings(); syncSettingsUI(); msg = 'Mode: ' + cap(cmd.val); }
+    else if (cmd.type === 'newchat') { createNewChat(); showView('home'); msg = cmdHi(raw) ? 'Nayi chat shuru.' : 'New chat ready.'; }
+    else if (cmd.type === 'page') { if (voiceOn) closeVoice(); showView(cmd.view); msg = 'Opening ' + cap(cmd.view) + '.'; }
+    if (voiceOn) voiceSpeak(msg); else toast(msg);
+  }
+
+  async function runCommand(chatId, cmd, raw) {
+    cmdBusy = true;
+    const hi = cmdHi(raw), R = (h, e) => (hi ? h : e);
+    let reply = '', url = '', label = '';
+    try {
+      if (cmd.type === 'app') {
+        const a = cmd.app;
+        url = cmd.q ? SEARCH_URL(a[0], cmd.q) : a[2]; label = 'Open ' + a[1];
+        reply = cmd.q ? R(a[1] + ' par “' + cmd.q + '” search kar raha hoon.', 'Searching ' + a[1] + ' for “' + cmd.q + '”.') : R(a[1] + ' khol raha hoon.', 'Opening ' + a[1] + '.');
+      } else if (cmd.type === 'site') {
+        url = cmd.url; label = 'Open website';
+        let host = cmd.url; try { host = new URL(cmd.url).hostname.replace(/^www\./, ''); } catch (e) {}
+        reply = R(host + ' khol raha hoon.', 'Opening ' + host + '.');
+      } else if (cmd.type === 'search') {
+        url = SEARCH_URL(cmd.eng, cmd.q); label = 'Open ' + ENG_NAME[cmd.eng];
+        reply = cmd.eng === 'google' ? R('Google par “' + cmd.q + '” search kar raha hoon.', 'Searching Google for “' + cmd.q + '”.') : R(ENG_NAME[cmd.eng] + ' par “' + cmd.q + '” ke results khol raha hoon. Jo chahiye usse chalao.', 'Showing ' + ENG_NAME[cmd.eng] + ' results for “' + cmd.q + '”. Tap one to play.');
+      } else if (cmd.type === 'nav') {
+        url = 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(cmd.q); label = 'Open Maps';
+        reply = R(cmd.q + ' ka rasta Maps mein khol raha hoon.', 'Getting directions to ' + cmd.q + '.');
+      } else if (cmd.type === 'near') {
+        url = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(cmd.q + ' near me'); label = 'Open Maps';
+        reply = R('Aapke paas ' + cmd.q + ' dhoondh raha hoon.', 'Searching for ' + cmd.q + ' near you.');
+      } else if (cmd.type === 'time') {
+        const tm = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+        reply = R('Abhi ' + tm + ' ho rahe hain.', 'It’s ' + tm + ' right now.');
+      } else if (cmd.type === 'date') {
+        const dt = new Date().toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+        reply = R('Aaj ' + dt + ' hai.', 'Today is ' + dt + '.');
+      } else if (cmd.type === 'call') {
+        let name = cmd.name || cmd.num, num = null;
+        if (cmd.num) num = /^\+/.test(cmd.num) ? cmd.num : (waNum(cmd.num) ? '+' + waNum(cmd.num) : cmd.num);
+        else {
+          const c = findContact(cmd.name);
+          if (c) { name = c.n; num = waNum(c.p) ? '+' + waNum(c.p) : null; }
+          if (!num) {
+            if (voiceOn) voiceSpeak(R(cmd.name + ' ka number daal do.', 'Please enter ' + cmd.name + '’s number.'));
+            const r = await askNumber(cmd.name, true);
+            if (r && r.num) { addContact(cmd.name, r.num); num = '+' + waNum(r.num); }
+          }
+        }
+        if (num) { url = 'tel:' + num; label = 'Call ' + name; reply = R(name + ' ko call laga raha hoon.', 'Calling ' + name + '.'); }
+        else reply = R('Theek hai, call cancel kar diya.', 'Okay, call cancelled.');
+      } else if (cmd.type === 'wa') {
+        let c = findContact(cmd.name), nm = c ? c.n : cmd.name, num = c ? waNum(c.p) : null, skipped = false;
+        if (!num) {
+          if (voiceOn) voiceSpeak(R(nm + ' ka number save nahi hai. Number daal do.', 'I don’t have ' + nm + '’s number yet. Please enter it.'));
+          const r = await askNumber(nm, false);
+          if (r && r.num) { addContact(nm, r.num); num = waNum(r.num); }
+          else if (r === 'skip') skipped = true;
+          else { reply = R('Theek hai, WhatsApp message cancel kar diya.', 'Okay, WhatsApp message cancelled.'); }
+        }
+        if (!reply) {
+          const msg = origMsg(raw, cmd.msg);
+          url = 'https://wa.me/' + (num || '') + (msg ? '?text=' + encodeURIComponent(msg) : ''); label = 'Open WhatsApp';
+          if (skipped) reply = R('WhatsApp khol raha hoon. Contact chuno' + (msg ? ', message ready hai' : '') + '.', 'Opening WhatsApp. Pick the contact' + (msg ? ' and your message is ready' : '') + '.');
+          else if (msg) reply = R('WhatsApp par ' + nm + ' ki chat khol raha hoon, “' + msg + '” likha hua hai. Bas send dabao.', 'Opening your WhatsApp chat with ' + nm + ' with “' + msg + '” ready. Just tap send.');
+          else reply = R('WhatsApp par ' + nm + ' ki chat khol raha hoon.', 'Opening your WhatsApp chat with ' + nm + '.');
+        }
+      }
+      const auto = !!url && canAuto();
+      if (auto) openUrl(url);
+      else if (url) {
+        reply += R(' Neeche button dabao.', ' Tap the button to open.');
+        if (voiceOn) {
+          vActEl.href = url; vActEl.textContent = label + ' ↗'; vActEl.target = /^https?:/.test(url) ? '_blank' : '_self'; vActEl.hidden = false;
+          setTimeout(() => { vActEl.hidden = true; }, 30000);
+        }
+      }
+      if (!getChat(chatId)) return;
+      const stored = pushMessage(chatId, 'bot', reply);
+      if (stored) { stored.cmd = true; if (url) stored.action = { label, url }; saveSoon(); }
+      await appendMessage(stored || { role: 'bot', content: reply });
+      if (voiceOn) voiceSpeak(reply); else if (S.autoread === 'on') say(reply);
+    } finally { cmdBusy = false; }
+  }
+
+  // ---- Settings: contacts
+  const ctList = $('ct-list');
+  function renderContacts() {
+    if (!ctList) return;
+    ctList.replaceChildren();
+    if (!contacts.length) { const p = document.createElement('p'); p.className = 'mem-empty'; p.textContent = 'No contacts yet. Add one here, or JARVIS will ask the first time you say a name.'; ctList.appendChild(p); return; }
+    contacts.forEach((c, i) => {
+      const row = document.createElement('div'); row.className = 'mem-item';
+      const sp = document.createElement('span'); sp.textContent = c.n + ' · ' + c.p;
+      const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', 'Delete ' + c.n); b.textContent = '×';
+      b.addEventListener('click', () => { contacts.splice(i, 1); ctSave(); renderContacts(); });
+      row.append(sp, b); ctList.appendChild(row);
+    });
+  }
+  $('ct-add').addEventListener('click', () => {
+    const n = $('ct-name').value.trim(), p = $('ct-num').value.trim();
+    if (n.length < 2) { toast('Enter a name'); return; }
+    if (!waNum(p)) { toast('Enter a valid number'); return; }
+    addContact(n, p); $('ct-name').value = ''; $('ct-num').value = ''; toast('Saved');
+  });
+  renderContacts();
 
   function startRename(chat, btn) {
     const inp = document.createElement('input');
@@ -3786,7 +4211,7 @@ function getRandomPrompts(count = 4) {
       if (o[2]) { const d = document.createElement('i'); d.className = 's-dot'; d.style.setProperty('--c', o[2]); v.appendChild(d); }
       v.appendChild(document.createTextNode(o[1]));
     });
-    const tg = { autoread: S.autoread === 'on', barge: (() => { try { return localStorage.getItem('jarvis_barge') !== '0'; } catch (e) { return true; } })(), dark: isDark() };
+    const tg = { cmds: S.cmds !== false, autoread: S.autoread === 'on', barge: (() => { try { return localStorage.getItem('jarvis_barge') !== '0'; } catch (e) { return true; } })(), dark: isDark() };
     setDlg.querySelectorAll('[data-toggle]').forEach((r) => r.setAttribute('aria-checked', String(!!tg[r.dataset.toggle])));
     document.documentElement.style.setProperty('--fs', S.size);
     document.documentElement.dataset.accent = S.accent;
@@ -3856,6 +4281,7 @@ function getRandomPrompts(count = 4) {
     if (!t) return;
     const k = t.dataset.toggle;
     if (k === 'autoread') { S.autoread = S.autoread === 'on' ? 'off' : 'on'; saveSettings(); }
+    else if (k === 'cmds') { S.cmds = S.cmds === false; saveSettings(); toast(S.cmds === false ? 'Commands off' : 'Commands on'); }
     else if (k === 'barge') { vBargeBtn.click(); }          // wahi purana logic (storage + voice mode)
     else if (k === 'dark') { themeBtn.click(); }
     try { if (navigator.vibrate) navigator.vibrate(6); } catch (err) {}
