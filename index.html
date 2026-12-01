@@ -3874,10 +3874,12 @@ function getRandomPrompts(count = 4) {
     return hit.length === 1 ? hit[0] : null;
   }
 
+  // WhatsApp seedha kholne ke liye (wa.me bina number ke "Couldn't open this chat link" deta hai)
+  const WA_OPEN = /Android/i.test(navigator.userAgent) ? 'intent://send/#Intent;scheme=whatsapp;package=com.whatsapp;S.browser_fallback_url=https%3A%2F%2Fweb.whatsapp.com;end' : 'whatsapp://send';
   // [id, naam, url, aliases]. Specific pehle, general (google) baad mein. 3 akshar ya kam wale alias poore shabd se match hote hain.
   const APPS = [
     ['youtube', 'YouTube', 'https://www.youtube.com', ['youtube', 'you tube', 'yt', 'यूट्यूब', 'यू ट्यूब']],
-    ['whatsapp', 'WhatsApp', 'https://wa.me/', ['whatsapp']],
+    ['whatsapp', 'WhatsApp', WA_OPEN, ['whatsapp']],
     ['instagram', 'Instagram', 'https://www.instagram.com', ['instagram', 'insta', 'ig', 'इंस्टाग्राम', 'इंस्टा']],
     ['facebook', 'Facebook', 'https://www.facebook.com', ['facebook', 'fb', 'फेसबुक']],
     ['x', 'X (Twitter)', 'https://x.com', ['twitter', 'x', 'ट्विटर']],
