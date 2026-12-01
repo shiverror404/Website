@@ -266,6 +266,10 @@ _RX_SPORTS = re.compile(r"\b(football|soccer|epl|premier league|la liga|serie a|
 _RX_STOCK = re.compile(r"\b(sensex|nifty|bank nifty|share price|stock price|stock market|nasdaq|dow jones)\b", re.I)
 _RX_NEWS = re.compile(r"\b(news|khabar|khabrein|samachar|headlines?|breaking)\b", re.I)
 
+_RX_PLATFORM = re.compile(r"\b(trading\s?view|binance|coinbase|coindcx|wazirx|mudrex|zebpay|bybit|kucoin|kraken)\b", re.I)
+_RX_PRICEWORD = re.compile(r"\b(rate|rates|price|prices|bhav|bhaav|kimat|keemat|value|worth|kitna|kitne|live|chart|quote)\b", re.I)
+_PLATFORM_EXCH = {"tradingview": "binance", "binance": "binance", "coinbase": "coinbase", "coindcx": "coindcx"}
+
 _COIN_WORDS = {"bitcoin": "bitcoin", "btc": "bitcoin", "ethereum": "ethereum", "eth": "ethereum", "dogecoin": "dogecoin",
                "doge": "dogecoin", "solana": "solana", "xrp": "ripple", "shiba": "shiba-inu", "bnb": "binancecoin"}
 
@@ -292,6 +296,37 @@ def _place_from_text(text):
             if words:
                 return " ".join(words)[:40]
     return ""
+
+
+def _crypto_from_history(history):
+    """Pichli chat se aakhri coin ka naam (CoinGecko id). Follow-up jaise 'trading view mein kitna hai' ke liye."""
+    for m in reversed((history or [])[-8:]):
+        if not isinstance(m, dict):
+            continue
+        found = [_COIN_WORDS[w.lower()] for w in _RX_CRYPTO.findall(str(m.get("content", ""))) if w.lower() in _COIN_WORDS]
+        if found:
+            return list(dict.fromkeys(found))
+    return []
+
+
+def _platform_followup(message, history, out):
+    """'rate in trading view' / 'binance par kitna hai': ye crypto ka follow-up hai, web search nahi.
+    TradingView ko seedha padh nahi sakte, isliye wahi coin ka live exchange price (Binance) diya jata hai."""
+    msg = message or ""
+    pm = _RX_PLATFORM.search(msg)
+    if not pm:
+        return out
+    inline = list(dict.fromkeys(_COIN_WORDS[w.lower()] for w in _RX_CRYPTO.findall(msg) if w.lower() in _COIN_WORDS))
+    coins = inline or _crypto_from_history(history) or list(out.get("coins") or [])
+    if not coins or not (inline or _RX_PRICEWORD.search(msg)):
+        return out
+    kinds = [k for k in (out.get("kinds") or []) if k not in ("web", "news")]
+    if "crypto" not in kinds:
+        kinds.append("crypto")
+    out["kinds"] = kinds[:4]
+    out["coins"] = coins[:4]
+    out["exch"] = re.sub(r"\s+", "", pm.group(1).lower())
+    return out
 
 
 def _augment(message, out):
@@ -324,14 +359,14 @@ def _augment(message, out):
         kinds = ["web"]
     out["kinds"] = kinds[:4]
     out.setdefault("query", re.sub(r"\s+", " ", msg).strip()[:120])
-    for k, v in (("place", ""), ("team", ""), ("stock", ""), ("coins", []), ("pair", []), ("amount", 1.0), ("item", []), ("fuel", "")):
+    for k, v in (("place", ""), ("team", ""), ("stock", ""), ("coins", []), ("pair", []), ("amount", 1.0), ("item", []), ("fuel", ""), ("exch", "")):
         out.setdefault(k, v)
     if out["place"] == "" and "weather" in kinds:
         out["place"] = place_guess
     return out
 
 
-def heuristic_plan(message):
+def heuristic_plan(message, history=None):
     """Router (Groq) down ho to keyword se plan banao."""
     msg = message or ""
     kinds = []
@@ -367,7 +402,7 @@ def heuristic_plan(message):
         kinds.append("news")
         out["query"] = ""
     out["kinds"] = kinds
-    return _augment(msg, out)
+    return _platform_followup(msg, history, _augment(msg, out))
 
 
 def plan(message: str, history: list, llm) -> dict:
@@ -383,7 +418,7 @@ def plan(message: str, history: list, llm) -> dict:
         data = json.loads(re.search(r"\{.*\}", raw, re.S).group(0))
     except Exception as e:  # noqa: BLE001
         log.warning("router failed (%s), keyword plan", type(e).__name__)
-        return heuristic_plan(message)
+        return heuristic_plan(message, history)
     if not data.get("search"):
         return {"search": False}
     kinds = [k for k in (data.get("kinds") or []) if k in KINDS][:4]
@@ -411,7 +446,7 @@ def plan(message: str, history: list, llm) -> dict:
     out["fuel"] = re.sub(r"[^a-z]", "", str(data.get("fuel") or "").lower())[:10]
     if "web" in out["kinds"] and not out["query"]:
         out["query"] = re.sub(r"\s+", " ", message or "").strip()[:120]
-    return _augment(message, out)
+    return _platform_followup(message, history, _augment(message, out))
 
 
 # ---------------------------------------------------------------------------
@@ -876,10 +911,34 @@ def _binance(cs):
     return out
 
 
-def src_crypto(coins):
+def _grp_in(d):
+    """Indian grouping: 6314411 -> 63,14,411"""
+    return re.sub(r"(\d+?)(?=(\d\d)+\d$)", r"\1,", d) if len(d) > 3 else d
+
+
+def _fmt_inr(x):
+    if x < 1:
+        return "₹" + (f"{x:.6f}".rstrip("0").rstrip(".") or "0")
+    whole, frac = f"{x:.2f}".split(".")
+    return f"₹{_grp_in(whole)}.{frac}"
+
+
+def _fmt_usd(x):
+    if x < 1:
+        return "$" + (f"{x:.8f}".rstrip("0").rstrip(".") or "0")
+    return f"${x:,.2f}"
+
+
+_CRYPTO_ORDER = ("CoinGecko", "CoinDCX", "Coinbase", "Binance")
+_CRYPTO_FN = {"CoinGecko": _cg, "CoinDCX": _coindcx, "Coinbase": _coinbase, "Binance": _binance}
+
+
+def src_crypto(coins, exch=""):
     coins = [c for c in coins if c][:4] or ["bitcoin"]
     got, via, fails = {}, [], []
-    for name, fn in (("CoinGecko", _cg), ("CoinDCX", _coindcx), ("Coinbase", _coinbase), ("Binance", _binance)):
+    first = {"binance": "Binance", "tradingview": "Binance", "coinbase": "Coinbase", "coindcx": "CoinDCX"}.get((exch or "").lower())
+    order = ([first] if first else []) + [n for n in _CRYPTO_ORDER if n != first]
+    for name, fn in [(n, _CRYPTO_FN[n]) for n in order]:
         need = [c for c in coins if c not in got]
         if not need:
             break
@@ -896,14 +955,17 @@ def src_crypto(coins):
     if not got:
         return ""
     lines = [f"CRYPTO prices right now ({', '.join(via)}):"]
+    if exch and exch.lower() == "tradingview":
+        lines.append("NOTE: the user asked for the TradingView rate. TradingView itself cannot be read from here, but these are live "
+                     "exchange prices (Binance-style market rate) and match the TradingView chart closely. Say this in one short line.")
     for c in coins:
         v = got.get(c)
         if not v:
             continue
-        inr = f"₹{v['inr']:,.2f}" if v.get("inr") else "Rs n/a"
-        usd = f"USD {v['usd']:,.4f}".rstrip("0").rstrip(".") if v.get("usd") else "USD n/a"
+        inr = _fmt_inr(v["inr"]) if v.get("inr") else "INR n/a"
+        usd = _fmt_usd(v["usd"]) if v.get("usd") else "USD n/a"
         ch = v.get("ch")
-        lines.append(f"- {c}: {inr} / {usd}" + (f" (24h {ch:+.1f}%)" if ch is not None else ""))
+        lines.append(f"- {c}: {inr} ({usd})" + (f" (24h {ch:+.1f}%)" if ch is not None else ""))
     return "\n".join(lines)
 
 
@@ -1494,7 +1556,7 @@ def _job(kind, p):
     if kind == "sports":
         return cached(("sp", p["team"].lower()), ttl, lambda: src_sports(p["team"]), stale)
     if kind == "crypto":
-        return cached(("x", tuple(p["coins"])), ttl, lambda: src_crypto(p["coins"]), stale)
+        return cached(("x", tuple(p["coins"]), p.get("exch", "")), ttl, lambda: src_crypto(p["coins"], p.get("exch", "")), stale)
     if kind == "forex" and p["pair"]:
         return cached(("f", tuple(p["pair"]), p["amount"]), ttl, lambda: src_forex(p["pair"], p["amount"]), stale)
     if kind == "stock":
@@ -1513,7 +1575,7 @@ def _job(kind, p):
 def fetch(p: dict, voice: bool = False) -> dict:
     p = dict(p)
     for k, v in (("query", ""), ("place", ""), ("team", ""), ("stock", ""), ("coins", []), ("pair", []), ("amount", 1.0),
-                 ("item", []), ("fuel", "")):
+                 ("item", []), ("fuel", ""), ("exch", "")):
         p.setdefault(k, v)
     kinds = [k for k in ORDER if k in p.get("kinds", [])]
     futs = {k: _pool.submit(_job, k, p) for k in kinds}
@@ -1547,6 +1609,8 @@ RULES = (
     "- If a number is marked ESTIMATE or PARITY (gold, silver), say clearly that it is an estimate and real shop rates differ a bit by city.\n"
     "- CURRENCY: write rupees with \u20b9 and dollars with $. Never swap them. Copy the numbers exactly as given in the data, including the Indian comma style "
     "(\u20b91,27,860). Do not calculate or convert any price yourself.\n"
+    "- CRYPTO: give the rupee price first with \u20b9 exactly as written in the data (Indian commas already applied), then the dollar price in brackets. "
+    "Never regroup or recalculate the digits. If the user named TradingView, Binance or another platform, say in one short line that you cannot read that site directly but this is the same live market rate.\n"
     "- GOLD/SILVER format: Indians think in 10 g, so lead with per 10 g, then per gram, then the dollar value in brackets, like: "
     "24K: \u20b91,27,860 per 10 g (\u20b912,786 per gram) ($1,452 per 10 g). If an India RETAIL line exists use it, else the ESTIMATE line. Never present PARITY as the price. "
     "Add the date of the data and one line that city and making charges change the final price. If the user asks in dollars or international rate, give $ first.\n"
