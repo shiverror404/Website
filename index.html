@@ -959,6 +959,33 @@
   .ct-add { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 0; align-items: center; }
   .ct-add .s-input { min-height: 48px; flex: 1 1 130px; min-width: 0; }
   .ct-add .btn { min-height: 48px; border-radius: 24px; padding: 0 20px; }
+
+  /* ===== Reminders, alarms & ring screen ===== */
+  .rm-list { display: flex; flex-direction: column; gap: 8px; margin: 12px 0 0; }
+  .rm-item { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 8px 8px 12px; border-radius: 24px; background: var(--surface); border: 1px solid var(--line); color: var(--text); }
+  .rm-item.past { opacity: .55; }
+  .rm-ic { display: grid; place-items: center; flex: none; width: 38px; height: 38px; border-radius: 13px; color: var(--accent-2); background: linear-gradient(145deg, color-mix(in srgb, var(--accent) 24%, var(--surface)), color-mix(in srgb, var(--surface) 92%, #000)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 30%, transparent); }
+  .rm-ic .ic { width: 20px; height: 20px; }
+  .rm-tx { flex: 1; min-width: 0; }
+  .rm-tx b { display: block; font-weight: 600; font-size: .96rem; overflow-wrap: anywhere; }
+  .rm-tx small { display: block; margin-top: 1px; font-size: .78rem; color: var(--muted); }
+  .rm-item button { flex: none; width: 36px; height: 36px; border-radius: 50%; color: var(--muted); font-size: 1.2rem; line-height: 1; }
+  .rm-item button:active { background: color-mix(in srgb, var(--text) 10%, transparent); }
+  .rm-add { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 0; align-items: center; }
+  .rm-add .s-input { min-height: 48px; flex: 1 1 150px; min-width: 0; font-size: 1rem; }
+  .rm-add .btn { min-height: 48px; border-radius: 24px; padding: 0 22px; }
+  .rm-ring { position: fixed; inset: 0; z-index: 310; display: grid; place-items: center; padding: 24px; background: color-mix(in srgb, var(--bg) 82%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+  .rm-ring[hidden] { display: none; }
+  .rm-card { width: min(92vw, 380px); text-align: center; padding: 28px 22px 22px; border: 1px solid var(--accent-2); border-radius: 26px; background: var(--panel); box-shadow: 0 0 60px var(--glow), inset 0 0 30px var(--glow-soft); }
+  .rm-bell { display: grid; place-items: center; width: 72px; height: 72px; margin: 0 auto 14px; border-radius: 50%; color: var(--accent-2); border: 1px solid var(--accent-2); background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--accent) 26%, transparent), transparent 70%); animation: rmShake .9s ease-in-out infinite; }
+  .rm-bell .ic { width: 34px; height: 34px; filter: drop-shadow(0 0 8px var(--accent)); }
+  .rm-card h2 { margin: 0 0 6px; font-family: var(--display); font-size: 1.15rem; letter-spacing: .04em; color: var(--accent-2); }
+  .rm-msg { margin: 0 0 6px; font-size: 1.25rem; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; color: var(--text); }
+  .rm-sub { display: block; margin-bottom: 20px; font-size: .8rem; color: var(--muted); }
+  .rm-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .rm-btns .btn { min-height: 48px; border-radius: 24px; }
+  @keyframes rmShake { 0%, 100% { transform: rotate(0); } 20% { transform: rotate(-14deg); } 40% { transform: rotate(12deg); } 60% { transform: rotate(-8deg); } 80% { transform: rotate(6deg); } }
+  @media (prefers-reduced-motion: reduce) { .rm-bell { animation: none; } }
 </style>
 </head>
 <body>
@@ -1009,6 +1036,8 @@
   <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
   <symbol id="i-phone" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="3"/><path d="M12 18h.01"/></symbol>
   <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol>
+  <symbol id="i-alarm" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M5 3 2 6M22 6l-3-3M6.4 18.7 4 21M17.6 18.7 20 21"/></symbol>
   <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
   <symbol id="i-back" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
   <symbol id="i-chevd" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
@@ -1108,6 +1137,18 @@
         <button class="prompt tool-act" type="button" data-act="clear"><span class="p-ic"><svg class="ic" aria-hidden="true"><use href="#i-eraser"/></svg></span><span class="p-tx">Clear chat<small>Clear the current conversation</small></span><span class="p-go"><svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg></span></button>
         <button class="prompt tool-act" type="button" data-act="theme"><span class="p-ic"><svg class="ic" aria-hidden="true"><use href="#i-sun"/></svg></span><span class="p-tx">Dark / Light theme<small>Switch appearance</small></span><span class="p-go"><svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg></span></button>
       </div>
+      <div class="sec-title" style="margin-top:14px">Reminders &amp; alarms</div>
+      <p class="sec-sub">Say or type “kal 7 baje doodh lena yaad dilao” or “10 minute baad alarm”.</p>
+      <div class="rm-list" id="rm-list" aria-live="polite"></div>
+      <div class="rm-add">
+        <input class="s-input" id="rm-text" maxlength="80" placeholder="Remind me to…" autocomplete="off" enterkeyhint="done">
+        <input class="s-input" id="rm-when" type="datetime-local" aria-label="Date and time">
+        <button class="btn ok" type="button" id="rm-add">Add</button>
+      </div>
+      <div class="s-card" style="margin-top:12px">
+        <button class="s-row" type="button" id="rm-perm"><span class="s-lbl">Notifications</span><span class="s-val" id="rm-perm-val"></span></button>
+      </div>
+      <p class="about">Reminders are saved on this device only. They ring while JARVIS is open or running in the background. A fully closed browser or app can’t ring.</p>
     </div>
   </section>
 
@@ -1183,9 +1224,11 @@
         <div class="s-card">
           <button class="s-row" type="button" role="switch" aria-checked="false" data-toggle="autoread"><span class="s-lbl">Read replies aloud</span><span class="sw" aria-hidden="true"><i></i></span></button>
           <button class="s-row" type="button" role="switch" aria-checked="true" data-toggle="barge"><span class="s-lbl">Interrupt while speaking</span><span class="sw" aria-hidden="true"><i></i></span></button>
+          <button class="s-row" type="button" role="switch" aria-checked="false" data-toggle="wake"><span class="s-lbl">Wake word “Hey Jarvis”</span><span class="sw" aria-hidden="true"><i></i></span></button>
         </div>
       </div>
       <p class="s-note">JARVIS can read replies out loud, and you can cut in any time during voice mode.</p>
+      <p class="s-note">Wake word: say “Hey Jarvis” or “Open Jarvis” and voice mode opens. It works in Chrome on Android while the app is open and the screen is on. The mic stays on while it is enabled, and Chrome may play a small sound when it restarts.</p>
       <div class="sec-title">Look</div>
       <div class="s-stack">
         <button class="s-row" type="button" data-pick="size" aria-haspopup="listbox"><span class="s-lbl">Text size</span><span class="s-val"></span><svg class="ic s-chev" aria-hidden="true"><use href="#i-chevd"/></svg></button>
@@ -1300,6 +1343,15 @@
   <div class="nm-err" id="nm-err" role="alert" aria-live="assertive"></div>
   <div class="dialog-actions" style="margin-top:12px"><button class="btn ok" type="button" id="nm-save" style="width:100%">Continue</button></div>
 </dialog>
+<div class="rm-ring" id="rm-ring" hidden role="alertdialog" aria-modal="true" aria-labelledby="rm-ring-title" aria-describedby="rm-ring-msg">
+  <div class="rm-card">
+    <div class="rm-bell"><svg class="ic" aria-hidden="true"><use href="#i-bell"/></svg></div>
+    <h2 id="rm-ring-title">Reminder</h2>
+    <p class="rm-msg" id="rm-ring-msg"></p>
+    <small class="rm-sub" id="rm-ring-sub"></small>
+    <div class="rm-btns"><button class="btn" type="button" id="rm-snooze">Snooze 5 min</button><button class="btn ok" type="button" id="rm-dismiss">Done</button></div>
+  </div>
+</div>
 <div class="voice" id="voice" hidden role="dialog" aria-modal="true" aria-label="Voice mode" data-state="idle">
   <div class="v-top" aria-hidden="true">J.A.R.V.I.S</div>
   <button class="icon-btn voice-x" id="voice-close" type="button" aria-label="Close voice mode"><svg class="ic"><use href="#i-x"/></svg></button>
@@ -2914,6 +2966,7 @@ function getRandomPrompts(count = 4) {
     syncSidebarA11y();
     setRail(false);
     if (v === 'settings' || v === 'tools') syncSettingsUI();
+    if (v === 'tools') renderReminders();
     if (v === 'app') { try { localStorage.setItem('jv_app_seen', '1'); } catch (e) {} app.dataset.appnew = '0'; renderInstall(); }
     if (prev === 'settings' && v !== 'settings') { const c = getChat(); if (!c || !c.messages.length) renderChat(); }
   }
@@ -3374,6 +3427,7 @@ function getRandomPrompts(count = 4) {
     }
     return {
       async open() {
+        wkHold(true);
         stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } });
         ctx = new ACtx();
         if (ctx.state === 'suspended') await ctx.resume();
@@ -3388,6 +3442,7 @@ function getRandomPrompts(count = 4) {
       pause() { armed = false; reset(); },
       flush() { if (armed && state === 'speech') emit(); else { armed = false; reset(); if (o.onTimeout) o.onTimeout(); } },
       close() {
+        wkHold(false);
         armed = false;
         try { node && node.disconnect(); srcN && srcN.disconnect(); sink && sink.disconnect(); } catch (e) {}
         try { stream && stream.getTracks().forEach((t) => t.stop()); } catch (e) {}
@@ -3966,6 +4021,7 @@ function getRandomPrompts(count = 4) {
     if (w.length > 30) return null;
     const hasOpen = w.some((x) => OPEN_V.has(x));
     let m;
+    { const rmc = rmParse(raw); if (rmc) return rmc; }   // reminders & alarms
     // ---- app ke andar ke commands (chat mein kuch save nahi hota)
     if (w.length <= 7 && !/(kya|what|why|kyu|kyon|explain|how)/.test(t)) {
       if (/(mode|theme|मोड|थीम)/.test(t) && /(dark|डार्क)/.test(t)) return { type: 'theme', dark: true, silent: true };
@@ -4088,7 +4144,9 @@ function getRandomPrompts(count = 4) {
     const hi = cmdHi(raw), R = (h, e) => (hi ? h : e);
     let reply = '', url = '', label = '';
     try {
-      if (cmd.type === 'app') {
+      if (/^remind/.test(cmd.type)) {
+        reply = rmReply(cmd, (a, b) => ((hi || RM_HI.test(raw)) ? a : b));
+      } else if (cmd.type === 'app') {
         const a = cmd.app;
         url = cmd.q ? SEARCH_URL(a[0], cmd.q) : a[2]; label = 'Open ' + a[1];
         reply = cmd.q ? R(a[1] + ' par “' + cmd.q + '” search kar raha hoon.', 'Searching ' + a[1] + ' for “' + cmd.q + '”.') : R(a[1] + ' khol raha hoon.', 'Opening ' + a[1] + '.');
@@ -4181,6 +4239,400 @@ function getRandomPrompts(count = 4) {
   });
   renderContacts();
 
+  // ======================================================================
+  // REMINDERS & ALARMS   "kal 7 baje doodh lena yaad dilao", "10 minute baad alarm"
+  //   Sab kuch is device (localStorage) mein. App khula ya background mein ho to bajta hai.
+  // ======================================================================
+  // <rm-parser>
+  const RM_NUM = { ek: 1, one: 1, do: 2, two: 2, teen: 3, three: 3, char: 4, chaar: 4, four: 4, paanch: 5, panch: 5, five: 5, chhe: 6, che: 6, chhah: 6, chah: 6, six: 6, saat: 7, seven: 7, aath: 8, eight: 8, nau: 9, nine: 9, das: 10, ten: 10, gyarah: 11, eleven: 11, barah: 12, baarah: 12, twelve: 12, pandrah: 15, bees: 20, tees: 30, 'एक': 1, 'दो': 2, 'तीन': 3, 'चार': 4, 'पांच': 5, 'पाँच': 5, 'छह': 6, 'छः': 6, 'सात': 7, 'आठ': 8, 'नौ': 9, 'दस': 10, 'ग्यारह': 11, 'बारह': 12 };
+  const RM_NW = Object.keys(RM_NUM).sort((a, b) => b.length - a.length).join('|');
+  const RM_WD = { sunday: 0, ravivar: 0, itvar: 0, 'रविवार': 0, monday: 1, mon: 1, somvar: 1, somwar: 1, 'सोमवार': 1, tuesday: 2, tue: 2, tues: 2, mangalvar: 2, mangalwar: 2, 'मंगलवार': 2, wednesday: 3, wed: 3, budhvar: 3, budhwar: 3, 'बुधवार': 3, thursday: 4, thu: 4, thur: 4, thurs: 4, guruvar: 4, guruwar: 4, veervar: 4, brihaspativar: 4, 'गुरुवार': 4, friday: 5, fri: 5, shukravar: 5, shukrawar: 5, 'शुक्रवार': 5, saturday: 6, shanivar: 6, shaniwar: 6, 'शनिवार': 6 };
+  const RM_WDW = Object.keys(RM_WD).sort((a, b) => b.length - a.length).join('|');
+  const RM_STOP = new Set('to that about for ko ki ke liye ka hai hain set kar karo kardo do dena de dijiye lagao laga lagana bana banao mujhe mujhko muje please plz pls me a an the at on in tak se aur then and jarvis hey hi hello ok okay zara jara bhi cancel delete remove hata hatao hatado band bandh clear mita mitao mitado कृपया को की के लिए का है मुझे करो दो'.split(' '));
+  const RM_STOP_Q = new Set('my mera meri mere all sab sabhi saare sare every har the this that wala wali ye wo is us'.split(' '));
+
+  function rmNorm(raw) {
+    return ' ' + String(raw || '').toLowerCase()
+      .replace(/[०-९]/g, (d) => '०१२३४५६७८९'.indexOf(d))
+      .replace(/[“”"‘’`]/g, '')
+      .replace(/\b([ap])\.\s?m\.?/g, '$1m')
+      .replace(/(\d)\.(\d{2})(?=\s*(?:baje|bje|am|pm|बजे))/g, '$1:$2')
+      .replace(/[,;!?।|()\[\]{}]/g, ' ')
+      .replace(/\.(?=\s|$)/g, ' ')
+      .replace(/\s+/g, ' ').trim() + ' ';
+  }
+
+  function rmWhen(s0, now, alarm) {
+    let s = s0, rel = null, hh = null, mm = 0, ap = null, day = null, wd = null, part = null, rep = false, fixed = false;
+    const num = (x) => (/^\d/.test(x) ? parseFloat(x) : RM_NUM[x]);
+    const take = (re, fn) => { const m = s.match(re); if (!m) return false; if (fn(m) === false) return false; s = s.replace(re, ' '); return true; };
+    const N = '(\\d{1,3}(?:\\.\\d)?|' + RM_NW + ')';
+    const UNIT = '(sec|secs|second|seconds|min|mins|minute|minutes|minat|mint|मिनट|ghanta|ghante|ghnta|ghnte|hour|hours|hr|hrs|घंटा|घंटे|din|dino|day|days|दिन)';
+    const unitMs = (u) => (/^(sec|second)/.test(u) ? 1000 : /^(min|mint|minat|मिनट)/.test(u) ? 60000 : /^(ghan|ghn|hour|hr|घंट)/.test(u) ? 3600000 : 86400000);
+    const relSet = (ms) => { if (!(ms > 0) || ms > 366 * 86400000) return false; rel = ms; };
+
+    take(/\s(?:roz|rozana|daily|everyday|every\sday|har\sdin|रोज|रोज़|रोजाना|हर\sदिन)(?=\s)/, () => { rep = true; });
+
+    // ---- relative: "in 10 minutes", "10 minute baad", "aadhe ghante baad", "dedh ghante mein"
+    take(new RegExp('\\s(aadha|aadhe|adha|adhe|half(?:\\san)?|आधा|आधे|dedh|डेढ़|डेढ|dhai|ढाई)\\s(?:ghanta|ghante|hour|hours|घंटा|घंटे)(?:\\s(?:baad|bad|mein|me|later|बाद|में))?(?=\\s)'), (m) => relSet(/^(dedh|डेढ)/.test(m[1]) ? 5400000 : /^(dhai|ढाई)/.test(m[1]) ? 9000000 : 1800000))
+      || take(new RegExp('\\s(?:in|after)\\s+' + N + '\\s?' + UNIT + '(?:\\s(?:baad|bad|mein|me|later|बाद|में))?(?=\\s)'), (m) => { const n = num(m[1]); return n > 0 ? relSet(n * unitMs(m[2])) : false; })
+      || take(new RegExp('\\s' + N + '\\s?' + UNIT + '\\s(?:ke\\s)?(?:baad|bad|mein|me|later|बाद|में)(?=\\s)'), (m) => { const n = num(m[1]); return n > 0 ? relSet(n * unitMs(m[2])) : false; });
+
+    if (rel == null) {
+      // ---- absolute time
+      const set12 = (m) => { const h = +m[1], mi = m[2] ? +m[2] : 0; if (h < 1 || h > 12 || mi > 59) return false; hh = h; mm = mi; ap = m[3]; };
+      const set24 = (m) => { const h = +m[1], mi = m[2] ? +m[2] : 0; if (h > 23 || mi > 59) return false; hh = h; mm = mi; };
+      take(/\s(?:at\s)?(\d{1,2})(?:[: ](\d{2}))?\s?(am|pm)(?=\s)/, set12)
+        || take(/\s(?:at\s)?([01]?\d|2[0-3]):([0-5]\d)(?=\s)(?!\s(?:baje|bje|बजे))/, set24)
+        || take(new RegExp('\\s(sade|saade|साढ़े|साढे|sawa|sava|सवा|paune|poune|पौने)\\s(\\d{1,2}|' + RM_NW + ')(?:\\s(?:baje|bje|बजे))?(?=\\s)'), (m) => {
+          const n = num(m[2]); if (!(n >= 1 && n <= 12)) return false;
+          if (/^(sade|saade|साढ़े|साढे)/.test(m[1])) { hh = n; mm = 30; } else if (/^(sawa|sava|सवा)/.test(m[1])) { hh = n; mm = 15; } else { hh = n === 1 ? 12 : n - 1; mm = 45; }
+        })
+        || take(/\s(dedh|dhai|डेढ़|डेढ|ढाई)\s(?:baje|bje|बजे)(?=\s)/, (m) => { if (/^(dedh|डेढ)/.test(m[1])) { hh = 1; mm = 30; } else { hh = 2; mm = 30; } })
+        || take(/\s(?:at\s)?(\d{1,2})(?:[: ](\d{2}))?\s?(?:baje|bje|bajkar|oclock|o'clock|बजे)(?=\s)/, set24)
+        || take(new RegExp('\\s(' + RM_NW + ')\\s(?:baje|bje|बजे)(?=\\s)'), (m) => { const n = RM_NUM[m[1]]; if (!(n >= 1 && n <= 12)) return false; hh = n; mm = 0; })
+        || take(/\sat\s(\d{1,2})(?::(\d{2}))?(?=\s)/, set24);
+
+      // ---- din / part of day
+      take(/\s(?:day\safter\stomorrow|parso|parson|परसों|परसो)(?=\s)/, () => { day = 2; })
+        || take(/\s(?:tomorrow|tomorow|tommorow|tmrw|tmr|kal|कल)(?=\s)/, () => { day = 1; })
+        || take(/\s(?:today|aaj|आज)(?=\s)/, () => { day = 0; })
+        || take(new RegExp('\\s(?:next\\s)?(' + RM_WDW + ')(?=\\s)'), (m) => { wd = RM_WD[m[1]]; });
+      if (take(/\s(?:tonight)(?=\s)/, () => { part = 'n'; if (day == null) day = 0; })) { /* ok */ }
+      else take(/\s(subah|subha|savere|morning|सुबह|सवेरे|dopahar|dophar|afternoon|दोपहर|shaam|sham|evening|शाम|raat|rat|night|रात)(?=\s)/, (m) => {
+        const w = m[1]; part = /^(subah|subha|savere|morning|सुबह|सवेरे)/.test(w) ? 'm' : /^(dopahar|dophar|afternoon|दोपहर)/.test(w) ? 'a' : /^(shaam|sham|evening|शाम)/.test(w) ? 'e' : 'n';
+      });
+    }
+
+    let at = null;
+    if (rel != null) at = now + rel;
+    else {
+      if (hh == null) {
+        if (part == null) return { err: 'none' };
+        const df = { m: [8, 0], a: [13, 0], e: [18, 0], n: [21, 0] }[part];
+        hh = df[0]; mm = df[1]; fixed = true;
+      }
+      let hours;
+      if (ap) hours = [(hh % 12) + (ap === 'pm' ? 12 : 0)];
+      else if (fixed || hh >= 13 || hh === 0) hours = [hh];
+      else if (part) hours = [{ m: hh % 12, a: hh === 12 ? 12 : (hh <= 6 ? hh + 12 : hh), e: (hh % 12) + 12, n: hh === 12 ? 0 : (hh >= 6 ? hh + 12 : hh) }[part]];
+      else if (day != null || wd != null) hours = [alarm ? (hh >= 4 && hh <= 11 ? hh : (hh === 12 ? 12 : (hh % 12) + 12)) : (hh >= 1 && hh <= 6 ? hh + 12 : hh)];
+      else hours = (alarm && hh >= 4 && hh <= 11) ? [hh] : (hh === 12 ? [0, 12] : [hh, hh + 12]);
+      const mk = (off, h) => { const d = new Date(now); d.setDate(d.getDate() + off); d.setHours(h, mm, 0, 0); return d.getTime(); };
+      if (wd != null) { const off = (wd - new Date(now).getDay() + 7) % 7; at = mk(off, hours[0]); if (at <= now) at = mk(off + 7, hours[0]); }
+      else if (day != null) { at = mk(day, hours[0]); if (at <= now) return { err: 'past' }; }
+      else { const c = []; [0, 1].forEach((off) => hours.forEach((h) => { const t = mk(off, h); if (t > now) c.push(t); })); at = Math.min.apply(null, c); }
+    }
+    return { at, rest: s, rep, rel: rel != null };
+  }
+
+  function rmMsg(rest, alarm, forCancel) {
+    let s = ' ' + String(rest || '').trim() + ' ';
+    s = s.replace(/\s(?:yaad\s?(?:dil|kar)\w*|याद\s?(?:दिल|कर)\S*|reminders?|alarms?|रिमाइंडर|अलार्म|remind(?:\sme)?|wake\s(?:me\s)?up|wake\sme|jaga\s?(?:o|na|dena|do|de|dijiye)|utha\s?(?:o|na|dena|do|de|dijiye)|जगा\S*|उठा\S*)(?=\s)/g, ' ');
+    let w = s.split(/\s+/).filter(Boolean);
+    const bad = (x) => RM_STOP.has(x) || (forCancel && RM_STOP_Q.has(x));
+    while (w.length && bad(w[0])) w.shift();
+    while (w.length && bad(w[w.length - 1])) w.pop();
+    let out = w.join(' ').slice(0, 80).trim();
+    if (!forCancel && !out) out = alarm ? 'Alarm' : 'Reminder';
+    return forCancel ? out : out.charAt(0).toUpperCase() + out.slice(1);
+  }
+
+  function rmParse(raw) {
+    const s = rmNorm(raw);
+    if (s.length > 280) return null;
+    const strong = /\s(?:remind|reminders?|alarms?|रिमाइंडर|अलार्म)(?=\s)|\syaad\s?(?:dil|kar)\w*(?=\s)|\sयाद\s?(?:दिल|कर)\S*(?=\s)/.test(s);
+    const weak = /\sjaga\s?(?:o|na|dena|do|de|dijiye)(?=\s)|\sutha\s?(?:o|na|dena|do|de|dijiye)(?=\s)|\swake\s(?:me|up)(?=\s)|\sजगा\S*(?=\s)|\sउठा\S*(?=\s)/.test(s);
+    if (!strong && !weak) return null;
+    const alarm = /\s(?:alarms?|अलार्म)(?=\s)|\sjaga|\sutha|\swake\s|\sजगा|\sउठा/.test(s);
+    const q = /\s(?:kaise|kese|kaisey|how|why|kyun|kyu|kyon|explain|samjhao|samjha|meaning|matlab)(?=\s)/.test(s);
+    const hasNum = /\d/.test(s);
+    const listy = /\s(?:reminders?|alarms?|रिमाइंडर|अलार्म)(?=\s)/.test(s);
+    const makey = /\s(?:set|lagao|laga|lagana|bana|banao|add|create)(?=\s)/.test(s);
+    if (!q && listy && !hasNum && !makey && /\s(?:show|list|dikhao|dikha|batao|bata|dekho|dekhna|check|kaun|kitne|kitna|kab|when|what|which|saare|sare|all|my|mere|meri|pending|upcoming)(?=\s)/.test(s) && !/\s(?:cancel|delete|remove|hata|hatao|band|bandh|clear|mita|mitao|off|stop)(?=\s)/.test(s)) return { type: 'remindList' };
+    if (!q && listy && !makey && !hasNum && /\s(?:cancel|delete|remove|hata|hatao|hatado|band|bandh|clear|mita|mitao|mitado|रद्द|हटा\S*|बंद)(?=\s)/.test(s)) {
+      return { type: 'remindCancel', all: /\s(?:all|sab|sabhi|saare|sare|every|सब|सारे)(?=\s)/.test(s), q: rmMsg(s, true, true).toLowerCase() };
+    }
+    if (q) return null;
+    const w = rmWhen(s, Date.now(), alarm);
+    if (w.err === 'none') {
+      const imper = /\syaad\s?dil|\sremind\sme|\sयाद\s?दिल|\s(?:set|lagao|laga|lagana|bana|banao|add|create)(?=\s)/.test(s);
+      return strong && imper && s.split(' ').length <= 16 ? { type: 'remindAsk' } : null;
+    }
+    if (w.err === 'past') return { type: 'remindPast' };
+    return { type: 'remind', at: w.at, msg: rmMsg(w.rest, alarm, false), alarm, rep: w.rep };
+  }
+  // </rm-parser>
+
+  const RM_KEY = 'jarvis_reminders', RM_HI = /\b(yaad|dilao|dilana|dila|baad|kal|aaj|subah|shaam|raat|dopahar|ghante|ghanta|baje|karo|lagao|laga|jaga|batao|dikhao|hatao)\b|[\u0900-\u097f]/i;
+  let rms = (() => { try { const a = JSON.parse(localStorage.getItem(RM_KEY)); return Array.isArray(a) ? a.filter((r) => r && typeof r.id === 'string' && typeof r.t === 'string' && Number.isFinite(r.at)).slice(0, 80) : []; } catch (e) { return []; } })();
+  const rmSave = () => { try { localStorage.setItem(RM_KEY, JSON.stringify(rms)); } catch (e) {} };
+  const rmId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const rmPending = () => rms.filter((r) => r.st === 'p').sort((a, b) => a.at - b.at);
+  const rmP2 = (n) => String(n).padStart(2, '0');
+  const rmLocal = (t) => { const d = new Date(t); return d.getFullYear() + '-' + rmP2(d.getMonth() + 1) + '-' + rmP2(d.getDate()) + 'T' + rmP2(d.getHours()) + ':' + rmP2(d.getMinutes()); };
+  function rmFmt(at, hi) {
+    const d = new Date(at), n = new Date(), tm = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    const sd = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+    const diff = Math.round((sd(d) - sd(n)) / 86400000);
+    const dl = diff === 0 ? (hi ? 'aaj' : 'today') : diff === 1 ? (hi ? 'kal' : 'tomorrow') : d.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' });
+    return dl + ' ' + tm;
+  }
+  const rmPermState = () => ('Notification' in window ? Notification.permission : 'unsupported');
+  function rmAskPerm() {
+    try { if ('Notification' in window && Notification.permission === 'default') { const p = Notification.requestPermission(); if (p && p.then) p.then(syncRmPerm).catch(() => {}); } } catch (e) {}
+  }
+  function rmAdd(msg, at, alarm, rep) {
+    const r = { id: rmId(), t: String(msg).slice(0, 80), at, alarm: alarm ? 1 : 0, rep: rep ? 1 : 0, st: 'p' };
+    rms.push(r); rmSave(); rmSchedule(); renderReminders(); rmAskPerm();
+    return r;
+  }
+
+  // ---- bajna: timer + ring screen + sound + notification
+  let rmTimer = 0, rmCur = null, rmQueue = [], rmCtx = null, rmBeepT = 0;
+  function rmSchedule() {
+    clearTimeout(rmTimer);
+    const now = Date.now(), nx = rmPending().find((r) => r.at > now + 800);
+    if (!nx) return;
+    rmTimer = setTimeout(rmTick, Math.max(50, Math.min(nx.at - now, 2147000000)) + 30);
+  }
+  function rmTick() {
+    if (!rmCur) { const now = Date.now(), due = rmPending().find((r) => r.at <= now + 800); if (due) rmFire(due, now - due.at); }
+    rmSchedule();
+  }
+  function rmFire(r, late) {
+    const missed = late > 120000;
+    if (r.rep) { const d = new Date(r.at), now = Date.now(); let g = 0; while (d.getTime() <= now + 800 && g++ < 800) d.setDate(d.getDate() + 1); r.at = d.getTime(); }
+    else { r.st = 'd'; r.miss = missed ? 1 : 0; r.fa = Date.now(); }
+    rmSave(); renderReminders();
+    rmShowRing(r, missed);
+    if (document.visibilityState !== 'visible') rmNotify(r, missed);
+  }
+  const rmRingEl = $('rm-ring');
+  function rmShowRing(r, missed) {
+    if (rmCur) { rmQueue.push({ r, missed }); return; }
+    rmCur = { r, missed };
+    $('rm-ring-title').textContent = (r.alarm ? 'Alarm' : 'Reminder') + (missed ? ' · missed' : '');
+    $('rm-ring-msg').textContent = r.t;
+    $('rm-ring-sub').textContent = missed ? 'Was due ' + rmFmt(r.at) : new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    rmRingEl.querySelector('.rm-bell use').setAttribute('href', r.alarm ? '#i-alarm' : '#i-bell');
+    rmRingEl.hidden = false;
+    Back.push('rmring', rmDismiss);
+    if (document.visibilityState === 'visible') rmBeep(r.alarm ? 40 : 6);
+    if (voiceOn) { try { say((r.alarm ? 'Alarm. ' : 'Reminder. ') + r.t); } catch (e) {} }
+    setTimeout(() => { try { $('rm-dismiss').focus(); } catch (e) {} }, 60);
+  }
+  function rmBeep(sec) {
+    rmBeepStop();
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+      rmCtx = rmCtx || new AC();
+      if (rmCtx.state === 'suspended') rmCtx.resume().catch(() => {});
+      const end = Date.now() + sec * 1000;
+      const pulse = () => {
+        if (!rmCur || Date.now() > end) { rmBeepStop(); return; }
+        const t0 = rmCtx.currentTime;
+        [0, 0.2, 0.4].forEach((o, i) => {
+          const osc = rmCtx.createOscillator(), g = rmCtx.createGain();
+          osc.type = 'sine'; osc.frequency.value = i === 1 ? 1175 : 880;
+          g.gain.setValueAtTime(0.0001, t0 + o); g.gain.exponentialRampToValueAtTime(0.3, t0 + o + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + o + 0.16);
+          osc.connect(g); g.connect(rmCtx.destination); osc.start(t0 + o); osc.stop(t0 + o + 0.18);
+        });
+        try { if (navigator.vibrate) navigator.vibrate([200, 100, 200]); } catch (e) {}
+      };
+      pulse(); rmBeepT = setInterval(pulse, 1600);
+    } catch (e) {}
+  }
+  function rmBeepStop() { clearInterval(rmBeepT); rmBeepT = 0; }
+  function rmDismiss() {
+    if (!rmCur) return;
+    Back.release('rmring');
+    rmBeepStop(); rmRingEl.hidden = true; rmCur = null;
+    const q = rmQueue.shift();
+    if (q) rmShowRing(q.r, q.missed); else rmTick();
+  }
+  function rmSnooze(id, min) {
+    const r = rms.find((x) => x.id === id); if (!r) return;
+    if (r.rep) rms.push({ id: rmId(), t: r.t, at: Date.now() + min * 60000, alarm: r.alarm, rep: 0, st: 'p' });
+    else { r.at = Date.now() + min * 60000; r.st = 'p'; r.miss = 0; }
+    rmSave(); rmSchedule(); renderReminders();
+  }
+  async function rmNotify(r, missed) {
+    try {
+      if (!('Notification' in window) || Notification.permission !== 'granted') return;
+      const title = (r.alarm ? '⏰ Alarm' : '🔔 Reminder') + (missed ? ' (missed)' : '');
+      let reg = null; try { reg = 'serviceWorker' in navigator ? await navigator.serviceWorker.getRegistration() : null; } catch (e) {}
+      if (reg && reg.showNotification) {
+        await reg.showNotification(title, { body: r.t, tag: 'jv-rm-' + r.id, renotify: true, requireInteraction: true, icon: 'icon-192.png', badge: 'icon-192.png', vibrate: [200, 100, 200, 100, 400], data: { id: r.id }, actions: [{ action: 'snooze', title: 'Snooze 5 min' }, { action: 'done', title: 'Done' }] });
+      } else new Notification(title, { body: r.t, tag: 'jv-rm-' + r.id });
+    } catch (e) {}
+  }
+  $('rm-dismiss').addEventListener('click', rmDismiss);
+  $('rm-snooze').addEventListener('click', () => { if (rmCur) { rmSnooze(rmCur.r.id, 5); toast('Snoozed for 5 minutes'); } rmDismiss(); });
+  if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', (e) => {
+    const d = e.data || {}; if (d.type !== 'rm-action') return;
+    if (d.action === 'snooze') { rmSnooze(d.id, 5); if (rmCur && rmCur.r.id === d.id) rmDismiss(); toast('Snoozed for 5 minutes'); }
+    else if (d.action === 'done') { if (rmCur && rmCur.r.id === d.id) rmDismiss(); }
+    else { const r = rms.find((x) => x.id === d.id); if (r && !rmCur && r.st === 'd') rmShowRing(r, false); }
+  });
+  try { // notification se "Snooze" dabaya aur app band tha
+    const u = new URL(location.href), a = u.searchParams.get('rm'), id = u.searchParams.get('id');
+    if (a) { u.searchParams.delete('rm'); u.searchParams.delete('id'); history.replaceState(null, '', u.pathname + (u.search || '') + u.hash); if (a === 'snooze' && id) { rmSnooze(id, 5); setTimeout(() => toast('Snoozed for 5 minutes'), 1500); } }
+  } catch (e) {}
+
+  // ---- chat / voice se
+  function rmReply(cmd, R) {
+    const p = rmPending();
+    if (cmd.type === 'remindAsk') return R('Kab yaad dilau? Jaise bolo: “kal subah 7 baje” ya “10 minute baad”.', 'When should I remind you? For example: “tomorrow 7 am” or “in 10 minutes”.');
+    if (cmd.type === 'remindPast') return R('Ye time nikal chuka hai. Aane wala time batao, jaise “kal 7 baje”.', 'That time has already passed. Tell me an upcoming time, like “tomorrow at 7”.');
+    if (cmd.type === 'remindList') {
+      if (!p.length) return R('Abhi koi reminder nahi hai. Bolo: “kal 7 baje doodh lena yaad dilao”.', 'You have no reminders right now. Try: “remind me tomorrow at 7 to buy milk”.');
+      const hi = R(1, 0), it = p.slice(0, 5).map((r) => r.t + ' (' + rmFmt(r.at, hi) + ')').join('; ');
+      return R('Aapke reminders: ' + it + (p.length > 5 ? ' aur ' + (p.length - 5) + ' aur.' : '.'), 'Your reminders: ' + it + (p.length > 5 ? ' and ' + (p.length - 5) + ' more.' : '.'));
+    }
+    if (cmd.type === 'remindCancel') {
+      if (!p.length) return R('Koi active reminder nahi hai.', 'You have no active reminders.');
+      let del = [];
+      if (cmd.all) del = p;
+      else if (cmd.q) {
+        const tk = cmd.q.split(' ').filter((x) => x.length >= 3);
+        del = p.filter((r) => { const t = r.t.toLowerCase(); return t.includes(cmd.q) || (tk.length && tk.every((x) => t.includes(x))); });
+        if (!del.length) return R('Is naam ka reminder nahi mila. Tools → Reminders mein dekh lo.', 'I couldn’t find a reminder like that. Check Tools → Reminders.');
+      } else if (p.length === 1) del = p;
+      else return R('Kaun sa cancel karun? Bolo “sab reminders cancel” ya Tools → Reminders se delete karo.', 'Which one should I cancel? Say “cancel all reminders”, or delete it from Tools → Reminders.');
+      if (del.length > 1 && !cmd.all) del = [del[0]];
+      const ids = new Set(del.map((r) => r.id));
+      rms = rms.filter((r) => !ids.has(r.id)); rmSave(); rmSchedule(); renderReminders();
+      return del.length === 1 ? R('“' + del[0].t + '” cancel kar diya.', 'Cancelled “' + del[0].t + '”.') : R(del.length + ' reminders cancel kar diye.', 'Cancelled ' + del.length + ' reminders.');
+    }
+    if (p.length >= 50) return R('50 reminders ho chuke hain. Pehle kuch delete karo (Tools → Reminders).', 'You already have 50 reminders. Please delete a few first (Tools → Reminders).');
+    const r = rmAdd(cmd.msg, cmd.at, cmd.alarm, cmd.rep), hi = R(1, 0);
+    const when = (cmd.rep ? R('har roz ', 'every day at ') : '') + (cmd.rep ? new Date(cmd.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : rmFmt(cmd.at, hi));
+    const nm = /^(Reminder|Alarm)$/.test(cmd.msg) ? '' : ': “' + cmd.msg + '”';
+    let out = cmd.alarm ? R('Alarm set: ' + when + nm + '.', 'Alarm set for ' + when + nm + '.') : R('Theek hai, ' + when + ' yaad dilaunga' + nm + '.', 'Done. I’ll remind you ' + when + nm + '.');
+    let first = false; try { first = !localStorage.getItem('jv_rm_note'); if (first) localStorage.setItem('jv_rm_note', '1'); } catch (e) {}
+    if (rmPermState() !== 'granted' && rmPermState() !== 'unsupported') out += R(' Notification allow kar do (Tools → Reminders), taaki app background mein ho tab bhi dikhe.', ' Please allow notifications (Tools → Reminders) so it shows even when the app is in the background.');
+    if (first) out += R(' Dhyan rahe: reminder tabhi bajega jab JARVIS khula ho ya background mein chal raha ho.', ' Note: it rings only while JARVIS is open or running in the background.');
+    return out;
+  }
+
+  // ---- Tools page: Reminders section
+  const rmListEl = $('rm-list'), rmTextEl = $('rm-text'), rmWhenEl = $('rm-when'), rmPermVal = $('rm-perm-val');
+  function syncRmPerm() {
+    if (!rmPermVal) return;
+    const st = rmPermState();
+    rmPermVal.textContent = st === 'granted' ? 'On' : st === 'denied' ? 'Blocked' : st === 'unsupported' ? 'Not supported' : 'Tap to allow';
+  }
+  function renderReminders() {
+    if (!rmListEl) return;
+    rmListEl.replaceChildren();
+    const pend = rmPending(), done = rms.filter((r) => r.st === 'd').sort((a, b) => (b.fa || b.at) - (a.fa || a.at)).slice(0, 4);
+    if (!pend.length && !done.length) { const p = document.createElement('p'); p.className = 'mem-empty'; p.textContent = 'No reminders yet. Add one below, or say “kal 7 baje doodh lena yaad dilao”.'; rmListEl.appendChild(p); }
+    const add = (r, past) => {
+      const row = document.createElement('div'); row.className = 'rm-item' + (past ? ' past' : '');
+      const ic = document.createElement('span'); ic.className = 'rm-ic'; ic.innerHTML = '<svg class="ic" aria-hidden="true"><use href="#' + (r.alarm ? 'i-alarm' : 'i-bell') + '"/></svg>';
+      const tx = document.createElement('span'); tx.className = 'rm-tx';
+      const b = document.createElement('b'); b.textContent = r.t;
+      const sm = document.createElement('small'); sm.textContent = (r.rep ? 'Daily · ' : '') + rmFmt(r.at) + (past ? (r.miss ? ' · missed' : ' · done') : '');
+      tx.append(b, sm);
+      const x = document.createElement('button'); x.type = 'button'; x.setAttribute('aria-label', 'Delete reminder'); x.textContent = '×';
+      x.addEventListener('click', () => { rms = rms.filter((q) => q.id !== r.id); rmSave(); rmSchedule(); renderReminders(); });
+      row.append(ic, tx, x); rmListEl.appendChild(row);
+    };
+    pend.forEach((r) => add(r, false)); done.forEach((r) => add(r, true));
+    syncRmPerm();
+  }
+  function rmDefaultWhen() { const t = Date.now() + 3600000; return rmLocal(Math.ceil(t / 300000) * 300000); }
+  if (rmWhenEl) { rmWhenEl.value = rmDefaultWhen(); rmWhenEl.min = rmLocal(Date.now()); }
+  $('rm-add').addEventListener('click', () => {
+    const t = rmTextEl.value.trim(), at = new Date(rmWhenEl.value).getTime();
+    if (!t) { toast('Write what to remind you about'); return; }
+    if (!Number.isFinite(at)) { toast('Pick a date and time'); return; }
+    if (at <= Date.now() + 5000) { toast('Pick a time in the future'); return; }
+    if (rmPending().length >= 50) { toast('Too many reminders. Delete a few first.'); return; }
+    rmAdd(t, at, false, false); rmTextEl.value = ''; rmWhenEl.value = rmDefaultWhen(); rmWhenEl.min = rmLocal(Date.now());
+    toast('Reminder set for ' + rmFmt(at));
+  });
+  rmTextEl.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); $('rm-add').click(); } });
+  $('rm-perm').addEventListener('click', async () => {
+    const st = rmPermState();
+    if (st === 'unsupported') { toast('Notifications are not supported in this browser.'); return; }
+    if (st === 'denied') { toast('Notifications are blocked. Allow them in your browser or app settings.'); return; }
+    try { if (st === 'default') await Notification.requestPermission(); } catch (e) {}
+    syncRmPerm();
+    if (rmPermState() === 'granted') { rmNotify({ id: 'test', t: 'Notifications are working.', alarm: 0 }, false); toast('Test notification sent'); }
+  });
+  // app band tha aur time nikal gaya? Khulte hi / wapas aate hi dikhao
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') rmTick(); });
+  window.addEventListener('focus', rmTick);
+  window.addEventListener('pageshow', rmTick);
+  setInterval(rmTick, 15000);
+  rms = rms.filter((r) => r.st === 'p' || Date.now() - (r.fa || r.at) < 3 * 86400000);
+  renderReminders(); rmSchedule();
+  setTimeout(rmTick, document.getElementById('splash') ? 1500 : 400);
+
+  // ======================================================================
+  // WAKE WORD   "Hey Jarvis" / "Open Jarvis" bolo -> voice mode khul jaye
+  //   Chrome (Android) ka SpeechRecognition use hota hai. Sirf tab jab app khula ho aur screen on ho.
+  // ======================================================================
+  const WK_SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const WK_NAME = 'jarvis|jarvish|jarwis|jarves|jaarvis|jarvice|जार्विस|जारविस|जार्विश|जरविस|यारविस';
+  const WK_RE = new RegExp('(?:^|\\s)(?:hey|hay|hi|hello|ok|okay|open|start|launch|wake up|suno|are|arre|uth|khol|kholo|हे|हेय|हाय|ओपन|ओके|सुनो|अरे|खोलो)\\s+(?:' + WK_NAME + ')(?=\\s|$)|^\\s*(?:' + WK_NAME + ')(?:\\s+(?:ji|open|suno|sun|khol|kholo|uth|wake up))?\\s*$');
+  let wkRec = null, wkRun = false, wkTimer = 0, wkFails = 0, wkT0 = 0, wkMicBusy = false, wkGiveUp = false, wkHitAt = 0;
+  const wkSupported = () => !!WK_SR && HAS_MIC;
+  const wkWanted = () => S.wake === true && wkSupported() && !wkMicBusy && !voiceOn && !wkGiveUp && document.visibilityState === 'visible';
+  function wkStop() {
+    clearTimeout(wkTimer);
+    const r = wkRec; wkRec = null; wkRun = false;
+    if (r) { r.onresult = r.onerror = r.onend = null; try { r.abort(); } catch (e) {} }
+  }
+  function wkRefresh() { if (wkWanted()) wkStart(); else wkStop(); }
+  function wkHold(on) { wkMicBusy = !!on; if (on) wkStop(); else setTimeout(wkRefresh, 900); }   // mic koi aur use kar raha ho to wake word ruk jata hai
+  function wkHit() {
+    if (Date.now() - wkHitAt < 3000) return;
+    wkHitAt = Date.now(); wkStop();
+    try { if (navigator.vibrate) navigator.vibrate(40); } catch (e) {}
+    setTimeout(() => { if (!voiceOn && S.wake === true) openVoice(); }, 350);
+  }
+  function wkStart() {
+    if (wkRun || !wkWanted()) return;
+    try {
+      const r = new WK_SR();
+      r.continuous = true; r.interimResults = true; r.maxAlternatives = 3; r.lang = 'en-IN';
+      r.onresult = (e) => {
+        for (let i = e.resultIndex; i < e.results.length; i++) {
+          for (let k = 0; k < e.results[i].length; k++) {
+            const t = String(e.results[i][k].transcript || '').toLowerCase().replace(/[^\p{L}\p{M}\p{N}\s]/gu, ' ').replace(/\s+/g, ' ').trim();
+            if (t && WK_RE.test(t)) { wkHit(); return; }
+          }
+        }
+      };
+      r.onerror = (e) => {
+        const er = e && e.error;
+        if (er === 'not-allowed' || er === 'service-not-allowed') { S.wake = false; saveSettings(); syncSettingsUI(); wkStop(); toast('Wake word needs microphone permission. Allow it, then turn it on again.'); }
+        else if (er === 'language-not-supported') { S.wake = false; saveSettings(); syncSettingsUI(); wkStop(); toast('Wake word is not supported on this device.'); }
+      };
+      r.onend = () => {
+        wkRun = false; wkRec = null;
+        if (!wkWanted()) return;
+        const quick = Date.now() - wkT0 < 2000;
+        wkFails = quick ? wkFails + 1 : 0;
+        if (wkFails > 6) { wkGiveUp = true; toast('Wake word paused. Toggle it in Settings to try again.'); return; }
+        wkTimer = setTimeout(wkStart, quick ? Math.min(400 * wkFails, 4000) : 250);
+      };
+      wkT0 = Date.now(); wkRec = r; wkRun = true; r.start();
+    } catch (e) { wkRun = false; wkRec = null; }
+  }
+  function wkToggle() {
+    if (S.wake === true) { S.wake = false; saveSettings(); wkStop(); toast('Wake word off'); return; }
+    if (!wkSupported()) { toast('Wake word works in Chrome on Android. This browser doesn’t support it.'); return; }
+    S.wake = true; wkGiveUp = false; wkFails = 0; saveSettings();
+    wkStart();    // mic permission yahin maangi jayegi
+    toast('Wake word on. Say “Hey Jarvis”.');
+  }
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { wkGiveUp = false; wkFails = 0; } wkRefresh(); });
+  setTimeout(wkRefresh, 2600);
+
   function startRename(chat, btn) {
     const inp = document.createElement('input');
     inp.className = 'hist-edit'; inp.value = chat.title || ''; inp.maxLength = 40;
@@ -4212,7 +4664,7 @@ function getRandomPrompts(count = 4) {
       if (o[2]) { const d = document.createElement('i'); d.className = 's-dot'; d.style.setProperty('--c', o[2]); v.appendChild(d); }
       v.appendChild(document.createTextNode(o[1]));
     });
-    const tg = { cmds: S.cmds !== false, autoread: S.autoread === 'on', barge: (() => { try { return localStorage.getItem('jarvis_barge') !== '0'; } catch (e) { return true; } })(), dark: isDark() };
+    const tg = { cmds: S.cmds !== false, autoread: S.autoread === 'on', barge: (() => { try { return localStorage.getItem('jarvis_barge') !== '0'; } catch (e) { return true; } })(), dark: isDark(), wake: S.wake === true };
     setDlg.querySelectorAll('[data-toggle]').forEach((r) => r.setAttribute('aria-checked', String(!!tg[r.dataset.toggle])));
     document.documentElement.style.setProperty('--fs', S.size);
     document.documentElement.dataset.accent = S.accent;
@@ -4285,6 +4737,7 @@ function getRandomPrompts(count = 4) {
     else if (k === 'cmds') { S.cmds = S.cmds === false; saveSettings(); toast(S.cmds === false ? 'Commands off' : 'Commands on'); }
     else if (k === 'barge') { vBargeBtn.click(); }          // wahi purana logic (storage + voice mode)
     else if (k === 'dark') { themeBtn.click(); }
+    else if (k === 'wake') { wkToggle(); }
     try { if (navigator.vibrate) navigator.vibrate(6); } catch (err) {}
     syncSettingsUI();
   });
