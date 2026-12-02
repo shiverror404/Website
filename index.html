@@ -102,97 +102,103 @@
 
   /* =====================================================================
      IRON MAN THEME — Accent colour > "Iron Man"
-     Arc-reactor red + gold, black-crimson armour surfaces, hex-grid HUD.
+     Classic suit palette: candy-apple red body + rich gold trim, armoured
+     helmet artwork, arc-reactor glow, hex-grid HUD.
+     Custom photo: put a file named ironman-bg.jpg next to index.html.
      ===================================================================== */
   html[data-accent="ironman"] {
-    --bg: #080204; --surface: #170609; --surface-2: #260b10; --line: #4d171c;
-    --text: #fff3e6; --muted: #cfa28f;
-    --accent: #ff2d2d; --accent-2: #ffc23d; --on-accent: #1c0305; --user-bg: #8a0f17;
-    --focus: rgba(255, 194, 61, 0.30);
-    --glow-soft: color-mix(in srgb, var(--accent) 18%, transparent);
-    --glow: color-mix(in srgb, var(--accent) 42%, transparent);
-    --glow-strong: color-mix(in srgb, var(--accent-2) 50%, transparent);
-    --panel: linear-gradient(180deg, color-mix(in srgb, var(--accent) 11%, var(--surface)) 0%, color-mix(in srgb, var(--surface) 92%, #000) 100%);
-    --edge: color-mix(in srgb, var(--accent-2) 38%, color-mix(in srgb, var(--accent) 40%, transparent));
-    --tk-c: #8a6a60; --tk-s: #ffd479; --tk-n: #ff8a5b; --tk-k: #ff6b6b; --tk-f: #ffc23d;
+    --bg: #090204; --surface: #1a0709; --surface-2: #2a0b0f; --line: #5a1a1d;
+    --text: #fff4de; --muted: #d2a58f;
+    --accent: #d81e27; --accent-2: #f7b733; --on-accent: #2a0507; --user-bg: #9b0f16;
+    --focus: rgba(247, 183, 51, 0.32);
+    --glow-soft: color-mix(in srgb, var(--accent) 20%, transparent);
+    --glow: color-mix(in srgb, var(--accent) 46%, transparent);
+    --glow-strong: color-mix(in srgb, var(--accent-2) 52%, transparent);
+    --panel: linear-gradient(180deg, color-mix(in srgb, var(--accent) 13%, var(--surface)) 0%, color-mix(in srgb, var(--surface) 92%, #000) 100%);
+    --edge: color-mix(in srgb, var(--accent-2) 62%, transparent);
+    --tk-c: #8a6a60; --tk-s: #ffd479; --tk-n: #ff8a5b; --tk-k: #ff6b6b; --tk-f: #f7b733;
   }
   html[data-theme="light"][data-accent="ironman"] {
-    --bg: #fbf1e8; --surface: #fffaf4; --surface-2: #f6e3d3; --line: #e4c4ac;
+    --bg: #fbf1e6; --surface: #fffaf3; --surface-2: #f7e4d2; --line: #e6c6a8;
     --text: #2a0c0e; --muted: #8a5a4a;
-    --accent: #c4151c; --accent-2: #b97a00; --on-accent: #fff; --user-bg: #b3121a;
-    --focus: rgba(196, 21, 28, 0.22);
+    --accent: #b3121a; --accent-2: #b8830a; --on-accent: #fff; --user-bg: #a8121a;
+    --focus: rgba(179, 18, 26, 0.22);
     --edge: color-mix(in srgb, var(--accent) 40%, transparent);
   }
-  /* hex-grid armour plating behind everything */
+  /* layers: helmet artwork + hex-grid armour plating */
   html[data-accent="ironman"] body {
     background-color: var(--bg);
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='97' viewBox='0 0 56 97' fill='none' stroke='%23ffc23d' stroke-opacity='.07' stroke-width='1'%3E%3Cpath d='M28 1l27 15.5v31L28 63 1 47.5v-31zM28 63v33M1 47.5L-26 63M55 47.5L82 63'/%3E%3C/svg%3E");
-    background-size: 56px 97px;
+    background-image: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20500%20580'%3E%3Cdefs%3E%3ClinearGradient%20id='g'%20x1='0'%20y1='0'%20x2='0'%20y2='1'%3E%3Cstop%20offset='0'%20stop-color='%23fff0b8'/%3E%3Cstop%20offset='.35'%20stop-color='%23f7b733'/%3E%3Cstop%20offset='1'%20stop-color='%238a5a10'/%3E%3C/linearGradient%3E%3ClinearGradient%20id='r'%20x1='0'%20y1='0'%20x2='0'%20y2='1'%3E%3Cstop%20offset='0'%20stop-color='%23ec3a40'/%3E%3Cstop%20offset='.55'%20stop-color='%23b3121a'/%3E%3Cstop%20offset='1'%20stop-color='%235a0509'/%3E%3C/linearGradient%3E%3CradialGradient%20id='h'%20cx='.5'%20cy='.45'%20r='.55'%3E%3Cstop%20offset='0'%20stop-color='%23ffb02e'%20stop-opacity='.55'/%3E%3Cstop%20offset='1'%20stop-color='%23d81e27'%20stop-opacity='0'/%3E%3C/radialGradient%3E%3Cfilter%20id='b'%20x='-40%25'%20y='-40%25'%20width='180%25'%20height='180%25'%3E%3CfeGaussianBlur%20stdDeviation='5'/%3E%3C/filter%3E%3C/defs%3E%3Ccircle%20cx='250'%20cy='270'%20r='250'%20fill='url(%23h)'/%3E%3Cg%20fill='none'%20stroke='%23f7b733'%20stroke-opacity='.35'%3E%3Ccircle%20cx='250'%20cy='270'%20r='238'%20stroke-width='1.2'%20stroke-dasharray='3%209'/%3E%3Ccircle%20cx='250'%20cy='270'%20r='214'%20stroke-width='1.6'%20stroke-dasharray='90%2014%2030%2014'/%3E%3C/g%3E%3Cg%20transform='translate(50%2040)'%20opacity='.2'%3E%3Cpath%20d='M200%2018C292%2018%20348%2080%20352%20172L347%20300C344%20362%20300%20432%20250%20458H150C100%20432%2056%20362%2053%20300L48%20172C52%2080%20108%2018%20200%2018Z'%20fill='url(%23r)'%20stroke='%23f7b733'%20stroke-width='3'/%3E%3Cpath%20d='M200%2066C264%2066%20310%20108%20314%20180L308%20292C302%20342%20272%20394%20238%20420L200%20436L162%20420C128%20394%2098%20342%2092%20292L86%20180C90%20108%20136%2066%20200%2066Z'%20fill='url(%23g)'%20stroke='%233a0d06'%20stroke-width='3'/%3E%3Cpath%20d='M92%20168Q200%20120%20308%20168L304%20188Q200%20146%2096%20188Z'%20fill='url(%23r)'%20stroke='%233a0d06'%20stroke-width='2'/%3E%3Cg%20stroke='%233a0d06'%20stroke-width='2.5'%20fill='none'%20stroke-linecap='round'%3E%3Cpath%20d='M200%20196V334'/%3E%3Cpath%20d='M120%20250Q110%20300%20150%20372'/%3E%3Cpath%20d='M280%20250Q290%20300%20250%20372'/%3E%3Cpath%20d='M168%20352H232M174%20366H226M182%20380H218'/%3E%3Cpath%20d='M200%2066V120'/%3E%3C/g%3E%3Cg%20filter='url(%23b)'%20fill='%23fff7d6'%3E%3Cpath%20d='M114%20196L180%20210L174%20234L108%20220Z'/%3E%3Cpath%20d='M286%20196L220%20210L226%20234L292%20220Z'/%3E%3C/g%3E%3Cg%20fill='%23fffdf0'%3E%3Cpath%20d='M114%20196L180%20210L174%20234L108%20220Z'/%3E%3Cpath%20d='M286%20196L220%20210L226%20234L292%20220Z'/%3E%3C/g%3E%3Cpath%20d='M60%20150L20%20120M340%20150L380%20120'%20stroke='%23f7b733'%20stroke-width='2'%20opacity='.7'/%3E%3C/g%3E%3C/svg%3E"), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='97' viewBox='0 0 56 97' fill='none' stroke='%23f7b733' stroke-opacity='.075' stroke-width='1'%3E%3Cpath d='M28 1l27 15.5v31L28 63 1 47.5v-31zM28 63v33M1 47.5L-26 63M55 47.5L82 63'/%3E%3C/svg%3E");
+    background-repeat: no-repeat, repeat;
+    background-position: center 54%, 0 0;
+    background-size: min(128vw, 720px) auto, 56px 97px;
   }
   html[data-theme="light"][data-accent="ironman"] body { background-image: none; }
-  /* background glow: reactor-blue-white core swapped for red/gold heat */
+  /* optional personal photo (ironman-bg.jpg), sits behind the UI */
+  html[data-accent="ironman"] .app::before {
+    content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+    background: linear-gradient(180deg, rgba(9,2,4,.55), rgba(9,2,4,.25) 40%, rgba(9,2,4,.7)), url("ironman-bg.jpg") center / cover no-repeat;
+    opacity: .5;
+  }
+  html[data-theme="light"][data-accent="ironman"] .app::before { display: none; }
   html[data-accent="ironman"] body::before {
     background:
-      radial-gradient(52% 30% at 50% 24%, color-mix(in srgb, var(--accent-2) 20%, transparent), transparent 70%),
-      radial-gradient(70% 40% at 50% 24%, color-mix(in srgb, var(--accent) 24%, transparent), transparent 74%),
-      radial-gradient(70% 40% at 50% 115%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 70%),
+      radial-gradient(50% 28% at 50% 24%, color-mix(in srgb, var(--accent-2) 22%, transparent), transparent 70%),
+      radial-gradient(75% 42% at 50% 30%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 74%),
+      radial-gradient(75% 40% at 50% 115%, color-mix(in srgb, var(--accent) 26%, transparent), transparent 70%),
       radial-gradient(45% 30% at 0% 55%, color-mix(in srgb, var(--accent-2) 10%, transparent), transparent 72%),
-      radial-gradient(45% 30% at 100% 70%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 72%);
+      radial-gradient(45% 30% at 100% 70%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 72%);
   }
-  /* circuit traces: red to gold gradient instead of flat colour */
   html[data-accent="ironman"] body::after {
-    background: linear-gradient(180deg, var(--accent-2), var(--accent) 45%, var(--accent-2) 100%);
-    opacity: .55;
+    background: linear-gradient(180deg, var(--accent-2), var(--accent) 50%, var(--accent-2));
+    opacity: .5;
   }
-  /* arc reactor orb: faster heartbeat, red-gold sweep, white-hot core */
   html[data-accent="ironman"] .orb::before {
-    background: radial-gradient(circle, color-mix(in srgb, var(--accent-2) 60%, transparent) 0%, var(--glow) 26%, transparent 62%);
+    background: radial-gradient(circle, color-mix(in srgb, var(--accent-2) 62%, transparent) 0%, var(--glow) 26%, transparent 62%);
     animation-duration: 2.8s;
   }
   html[data-accent="ironman"] .orb::after {
-    background: conic-gradient(from 0deg, transparent 0 30%, var(--accent) 62%, var(--accent-2) 90%, #fff 100%);
+    background: conic-gradient(from 0deg, transparent 0 30%, var(--accent) 60%, var(--accent-2) 90%, #fff6d0 100%);
     animation-duration: 4s;
   }
   html[data-accent="ironman"] .avatar.lg {
-    box-shadow: 0 0 0 2px var(--accent-2), 0 0 0 5px color-mix(in srgb, var(--accent) 30%, transparent), 0 0 34px color-mix(in srgb, var(--accent-2) 55%, transparent), 0 0 70px var(--glow);
+    box-shadow: 0 0 0 2px var(--accent-2), 0 0 0 5px color-mix(in srgb, var(--accent) 38%, transparent), 0 0 34px color-mix(in srgb, var(--accent-2) 55%, transparent), 0 0 70px var(--glow);
   }
   html[data-accent="ironman"] .ring {
-    background: repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--accent-2) 90%, transparent) 0 1.4deg, transparent 1.4deg 7.5deg);
+    background: repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--accent-2) 92%, transparent) 0 1.4deg, transparent 1.4deg 7.5deg);
     animation-duration: 48s;
   }
-  html[data-accent="ironman"] .hud-a { border-color: color-mix(in srgb, var(--accent-2) 60%, transparent); box-shadow: 0 0 22px color-mix(in srgb, var(--accent) 30%, transparent), inset 0 0 22px var(--glow-soft); }
-  html[data-accent="ironman"] .hud-b { border-color: color-mix(in srgb, var(--accent) 40%, transparent); }
-  /* heading: molten gold-to-red metal with a slow sheen */
+  html[data-accent="ironman"] .hud-a { border-color: color-mix(in srgb, var(--accent-2) 65%, transparent); box-shadow: 0 0 22px color-mix(in srgb, var(--accent) 34%, transparent), inset 0 0 22px var(--glow-soft); }
+  html[data-accent="ironman"] .hud-b { border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
+  /* heading: polished gold melting into suit red */
   html[data-accent="ironman"] .empty h2 {
-    background: linear-gradient(100deg, #fff6df 0%, #ffd56a 24%, #ff7a2e 52%, #ff2d2d 74%, #ffd56a 100%);
-    background-size: 220% 100%;
+    background: linear-gradient(180deg, #fff3c2 0%, #f9c84a 34%, #f0a21f 52%, #d81e27 88%);
     -webkit-background-clip: text; background-clip: text; color: transparent;
-    filter: drop-shadow(0 0 18px color-mix(in srgb, var(--accent) 55%, transparent));
-    animation: im-sheen 7s ease-in-out infinite alternate;
+    filter: drop-shadow(0 2px 14px color-mix(in srgb, var(--accent) 60%, transparent));
+    animation: none;
   }
-  html[data-theme="light"][data-accent="ironman"] .empty h2 { background: linear-gradient(100deg, #7a0b10, #c4151c 50%, #b97a00); -webkit-background-clip: text; background-clip: text; filter: none; animation: none; }
-  @keyframes im-sheen { to { background-position: 100% 0; } }
-  /* top bar + panels: gold hairline with red under-glow */
-  html[data-accent="ironman"] .topbar::after { left: 8%; right: 8%; height: 2px; background: linear-gradient(90deg, transparent, var(--accent), var(--accent-2), var(--accent), transparent); box-shadow: 0 0 16px var(--accent), 0 0 30px color-mix(in srgb, var(--accent-2) 40%, transparent); }
-  html[data-accent="ironman"] .topbar { box-shadow: 0 0 30px var(--glow-soft), inset 0 1px 0 rgba(255,214,120,.14), inset 0 -16px 24px -16px var(--glow); }
-  html[data-accent="ironman"] .qs { box-shadow: 0 0 36px var(--glow-soft), inset 0 0 36px var(--glow-soft), inset 0 1px 0 rgba(255,214,120,.14); }
+  html[data-theme="light"][data-accent="ironman"] .empty h2 { background: linear-gradient(180deg, #7a0b10, #b3121a 60%, #b8830a); -webkit-background-clip: text; background-clip: text; filter: none; }
+  html[data-accent="ironman"] .empty p { color: color-mix(in srgb, var(--accent-2) 38%, var(--muted)); }
+  /* top bar + panels: gold trim, red heat */
+  html[data-accent="ironman"] .topbar::after { left: 8%; right: 8%; background: linear-gradient(90deg, transparent, var(--accent), var(--accent-2), var(--accent), transparent); box-shadow: 0 0 16px var(--accent), 0 0 30px color-mix(in srgb, var(--accent-2) 45%, transparent); }
+  html[data-accent="ironman"] .topbar { box-shadow: 0 0 30px var(--glow-soft), inset 0 1px 0 rgba(255,214,120,.2), inset 0 -16px 24px -16px var(--glow); }
+  html[data-accent="ironman"] .qs { box-shadow: 0 0 38px var(--glow-soft), inset 0 0 36px var(--glow-soft), inset 0 1px 0 rgba(255,214,120,.2); background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 16%, var(--surface)), color-mix(in srgb, var(--surface) 90%, #000)); }
   html[data-accent="ironman"] .qs::before, html[data-accent="ironman"] .qs::after { border-color: var(--accent-2); filter: drop-shadow(0 0 7px var(--accent-2)); }
-  /* suit-metal buttons and the user bubble */
+  /* red armour buttons with gold trim */
   html[data-accent="ironman"] .btn-primary {
-    background: linear-gradient(160deg, #ff4a3a 0%, var(--accent) 38%, #b3121a 62%, var(--accent-2) 130%);
-    color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.5);
-    box-shadow: 0 6px 28px var(--glow), 0 0 0 1px color-mix(in srgb, var(--accent-2) 55%, transparent), inset 0 1px 0 rgba(255,235,180,.55);
+    background: linear-gradient(180deg, #f0454b 0%, #d81e27 38%, #a3101a 72%, #6e0a10 100%);
+    color: #fff3d6; text-shadow: 0 1px 2px rgba(0,0,0,.55);
+    box-shadow: 0 6px 28px var(--glow), 0 0 0 1.5px var(--accent-2), inset 0 1px 0 rgba(255,225,150,.6);
   }
   html[data-accent="ironman"] .bubble {
-    background: linear-gradient(135deg, #b3121a 0%, var(--user-bg) 55%, #4a070c 100%);
-    border-color: color-mix(in srgb, var(--accent-2) 55%, transparent);
-    box-shadow: 0 6px 26px var(--glow-soft), 0 0 20px color-mix(in srgb, var(--accent) 22%, transparent), inset 0 1px 0 rgba(255,225,150,.28);
+    background: linear-gradient(135deg, #c4161f 0%, var(--user-bg) 55%, #4a070c 100%);
+    border-color: color-mix(in srgb, var(--accent-2) 65%, transparent);
+    box-shadow: 0 6px 26px var(--glow-soft), 0 0 20px color-mix(in srgb, var(--accent) 24%, transparent), inset 0 1px 0 rgba(255,225,150,.32);
   }
   html[data-accent="ironman"] .hist-item.active::before { background: linear-gradient(180deg, var(--accent-2), var(--accent)); }
   html[data-accent="ironman"] .typing .dots i { background: var(--accent-2); box-shadow: 0 0 12px var(--accent), 0 0 20px var(--accent-2); }
-  html[data-accent="ironman"] .wordmark em { background: linear-gradient(120deg, var(--accent), var(--accent-2)); color: #1c0305; }
+  html[data-accent="ironman"] .wordmark em { background: linear-gradient(120deg, var(--accent), var(--accent-2)); color: #2a0507; }
   html[data-accent="ironman"] ::selection { background: color-mix(in srgb, var(--accent-2) 40%, transparent); }
-  @media (prefers-reduced-motion: reduce) { html[data-accent="ironman"] .empty h2 { animation: none; } }
 
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
   html { font-size: var(--fs, 16px); height: 100%; -webkit-text-size-adjust: 100%; }
@@ -4893,7 +4899,7 @@ function getRandomPrompts(count = 4) {
     lang: { title: 'Mic language', opts: [['hi-IN', 'Hindi'], ['en-IN', 'English']] },
     voice: { title: 'Assistant voice', opts: [['jarvis', 'JARVIS (Male)'], ['ava', 'Ava (Female)'], ['prabhat', 'Prabhat'], ['neerja', 'Neerja']] },
     size: { title: 'Text size', opts: [['14px', 'Small'], ['16px', 'Medium'], ['18px', 'Large']] },
-    accent: { title: 'Accent colour', opts: [['cyan', 'Blue', '#2ea8ff'], ['violet', 'Violet', '#a78bfa'], ['emerald', 'Emerald', '#34d399'], ['orange', 'Orange', '#fb923c'], ['pink', 'Pink', '#f472b6'], ['ironman', 'Iron Man', '#ff2d2d']] }
+    accent: { title: 'Accent colour', opts: [['cyan', 'Blue', '#2ea8ff'], ['violet', 'Violet', '#a78bfa'], ['emerald', 'Emerald', '#34d399'], ['orange', 'Orange', '#fb923c'], ['pink', 'Pink', '#f472b6'], ['ironman', 'Iron Man', '#d81e27']] }
   };
   const isDark = () => document.documentElement.getAttribute('data-theme') !== 'light';
   function syncSettingsUI() {
@@ -4901,7 +4907,7 @@ function getRandomPrompts(count = 4) {
       const def = SET_PICK[r.dataset.pick], o = def.opts.find((x) => x[0] === S[r.dataset.pick]) || def.opts[0];
       const v = r.querySelector('.s-val');
       v.replaceChildren();
-      if (o[2]) { const d = document.createElement('i'); d.className = 's-dot'; d.style.setProperty('--c', o[0] === 'ironman' ? 'linear-gradient(135deg,#ff2d2d 50%,#ffc23d 50%)' : o[2]); v.appendChild(d); }
+      if (o[2]) { const d = document.createElement('i'); d.className = 's-dot'; d.style.setProperty('--c', o[0] === 'ironman' ? 'linear-gradient(135deg,#d81e27 50%,#f7b733 50%)' : o[2]); v.appendChild(d); }
       v.appendChild(document.createTextNode(o[1]));
     });
     const tg = { cmds: S.cmds !== false, autoread: S.autoread === 'on', barge: (() => { try { return localStorage.getItem('jarvis_barge') !== '0'; } catch (e) { return true; } })(), dark: isDark() };
@@ -4925,7 +4931,7 @@ function getRandomPrompts(count = 4) {
     def.opts.forEach((o) => {
       const b = document.createElement('button'); b.type = 'button'; b.className = 'pk-opt'; b.setAttribute('role', 'option'); b.dataset.val = o[0];
       b.setAttribute('aria-selected', String(S[key] === o[0]));
-      if (o[2]) { const d = document.createElement('i'); d.className = 's-dot'; d.style.setProperty('--c', o[0] === 'ironman' ? 'linear-gradient(135deg,#ff2d2d 50%,#ffc23d 50%)' : o[2]); b.appendChild(d); }
+      if (o[2]) { const d = document.createElement('i'); d.className = 's-dot'; d.style.setProperty('--c', o[0] === 'ironman' ? 'linear-gradient(135deg,#d81e27 50%,#f7b733 50%)' : o[2]); b.appendChild(d); }
       const l = document.createElement('span'); l.className = 's-lbl'; l.textContent = o[1]; b.appendChild(l);
       b.insertAdjacentHTML('beforeend', '<svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>');
       pkList.appendChild(b);
