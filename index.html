@@ -1072,6 +1072,167 @@
   .rm-btns .btn { min-height: 48px; border-radius: 24px; }
   @keyframes rmShake { 0%, 100% { transform: rotate(0); } 20% { transform: rotate(-14deg); } 40% { transform: rotate(12deg); } 60% { transform: rotate(-8deg); } 80% { transform: rotate(6deg); } }
   @media (prefers-reduced-motion: reduce) { .rm-bell { animation: none; } }
+
+  /* =====================================================================
+     v11 — MOTION LAYER
+     Rule: sirf transform + opacity (GPU). Kuch bhi layout/blur animate nahi hota,
+     sirf photo-flight ghost aur strip-height (ek element, chhota) ko chhodkar.
+     prefers-reduced-motion par sab band (upar wala global rule + neeche ka block).
+     ===================================================================== */
+  :root {
+    --ease-out: cubic-bezier(.22, .9, .28, 1);
+    --ease-spring: cubic-bezier(.2, .9, .25, 1.12);
+    --ease-io: cubic-bezier(.45, .05, .25, 1);
+  }
+
+  /* ---------- 1. Page / view transitions (rail se tab badalne par) ---------- */
+  .app { --vx: 18px; }
+  .app[data-dir="b"] { --vx: -18px; }
+  @keyframes viewIn { from { opacity: 0; transform: translate3d(var(--vx), 0, 0); } }
+  .app[data-view="home"] > .stage > .main,
+  .app[data-view="history"] > .stage > .sidebar,
+  .app[data-view="tools"] > .stage > #tools,
+  .app[data-view="premium"] > .stage > #premium,
+  .app[data-view="app"] > .stage > #app-view,
+  .app[data-view="settings"] > .stage > #settings { animation: viewIn .38s var(--ease-out) backwards; }
+
+  /* rail ke buttons drawer khulte hi ek ke baad ek aate hain */
+  @keyframes railItem { from { opacity: 0; transform: translate3d(-18px, 0, 0); } }
+  .app.rail-open .rail-btn { animation: railItem .42s var(--ease-out) backwards; }
+  .app.rail-open .rail-btn:nth-child(1) { animation-delay: .05s; }
+  .app.rail-open .rail-btn:nth-child(2) { animation-delay: .09s; }
+  .app.rail-open .rail-btn:nth-child(3) { animation-delay: .13s; }
+  .app.rail-open .rail-btn:nth-child(4) { animation-delay: .17s; }
+  .app.rail-open .rail-btn:nth-child(5) { animation-delay: .21s; }
+  .app.rail-open .rail-btn:nth-child(6) { animation-delay: .25s; }
+
+  /* ---------- 2. Welcome screen: ek orchestrated sequence ---------- */
+  @keyframes heroIn { from { opacity: 0; transform: translate3d(0, 12px, 0) scale(.86); } }
+  @keyframes floatY { 50% { transform: translate3d(0, -5px, 0); } }
+  .empty > .hero { animation: heroIn .75s var(--ease-out) backwards; }
+  .empty > h2 { animation: rise .65s .12s var(--ease-out) backwards; }
+  .empty > p { animation: rise .65s .2s var(--ease-out) backwards; }
+  .empty > .qs { animation: rise .7s .26s var(--ease-out) backwards; }
+  .empty .qs .prompt:nth-child(1) { animation-delay: .42s; }
+  .empty .qs .prompt:nth-child(2) { animation-delay: .5s; }
+  .empty .qs .prompt:nth-child(3) { animation-delay: .58s; }
+  /* orb halka sa tairta rehta hai (listening/speaking mein unka apna pulse chalta hai) */
+  .hero-orb { animation: floatY 6.5s ease-in-out infinite; will-change: transform; }
+
+  /* ---------- 3. Messages ---------- */
+  @keyframes bubbleIn { from { opacity: 0; transform: translate3d(0, 16px, 0) scale(.88); } }
+  @keyframes bubbleFade { from { opacity: 0; } }
+  @keyframes botIn { from { opacity: 0; transform: translate3d(0, 12px, 0); } }
+  @keyframes avatarPop { 0% { opacity: 0; transform: scale(.4) rotate(-40deg); } 60% { transform: scale(1.12) rotate(4deg); } }
+  .msg.enter { animation: none; }
+  .msg-user.enter .ucol { transform-origin: 100% 100%; animation: bubbleIn .46s var(--ease-spring) backwards; }
+  .msg-user.enter.has-imgs .ucol { animation: bubbleFade .28s ease-out backwards; }
+  .msg-bot.enter .msg-col { animation: botIn .5s var(--ease-out) backwards; }
+  .msg-bot.enter > .avatar { animation: avatarPop .55s var(--ease-spring) backwards; }
+
+  /* typing dots ka aana */
+  @keyframes typeIn { from { opacity: 0; transform: translate3d(0, 8px, 0) scale(.96); } }
+  .typing:not([hidden]) { animation: typeIn .32s var(--ease-out) backwards; }
+
+  /* jawab likhte waqt chamakta cursor-dot (jawab poora hote hi hat jata hai) */
+  .streaming .prose > p:last-child::after,
+  .streaming .prose > h4:last-child::after,
+  .streaming .prose > ul:last-child > li:last-child::after,
+  .streaming .prose > ol:last-child > li:last-child::after {
+    content: ""; display: inline-block; width: 8px; height: 8px; margin-left: 6px; vertical-align: middle;
+    border-radius: 50%; background: var(--accent-2); box-shadow: 0 0 10px var(--accent), 0 0 18px var(--glow);
+  }
+
+  /* chat badalne / header title badalne par softly aata hai */
+  @keyframes threadIn { from { opacity: 0; transform: translate3d(0, 8px, 0); } }
+  .thread.swap { animation: threadIn .34s var(--ease-out) backwards; }
+  @keyframes titleIn { from { opacity: 0; transform: translate3d(0, 8px, 0); } }
+  .chat-title.swap { animation: titleIn .38s var(--ease-out) backwards; }
+
+  /* generated image: dheere se khulti hai */
+  @keyframes imgIn { from { opacity: 0; transform: scale(1.08); } }
+  .imgframe img { animation-duration: .75s; animation-timing-function: var(--ease-out); }
+
+  /* ---------- 4. Photo upload ---------- */
+  /* composer mein thumbnail: pop karke aata hai */
+  @keyframes thumbIn { from { opacity: 0; transform: translate3d(0, 10px, 0) scale(.4); } 65% { transform: translate3d(0, 0, 0) scale(1.08); } }
+  @keyframes thumbOut { to { opacity: 0; transform: scale(.4); } }
+  .attach-strip .thumb.new { animation: thumbIn .48s var(--ease-spring) backwards; }
+  .attach-strip .thumb.leaving { animation: thumbOut .2s ease-in forwards; pointer-events: none; }
+  /* photo process hote waqt shimmer wala placeholder */
+  .attach-strip .thumb.skel { border-radius: 12px; overflow: hidden; border: 1px solid var(--edge); background: color-mix(in srgb, var(--accent) 12%, var(--surface-2)); animation: thumbIn .35s var(--ease-out) backwards; }
+  .attach-strip .thumb.skel::after { content: ""; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 25%, color-mix(in srgb, var(--accent-2) 38%, transparent) 50%, transparent 75%); transform: translateX(-100%); animation: skelSweep 1s linear infinite; }
+  @keyframes skelSweep { to { transform: translateX(100%); } }
+  /* send karte hi asli thumbnails chhup jaate hain (unki jagah ghost photo udti hai) */
+  .attach-strip.sent .thumb { visibility: hidden; }
+  /* strip se bubble tak udti photo */
+  .fly-ghost {
+    position: fixed; left: 0; top: 0; z-index: 85; margin: 0; object-fit: cover; border-radius: 12px;
+    border: 1px solid var(--edge); pointer-events: none; contain: layout paint; transform-origin: 50% 50%;
+    will-change: transform, width, height;
+    box-shadow: 0 16px 36px rgba(0, 0, 0, .5), 0 0 30px var(--glow);
+  }
+
+  /* ---------- 5. Composer ---------- */
+  @keyframes btnPop { from { opacity: 0; transform: scale(.5) rotate(-25deg); } 60% { transform: scale(1.08) rotate(0); } }
+  .field.has-text #send-btn, .field:not(.has-text) #voice-btn { animation: btnPop .34s var(--ease-spring) backwards; }
+  @keyframes icSwap { from { opacity: 0; transform: scale(.4) rotate(-90deg); } }
+  .send .ic { animation: icSwap .3s var(--ease-spring) backwards; }
+  /* message nikalte hi composer halka sa dabta aur wapas uchhalta hai */
+  @keyframes fieldBump { 40% { transform: scale(.985, .95); } }
+  .field.bump { animation: fieldBump .4s var(--ease-spring); }
+  /* mic sunte waqt lal ring phailti hai */
+  .tool { position: relative; }
+  @keyframes micRing { from { opacity: .85; transform: scale(1); } to { opacity: 0; transform: scale(1.75); } }
+  .tool.listening::after { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 2px solid var(--danger); pointer-events: none; animation: micRing 1.4s ease-out infinite; }
+  /* jump-to-latest aur Stop pill */
+  @keyframes jumpIn { from { opacity: 0; transform: translate3d(0, 12px, 0) scale(.7); } }
+  .jump:not([hidden]) { animation: jumpIn .32s var(--ease-spring) backwards; }
+  @keyframes pillIn { from { opacity: 0; transform: translate(-50%, 10px) scale(.9); } }
+  .stop-pill:not([hidden]) { animation: pillIn .32s var(--ease-spring) backwards; }
+
+  /* ---------- 6. Tactile press feedback ---------- */
+  .tool, .chip-btn { transition: background .15s, color .15s, transform .18s var(--ease-spring); }
+  .tool:active:not(:disabled), .chip-btn:active { transform: scale(.88); }
+  .seg.swatch button { transition: transform .22s var(--ease-spring), box-shadow .28s ease; }
+  .seg.swatch button:active { transform: scale(.88); }
+  .seg.swatch button[aria-pressed="true"] { transform: scale(1.06); }
+
+  /* ---------- 7. State-change pops (mode, feedback, copy) ---------- */
+  @keyframes chipPop { 0% { transform: scale(.92); } 55% { transform: scale(1.06); } 100% { transform: scale(1); } }
+  @keyframes tagPop { from { opacity: 0; transform: scale(.4); } 60% { transform: scale(1.15); } }
+  .mode-chips button[aria-pressed="true"] { animation: chipPop .4s var(--ease-spring); }
+  .tool-mode[aria-pressed="true"]::after { animation: tagPop .42s var(--ease-spring) backwards; }
+  .tool-mode[aria-pressed="true"] .p-ic { animation: chipPop .46s var(--ease-spring); }
+  @keyframes thumbPop { 0% { transform: scale(1); } 35% { transform: scale(1.38) rotate(-12deg); } 70% { transform: scale(.92) rotate(6deg); } 100% { transform: scale(1); } }
+  .feedback-btn.pop .ic { animation: thumbPop .52s var(--ease-spring); }
+  @keyframes checkPop { from { opacity: 0; transform: scale(.3) rotate(-30deg); } 60% { transform: scale(1.2); } }
+  .chip-btn.done .ic, .imgbtn.done .ic { animation: checkPop .42s var(--ease-spring); }
+
+  /* ---------- 8. History list ---------- */
+  @keyframes listIn { from { opacity: 0; transform: translate3d(-14px, 0, 0); } }
+  #history-list.enter-list .hist-item { animation: listIn .42s var(--ease-out) backwards; animation-delay: calc(min(var(--i, 0), 9) * 38ms); }
+
+  /* ---------- 9. Dialogs, sheets, overlays ---------- */
+  @keyframes dlgIn { from { opacity: 0; transform: translate3d(0, 14px, 0) scale(.94); } }
+  @keyframes dlgBack { from { opacity: 0; } }
+  dialog[open] { animation: dlgIn .32s var(--ease-spring) backwards; }
+  dialog[open]::backdrop { animation: dlgBack .26s ease-out backwards; }
+  @keyframes voiceIn { from { opacity: 0; transform: scale(1.05); } }
+  @keyframes vorbIn { from { opacity: 0; transform: scale(.7); } }
+  .voice:not([hidden]) { animation: voiceIn .45s var(--ease-out) backwards; }
+  .voice:not([hidden]) .vorb { animation: vorbIn .7s .08s var(--ease-spring) backwards; }
+  .toast { transition: opacity .2s, transform .4s var(--ease-spring); }
+
+  /* ---------- 10. Theme / accent badalne par colours smoothly fade ---------- */
+  html.theme-anim *, html.theme-anim *::before, html.theme-anim *::after {
+    transition: background-color .4s ease, color .4s ease, border-color .4s ease, fill .4s ease, stroke .4s ease, box-shadow .4s ease !important;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hero-orb, .fly-ghost, .thread.swap, .chat-title.swap, .msg .ucol, .msg-col, .field.bump,
+    .tool.listening::after, #history-list.enter-list .hist-item, .rail-btn, .app > .stage > * { animation: none !important; }
+  }
 </style>
 </head>
 <body>
@@ -1615,6 +1776,17 @@ function getRandomPrompts(count = 4) {
   const dialog = $('dialog'), dialogMsg = $('dialog-message'), dialogOk = $('dialog-ok'), toastEl = $('toast');
   const desktopMQ = window.matchMedia('(min-width: 900px)');
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // theme / accent badalte waqt colours smoothly fade (app khulte waqt nahi)
+  let jvReady = false, themeFadeT = 0;
+  function themeFade() {
+    if (!jvReady || reduceMotion) return;
+    const r = document.documentElement;
+    r.classList.add('theme-anim');
+    clearTimeout(themeFadeT);
+    themeFadeT = setTimeout(() => r.classList.remove('theme-anim'), 520);
+  }
+  // class ko dobara trigger karne ka chhota helper (animation restart)
+  function replay(el, cls) { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
 
   let allChats = loadChats();
   let currentChatId = null;
@@ -1817,6 +1989,7 @@ function getRandomPrompts(count = 4) {
           const im = document.createElement('img'); im.src = u; im.alt = 'Sent photo'; g.appendChild(im);
         });
         b.prepend(g);
+        el.classList.add('has-imgs');
       }
       const ucol = document.createElement('div'); ucol.className = 'ucol';
       // Copy / Edit buttons hata diye: ab sirf long-press sheet se aate hain
@@ -1909,7 +2082,7 @@ function getRandomPrompts(count = 4) {
     updateTyping();
     updateHeader();
     if (!chat || chat.messages.length === 0) messagesEl.scrollTop = 0;
-    else scrollToBottom(false);
+    else { scrollToBottom(false); if (!reduceMotion) replay(thread, 'swap'); }
   }
 
   async function appendMessage(msg) {
@@ -1925,11 +2098,16 @@ function getRandomPrompts(count = 4) {
         scrollToBottom(false);
       }
     });
+    return el;
   }
 
   function updateHeader() {
     const chat = getChat();
-    titleEl.textContent = chat ? chat.title : 'New Chat';
+    const nextTitle = chat ? chat.title : 'New Chat';
+    if (titleEl.textContent !== nextTitle) {
+      titleEl.textContent = nextTitle;
+      if (!reduceMotion) replay(titleEl, 'swap');
+    }
     clearBtn.disabled = !chat || chat.messages.length === 0;
   }
 
@@ -2001,7 +2179,7 @@ function getRandomPrompts(count = 4) {
       historyList.appendChild(p);
       return;
     }
-    let lastLabel = '';
+    let lastLabel = '', rowN = 0;
     items.forEach(chat => {
       const label = chat.pinned ? 'Pinned' : dayLabel(chat.id);
       if (label !== lastLabel) {
@@ -2010,6 +2188,7 @@ function getRandomPrompts(count = 4) {
       }
       const row = document.createElement('div');
       row.className = 'hist-item' + (chat.id === currentChatId ? ' active' : '');
+      row.dataset.id = chat.id; row.style.setProperty('--i', String(rowN++));
       const open = document.createElement('button');
       open.type = 'button'; open.className = 'hist-title'; open.textContent = chat.title || 'New Chat';
       if (chat.id === currentChatId) open.setAttribute('aria-current', 'true');
@@ -2057,6 +2236,15 @@ function getRandomPrompts(count = 4) {
   async function deleteChat(id) {
     const ok = await confirmDialog('Delete this chat?', 'Delete');
     if (!ok) return;
+    const goneRow = historyList.querySelector('.hist-item[data-id="' + id + '"]');
+    if (goneRow && !reduceMotion && goneRow.animate) {
+      await new Promise((res) => {
+        goneRow.style.overflow = 'hidden';
+        const h = goneRow.getBoundingClientRect().height;
+        const a = goneRow.animate([{ opacity: 1, transform: 'translateX(0)', height: h + 'px' }, { opacity: 0, transform: 'translateX(56px)', height: '0px' }], { duration: 300, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' });
+        a.onfinish = res; a.oncancel = res; setTimeout(res, 420);
+      });
+    }
     allChats = allChats.filter(c => c.id !== id);
     if (currentChatId === id) {
       if (allChats.length) { currentChatId = allChats[allChats.length - 1].id; persist(); renderChat(); }
@@ -2168,16 +2356,67 @@ function getRandomPrompts(count = 4) {
     if (bmp.close) bmp.close();
     return { full, thumb };
   }
+  let loadingCount = 0, stripAnim = null;
+  const seenImgs = new WeakSet();
+  const STRIP_EASE = 'cubic-bezier(.22,.9,.28,1)';
+  // strip ki height smoothly khulti / band hoti hai (composer achanak nahi kudta)
+  function stripSet(show) {
+    if (stripAnim) { stripAnim.cancel(); stripAnim = null; }
+    if (show === !attachStrip.hidden) return;
+    if (reduceMotion || !attachStrip.animate) { attachStrip.hidden = !show; if (!show) attachStrip.replaceChildren(); return; }
+    if (show) {
+      attachStrip.hidden = false;
+      const cs = getComputedStyle(attachStrip), h = attachStrip.getBoundingClientRect().height;
+      const a = attachStrip.animate(
+        [{ height: '0px', paddingTop: '0px', paddingBottom: '0px', opacity: 0 }, { height: h + 'px', paddingTop: cs.paddingTop, paddingBottom: cs.paddingBottom, opacity: 1 }],
+        { duration: 300, easing: STRIP_EASE });
+      stripAnim = a; a.onfinish = () => { if (stripAnim === a) stripAnim = null; };
+    } else {
+      const cs = getComputedStyle(attachStrip), h = attachStrip.getBoundingClientRect().height;
+      const a = attachStrip.animate(
+        [{ height: h + 'px', paddingTop: cs.paddingTop, paddingBottom: cs.paddingBottom, opacity: 1 }, { height: '0px', paddingTop: '0px', paddingBottom: '0px', opacity: 0 }],
+        { duration: 240, easing: STRIP_EASE, fill: 'forwards' });
+      stripAnim = a;
+      a.onfinish = () => {
+        if (stripAnim !== a) return;
+        stripAnim = null; a.cancel();
+        attachStrip.hidden = true; attachStrip.classList.remove('sent'); attachStrip.replaceChildren();
+      };
+    }
+  }
   function renderStrip() {
+    const show = pendingImages.length > 0 || loadingCount > 0;
+    if (!show) { stripSet(false); return; }      // collapse: purane thumbs animation khatam hone tak rehte hain
+    attachStrip.classList.remove('sent');
+    stripSet(true);
+    // purani positions yaad rakho: kisi ko hatane par baaki thumbs slide karke apni jagah lete hain
+    const prevPos = new Map();
+    attachStrip.querySelectorAll('.thumb').forEach((b) => { if (b._im) prevPos.set(b._im, b.getBoundingClientRect().left); });
     attachStrip.replaceChildren();
-    attachStrip.hidden = pendingImages.length === 0;
     pendingImages.forEach((im, i) => {
-      const box = document.createElement('div'); box.className = 'thumb';
+      const box = document.createElement('div'); box.className = 'thumb'; box._im = im;
+      if (!seenImgs.has(im)) { seenImgs.add(im); box.classList.add('new'); }
       const img = document.createElement('img'); img.src = im.thumb; img.alt = 'Photo ' + (i + 1);
       const x = document.createElement('button'); x.type = 'button'; x.textContent = '×'; x.setAttribute('aria-label', 'Remove photo');
-      x.addEventListener('click', () => { pendingImages.splice(i, 1); renderStrip(); autosize(); });
+      x.addEventListener('click', () => {
+        if (box.classList.contains('leaving')) return;
+        const go = () => { const k = pendingImages.indexOf(im); if (k > -1) pendingImages.splice(k, 1); renderStrip(); autosize(); };
+        if (reduceMotion) { go(); return; }
+        box.classList.add('leaving'); setTimeout(go, 200);
+      });
       box.append(img, x); attachStrip.appendChild(box);
     });
+    for (let k = 0; k < loadingCount; k++) {
+      const sk = document.createElement('div'); sk.className = 'thumb skel'; sk.setAttribute('aria-hidden', 'true'); attachStrip.appendChild(sk);
+    }
+    if (prevPos.size && !reduceMotion) {
+      attachStrip.querySelectorAll('.thumb').forEach((b) => {
+        const was = b._im && prevPos.get(b._im);
+        if (was == null || !b.animate) return;
+        const dx = was - b.getBoundingClientRect().left;
+        if (Math.abs(dx) > 1) b.animate([{ transform: 'translate3d(' + dx + 'px,0,0)' }, { transform: 'none' }], { duration: 280, easing: STRIP_EASE });
+      });
+    }
   }
   async function addFiles(files) {
     const all = Array.from(files || []);
@@ -2186,11 +2425,57 @@ function getRandomPrompts(count = 4) {
     if (room <= 0) { toast('You can attach up to ' + IMG_MAX + ' photos at a time'); return; }
     if (all.length > room) toast('You can attach up to ' + IMG_MAX + ' photos at a time');
     attachBtn.disabled = true;
-    for (const f of all.slice(0, room)) {
-      try { pendingImages.push(await prepareImage(f)); renderStrip(); }
-      catch (e) { toast('This photo could not be opened. Please try a JPG or PNG.'); }
+    const batch = all.slice(0, room);
+    loadingCount = batch.length; renderStrip();          // shimmer placeholders turant dikhte hain
+    for (const f of batch) {
+      try { const ready = await prepareImage(f); loadingCount = Math.max(0, loadingCount - 1); pendingImages.push(ready); renderStrip(); autosize(); }
+      catch (e) { loadingCount = Math.max(0, loadingCount - 1); renderStrip(); toast('This photo could not be opened. Please try a JPG or PNG.'); }
     }
-    attachBtn.disabled = false; renderStrip(); autosize();
+    loadingCount = 0; attachBtn.disabled = false; renderStrip(); autosize();
+  }
+
+  // ===== Photo flight: composer thumbnail -> chat bubble =====
+  // Ek "ghost" copy udti hai (transform se), aur har frame par asli bubble-photo ki live position ka peecha karti hai,
+  // isliye scroll / layout badalne par bhi sahi jagah par hi utarti hai. Utarte hi asli photo dikhti hai, ghost hat jata hai.
+  function flyPhotos(from, el) {
+    if (reduceMotion) return;
+    const dest = Array.from(el.querySelectorAll('.bubble-imgs img'));
+    const n = Math.min(dest.length, from.length);
+    const ease = (t) => (t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);   // easeInOutCubic
+    const DUR = 720, STAG = 90;
+    for (let i = 0; i < n; i++) {
+      const d = dest[i], s0 = from[i].r;
+      if (!s0 || !s0.width) continue;
+      d.style.opacity = '0';
+      const g = document.createElement('img');
+      g.className = 'fly-ghost'; g.alt = ''; g.decoding = 'sync'; g.src = from[i].src; g.setAttribute('aria-hidden', 'true');
+      g.style.width = s0.width + 'px'; g.style.height = s0.height + 'px';
+      g.style.transform = 'translate3d(' + s0.left + 'px,' + s0.top + 'px,0)';
+      document.body.appendChild(g);
+      const t0 = performance.now() + i * STAG;
+      let done = false;
+      const land = (bump) => {
+        if (done) return; done = true;
+        d.style.opacity = ''; g.remove();
+        if (bump && d.animate) d.animate([{ transform: 'scale(1.05)' }, { transform: 'scale(1)' }], { duration: 280, easing: 'cubic-bezier(.2,.9,.25,1.12)' });
+      };
+      const tick = () => {
+        if (done) return;
+        if (!d.isConnected) { land(false); return; }
+        const t = Math.min(1, Math.max(0, (performance.now() - t0) / DUR)), e = ease(t);
+        const r = d.getBoundingClientRect();                       // pehle padho (target scroll ke saath hilta hai)
+        if (!r.width) { land(false); return; }
+        const x = s0.left + (r.left - s0.left) * e;
+        const y = s0.top + (r.top - s0.top) * e - Math.sin(Math.PI * t) * 34;   // thoda upar uthkar arc banati hai
+        const w = s0.width + (r.width - s0.width) * e, h = s0.height + (r.height - s0.height) * e;
+        const rot = (1 - e) * (i % 2 ? 5 : -5);
+        g.style.width = w + 'px'; g.style.height = h + 'px';
+        g.style.transform = 'translate3d(' + x + 'px,' + y + 'px,0) rotate(' + rot + 'deg)';
+        if (t >= 1) { land(true); return; }
+        requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    }
   }
   const camInput = $('cam-input');
   const attSheet = $('att-sheet'), attScrim = $('att-scrim'), attGrab = $('att-grab');
@@ -2716,12 +3001,15 @@ function getRandomPrompts(count = 4) {
     if (cmd && cmd.silent) { if (fromBox) { input.value = ''; autosize(); } await runSilent(cmd, text); return; }
     sendBtn.classList.remove('pulse'); void sendBtn.offsetWidth; sendBtn.classList.add('pulse');
     sendBtn.addEventListener('animationend', () => sendBtn.classList.remove('pulse'), { once: true });
+    const flyFrom = (fromBox && imgs.length) ? Array.from(attachStrip.querySelectorAll('.thumb img')).map((im) => ({ r: im.getBoundingClientRect(), src: im.src })) : [];
+    if (!reduceMotion) replay(fieldEl, 'bump');
     const stored = pushMessage(chat.id, 'user', text);
     if (stored && imgs.length) { stored.thumbs = imgs.map((i) => i.thumb); imageCache.set(stored, imgs.map((i) => i.full)); }
-    if (fromBox) { pendingImages = []; renderStrip(); }
+    if (fromBox) { pendingImages = []; if (flyFrom.length) attachStrip.classList.add('sent'); renderStrip(); }
     input.value = '';
     autosize();
-    await appendMessage(stored || { role: 'user', content: text });
+    const sentEl = await appendMessage(stored || { role: 'user', content: text });
+    if (flyFrom.length && sentEl) flyPhotos(flyFrom, sentEl);
     if (cmd) { await runCommand(chat.id, cmd, text); return; }
     if (getChat(chat.id)) await requestReply(chat.id, text);
   }
@@ -2864,6 +3152,7 @@ function getRandomPrompts(count = 4) {
         button.classList.toggle('is-active', active);
         button.setAttribute('aria-pressed', String(active));
       });
+      if (message.feedback === choice && !reduceMotion) replay(feedbackBtn, 'pop');
       writeStore();
       sendFeedback(message);
       toast(message.feedback === 'up' ? 'Thanks for the feedback!' : message.feedback === 'down' ? 'Feedback saved' : 'Feedback cleared');
@@ -3037,6 +3326,7 @@ function getRandomPrompts(count = 4) {
 
   // ---- views: home / history / tools / settings (left rail) ----
   const VIEWS = ['home', 'history', 'tools', 'premium', 'app', 'settings'];
+  let histAnimT = 0;
   function syncSidebarA11y() {
     const hidden = app.dataset.view !== 'history';
     if ('inert' in sidebar) sidebar.inert = hidden;
@@ -3053,6 +3343,8 @@ function getRandomPrompts(count = 4) {
   function showView(v) {
     if (!VIEWS.includes(v)) v = 'home';
     const prev = app.dataset.view || 'home';
+    if (prev !== v) app.dataset.dir = VIEWS.indexOf(v) >= VIEWS.indexOf(prev) ? 'f' : 'b';
+    if (v === 'history') { historyList.classList.add('enter-list'); clearTimeout(histAnimT); histAnimT = setTimeout(() => historyList.classList.remove('enter-list'), 1100); }
     app.dataset.view = v;
     if (v === 'home') Back.release('view'); else Back.push('view', () => showView('home'));
     document.querySelectorAll('.rail-btn').forEach((b) => {
@@ -3079,6 +3371,7 @@ function getRandomPrompts(count = 4) {
     if (e.key === 'Escape' && app.dataset.view !== 'home' && !document.querySelector('dialog[open]')) showView('home'); });
 
   function applyTheme(t) {
+    if (document.documentElement.getAttribute('data-theme') !== t) themeFade();
     document.documentElement.setAttribute('data-theme', t);
     $('meta-theme').setAttribute('content', t === 'light' ? '#f2f6fb' : (document.documentElement.dataset.accent === 'ironman' ? '#080204' : '#020711'));
     themeIcon.innerHTML = `<use href="#i-${t === 'light' ? 'moon' : 'sun'}"/>`;
@@ -3168,7 +3461,7 @@ function getRandomPrompts(count = 4) {
           if (j.s === 'search') { typingText.textContent = 'Web par dhundh raha hoon…'; if (voiceOn) vSet('thinking', 'Searching the web…'); continue; }
           if (j.t) {
             if (!el && chatId === currentChatId) {
-              el = buildMessage({ role: 'bot', content: '' }, false);
+              el = buildMessage({ role: 'bot', content: '' }, true);
               el.classList.add('streaming');
               body = el.querySelector('.prose');
               const empty = thread.querySelector('.empty'); if (empty) empty.remove();
@@ -4894,6 +5187,7 @@ function getRandomPrompts(count = 4) {
     const tg = { cmds: S.cmds !== false, autoread: S.autoread === 'on', barge: (() => { try { return localStorage.getItem('jarvis_barge') !== '0'; } catch (e) { return true; } })(), dark: isDark() };
     setDlg.querySelectorAll('[data-toggle]').forEach((r) => r.setAttribute('aria-checked', String(!!tg[r.dataset.toggle])));
     document.documentElement.style.setProperty('--fs', S.size);
+    if (document.documentElement.dataset.accent !== S.accent) themeFade();
     document.documentElement.dataset.accent = S.accent;
     if (isDark()) $('meta-theme').setAttribute('content', S.accent === 'ironman' ? '#080204' : '#020711');
     const sn = $('set-name'); if (sn && document.activeElement !== sn) sn.value = S.name || '';
@@ -5092,6 +5386,7 @@ function getRandomPrompts(count = 4) {
   setTimeout(syncOldFeedback, 5000);
   setTimeout(pruneImgDb, 8000);
   autosize();
+  setTimeout(() => { jvReady = true; }, 900);
 })();
 </script>
 </body>
