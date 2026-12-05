@@ -611,6 +611,8 @@
   .v-front { pointer-events: none; }
   .voice::after { content: ""; position: absolute; left: -30%; right: -30%; bottom: -6%; height: 46%; z-index: -1; pointer-events: none; opacity: .55; background-image: linear-gradient(color-mix(in srgb, var(--accent) 38%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in srgb, var(--accent) 38%, transparent) 1px, transparent 1px); background-size: 46px 46px; transform: perspective(300px) rotateX(64deg); transform-origin: 50% 0; -webkit-mask: linear-gradient(to bottom, transparent, #000 55%, transparent); mask: linear-gradient(to bottom, transparent, #000 55%, transparent); }
   .v-status { text-shadow: 0 0 18px var(--glow-strong); }
+  .voice[data-state] { padding-bottom: calc(124px + env(safe-area-inset-bottom)); }
+  .voice .v-act { align-self: center; justify-content: center; min-width: 220px; margin-top: 6px; box-shadow: 0 0 22px var(--glow); }
   .v-sys { display: inline-flex; align-items: center; gap: 9px; padding: 5px 14px; border-radius: 999px; font-family: var(--mono); font-size: .72rem; letter-spacing: .22em; color: var(--accent); border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); background: color-mix(in srgb, var(--accent) 10%, transparent); box-shadow: 0 0 18px var(--glow-soft); }
   .v-sys::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; box-shadow: 0 0 10px currentColor; animation: vblink 1.4s ease-in-out infinite; }
   .voice[data-state="thinking"] .v-sys::before, .voice[data-state="hearing"] .v-sys::before { animation-duration: .45s; }
