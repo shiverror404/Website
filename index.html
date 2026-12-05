@@ -604,10 +604,10 @@
   .voice-x { position: absolute; top: calc(14px + env(safe-area-inset-top)); right: 14px; width: 44px; height: 44px; }
   .v-top { position: absolute; top: calc(24px + env(safe-area-inset-top)); left: 18px; font-family: var(--mono); font-size: .74rem; letter-spacing: .34em; color: var(--accent); text-shadow: 0 0 12px var(--glow); }
   .vorb { width: min(92vw, 52vh, 440px); aspect-ratio: 1; flex: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-  .v-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .v-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; will-change: transform; transform: translateZ(0); }
   .v-core { position: absolute; inset: 35%; border-radius: 50%; will-change: transform; }
   .v-core .avatar.lg { width: 100%; height: 100%; box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent-2) 80%, transparent), 0 0 30px var(--glow-strong), 0 14px 26px rgba(0, 0, 0, .5), calc(var(--ex, 0) * 1px) calc(var(--ey, 0) * 1px) 0 1px #0b1d3a, calc(var(--ex, 0) * 2px) calc(var(--ey, 0) * 2px) 0 1px #09162e, calc(var(--ex, 0) * 3px) calc(var(--ey, 0) * 3px) 0 1px #071125, calc(var(--ex, 0) * 4px) calc(var(--ey, 0) * 4px) 0 1px #050b1a; }
-  .v-core::after { content: ""; position: absolute; inset: 0; border-radius: 50%; pointer-events: none; background: radial-gradient(circle at var(--hx, 35%) var(--hy, 25%), rgba(255, 255, 255, .4), rgba(255, 255, 255, 0) 52%); mix-blend-mode: screen; }
+  .v-core::after { content: ""; position: absolute; inset: 0; border-radius: 50%; pointer-events: none; background: radial-gradient(circle at var(--hx, 35%) var(--hy, 25%), rgba(255, 255, 255, .4), rgba(255, 255, 255, 0) 52%); }
   .v-front { pointer-events: none; }
   .voice::after { content: ""; position: absolute; left: -30%; right: -30%; bottom: -6%; height: 46%; z-index: -1; pointer-events: none; opacity: .55; background-image: linear-gradient(color-mix(in srgb, var(--accent) 38%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in srgb, var(--accent) 38%, transparent) 1px, transparent 1px); background-size: 46px 46px; transform: perspective(300px) rotateX(64deg); transform-origin: 50% 0; -webkit-mask: linear-gradient(to bottom, transparent, #000 55%, transparent); mask: linear-gradient(to bottom, transparent, #000 55%, transparent); }
   .v-status { text-shadow: 0 0 18px var(--glow-strong); }
@@ -4188,7 +4188,7 @@ function getRandomPrompts(count = 4) {
   const VO = (() => {
     const cb = vCanvas.getContext('2d'), cf = vFront.getContext('2d');
     let S2 = 0, C = 0, u = 1, dpr = 1, raf = 0, last = 0, rot = 0, lvl = 0, A = [47, 139, 255], B = [139, 92, 246];
-    let dark = true, yaw = 0, pit = -.3, inX = 0, inY = 0, sY = 0, cY = 1, sP = 0, cP = 1;
+    let rgbCtx = null, dprCap = 1.6, slow = 0, fr = 0, phx = NaN, phy = NaN, pex = NaN, pey = NaN, dark = true, yaw = 0, pit = -.3, inX = 0, inY = 0, sY = 0, cY = 1, sP = 0, cP = 1;
     const P = { spin: .2, amp: .05, glow: .45, sweep: 0 };
     const ST = {
       idle: { spin: .18, amp: .05, glow: .45, sweep: 0 },
@@ -4199,11 +4199,11 @@ function getRandomPrompts(count = 4) {
     };
     const TAU = Math.PI * 2, NB = 4, FOC = 520, PI = Math.PI;
     const acc = Array.from({ length: NB * 2 }, () => []);
+    const POOL = Array.from({ length: 4096 }, () => [0, 0, 0, 0]); let pi = 0;
     const clamp1 = (v) => Math.max(-1, Math.min(1, v));
     const rgb = (str, fb) => {
       try {
-        const c = document.createElement('canvas'); c.width = c.height = 1;
-        const x = c.getContext('2d'); x.fillStyle = '#000'; x.fillStyle = str; x.fillRect(0, 0, 1, 1);
+        const x = rgbCtx || (rgbCtx = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true })); x.fillStyle = '#000'; x.fillStyle = str; x.fillRect(0, 0, 1, 1);
         const d = x.getImageData(0, 0, 1, 1).data; return [d[0], d[1], d[2]];
       } catch (e) { return fb; }
     };
@@ -4217,7 +4217,9 @@ function getRandomPrompts(count = 4) {
     function size() {
       const r = vCanvas.getBoundingClientRect();
       if (!r.width) return;
-      S2 = Math.round(r.width); C = S2 / 2; u = S2 / 340; dpr = Math.min(2, window.devicePixelRatio || 1);
+      const nw = Math.round(r.width), nd = Math.min(dprCap, window.devicePixelRatio || 1);
+      if (nw === S2 && nd === dpr) return;
+      S2 = nw; C = S2 / 2; u = S2 / 340; dpr = nd;
       vCanvas.width = vCanvas.height = vFront.width = vFront.height = Math.round(S2 * dpr);
     }
     // 3D point: ring-local tilt (rx, ry) -> scene yaw/pitch -> perspective. Returns [x, y, depth, scale].
@@ -4227,7 +4229,7 @@ function getRandomPrompts(count = 4) {
       const x2 = x * cY + z * sY, z2 = -x * sY + z * cY;
       const y3 = y * cP - z2 * sP, z3 = y * sP + z2 * cP;
       const s = FOC * u / (FOC * u - z3);
-      return [C + x2 * s, C + y3 * s, z3, s];
+      const o = POOL[pi = (pi + 1) & 4095]; o[0] = C + x2 * s; o[1] = C + y3 * s; o[2] = z3; o[3] = s; return o;
     }
     const rg = (r, a, rx, ry, z) => pt(Math.cos(a) * r, Math.sin(a) * r, z || 0, rx, ry);
     // line segments are batched by depth: far = dim + thin on the back canvas, near = bright + thick on the front canvas
@@ -4354,7 +4356,8 @@ function getRandomPrompts(count = 4) {
     function frame(ts) {
       raf = requestAnimationFrame(frame);
       if (!S2 || document.hidden) return;
-      const dt = Math.min(.05, (ts - last) / 1000 || .016); last = ts;
+      const raw = (ts - last) / 1000, dt = Math.min(.05, raw || .016); last = ts;
+      if (++fr > 24) { if (raw > .034) { if (++slow > 24 && dprCap > 1) { dprCap = 1; size(); } } else if (slow > 0) slow--; }
       const state = voiceEl.dataset.state, st = ST[state] || ST.idle, k = 1 - Math.exp(-dt * 4), t = ts / 1000;
       for (const key in st) P[key] += (st[key] - P[key]) * k;
       let src = 0;
@@ -4370,8 +4373,11 @@ function getRandomPrompts(count = 4) {
       // logo disc tilts with the scene and its glass sheen slides
       const dg = 180 / PI;
       vCore.style.transform = 'perspective(420px) rotateX(' + (-(pit + .3) * dg * .6).toFixed(2) + 'deg) rotateY(' + (-yaw * dg * .55).toFixed(2) + 'deg) scale(' + (1 + lvl * .1).toFixed(3) + ')';
-      vCore.style.setProperty('--hx', (35 - yaw * 40).toFixed(1) + '%'); vCore.style.setProperty('--hy', (25 - (pit + .3) * 40).toFixed(1) + '%');
-      vCore.style.setProperty('--ex', (-yaw * 14).toFixed(1)); vCore.style.setProperty('--ey', ((pit + .3) * 14).toFixed(1));
+      const hx = Math.round((35 - yaw * 40) * 2) / 2, hy = Math.round((25 - (pit + .3) * 40) * 2) / 2, ex = Math.round(-yaw * 28) / 2, ey = Math.round((pit + .3) * 28) / 2;
+      if (hx !== phx) { vCore.style.setProperty('--hx', hx + '%'); phx = hx; }
+      if (hy !== phy) { vCore.style.setProperty('--hy', hy + '%'); phy = hy; }
+      if (ex !== pex) { vCore.style.setProperty('--ex', ex); pex = ex; }
+      if (ey !== pey) { vCore.style.setProperty('--ey', ey); pey = ey; }
       draw(t);
     }
     voiceEl.addEventListener('pointermove', (e) => { inX = clamp1((e.clientX / innerWidth - .5) * 2); inY = clamp1((e.clientY / innerHeight - .5) * 2); });
@@ -4429,9 +4435,9 @@ function getRandomPrompts(count = 4) {
     voiceOn = true; vToken++; voiceEl.hidden = false; vLevel = 0;
     Back.push('voice', closeVoice);
     vSet('idle', 'Initializing audio core…'); vText.textContent = ''; vYou.textContent = '';
-    VO.start(); vWakeOn();
+    requestAnimationFrame(() => { if (voiceOn) { VO.start(); setTimeout(vWakeOn, 300); } });
     player.stop(); player.unlock();
-    try { fetch(API_URL.replace(/\/chat$/, '/health'), { cache: 'no-store' }).catch(() => {}); } catch (e) {} // server ko jagao
+    setTimeout(() => { try { fetch(API_URL.replace(/\/chat$/, '/health'), { cache: 'no-store' }).catch(() => {}); } catch (e) {} }, 700); // server ko jagao
     const rec = createRecorder({
       endSilenceMs: 520,
       onLevel: (l) => { vLevel = l; },
