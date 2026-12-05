@@ -1424,48 +1424,27 @@
   .prem-tag { height: 20px; padding: 0 7px; font-size: .54rem; }
   #at-deep[aria-pressed="true"] .att-txt b::after { margin-left: 6px; padding: 1px 6px; font-size: .56rem; }
 
-  /* ===== v3: Claude-style layout (round buttons, plain AI text, pill composer). Iron Man theme untouched ===== */
-html:not([data-accent="ironman"]){--bg:#faf9f7;--chrome:#efeeea;--surface:#fff;--surface-2:#f0eee9;--line:#e6e3dc;--edge:#e6e3dc;--text:#1f1e1c;--muted:#77756e;--ub:#e4ebf3}
-html:not([data-theme="light"]):not([data-accent="ironman"]){--bg:#262624;--chrome:#1f1e1d;--surface:#30302e;--surface-2:#3a3936;--line:#44423e;--edge:#44423e;--text:#ece9e1;--muted:#a3a097;--ub:#3a4350}
-html:not([data-accent="ironman"]) body{background:var(--chrome)}
-html:not([data-accent="ironman"]) body::before,html:not([data-accent="ironman"]) body::after{display:none}
-html:not([data-accent="ironman"]) .topbar{margin:calc(10px + env(safe-area-inset-top)) 12px 10px;padding:0;min-height:46px;gap:8px;border:0;border-radius:0;background:none;box-shadow:none}
-html:not([data-accent="ironman"]) .topbar::before,html:not([data-accent="ironman"]) .topbar::after{display:none}
-html:not([data-accent="ironman"]) .topbar .icon-btn,html:not([data-accent="ironman"]) .topbar .text-btn{width:46px;height:46px;padding:0;border-radius:50%;background:var(--surface);color:var(--text);box-shadow:none}
+  /* ===== v3: Claude-style shapes and font sizes only (colors unchanged) ===== */
+html:not([data-accent="ironman"]) .topbar .icon-btn,html:not([data-accent="ironman"]) .topbar .text-btn{width:46px;height:46px;padding:0;border-radius:50%;background:var(--surface-2)}
 html:not([data-accent="ironman"]) .topbar .icon-btn .ic,html:not([data-accent="ironman"]) .topbar .text-btn .ic{width:22px;height:22px;stroke-width:1.8}
 html:not([data-accent="ironman"]) .topbar .text-btn span{display:none}
-html:not([data-accent="ironman"]) .topbar .icon-btn:hover,html:not([data-accent="ironman"]) .topbar .text-btn:hover:not(:disabled){background:var(--surface-2);box-shadow:none}
-html:not([data-accent="ironman"]) .topbar .ph-ic{width:auto}
-html:not([data-accent="ironman"]) .topbar .ph-ic .ic{filter:none;color:var(--muted)}
-html:not([data-accent="ironman"]) .chat-title{font-family:var(--font);font-weight:600;font-size:1.1rem;padding:0 4px;color:var(--text)}
+html:not([data-accent="ironman"]) .chat-title{font-family:var(--font);font-weight:600;font-size:1.1rem;padding:0 6px}
 html:not([data-accent="ironman"]) #clear-btn{margin-left:auto}
 html:not([data-accent="ironman"]) #clear-btn,html:not([data-accent="ironman"]) #settings-btn,html:not([data-accent="ironman"]) #export-btn,html:not([data-accent="ironman"]) #theme-btn{width:42px;border-radius:9px}
 html:not([data-accent="ironman"]) #clear-btn{border-radius:23px 9px 9px 23px}
 html:not([data-accent="ironman"]) #theme-btn{border-radius:9px 23px 23px 9px}
 html:not([data-accent="ironman"]) #clear-btn,html:not([data-accent="ironman"]) #settings-btn,html:not([data-accent="ironman"]) #export-btn{margin-right:-6px}
-html:not([data-accent="ironman"]) .messages{background:var(--bg);border-radius:32px 32px 0 0}
 html:not([data-accent="ironman"]) .column{padding:20px 20px 24px}
 html:not([data-accent="ironman"]) .msg-bot>.avatar{display:none}
-html:not([data-accent="ironman"]) .prose{font-family:var(--font);font-size:1.06rem;line-height:1.5;color:var(--text)}
+html:not([data-accent="ironman"]) .prose{font-family:var(--font);font-size:1.06rem;line-height:1.5}
 html:not([data-accent="ironman"]) .prose p{margin:0 0 .75em}
 html:not([data-accent="ironman"]) .prose h4{font-size:1.1rem}
-html:not([data-accent="ironman"]) .bubble{padding:11px 18px;font-size:.94rem;line-height:1.45;color:var(--text);background:var(--ub);border:0;box-shadow:none;border-radius:24px}
-html:not([data-accent="ironman"]) .composer{padding:4px 12px calc(8px + env(safe-area-inset-bottom));background:var(--bg)}
-html:not([data-accent="ironman"]) .field{padding:6px;background:var(--surface);border:1px solid var(--line);border-radius:32px;box-shadow:0 2px 10px rgba(0,0,0,.05)}
-html:not([data-accent="ironman"]) .field:focus-within{background:var(--surface);border-color:color-mix(in srgb,var(--text) 22%,var(--line));box-shadow:0 2px 14px rgba(0,0,0,.09)}
-html:not([data-accent="ironman"]) .field.deep-on{border-color:var(--accent)}
+html:not([data-accent="ironman"]) .bubble{padding:11px 18px;font-size:.94rem;line-height:1.45;border-radius:24px}
 html:not([data-accent="ironman"]) .field textarea{font-size:17px;line-height:1.4;padding:13px 8px}
-html:not([data-accent="ironman"]) .field .tool,html:not([data-accent="ironman"]) .field .tool.plus{width:46px;height:46px;border-radius:50%;background:var(--chrome);color:var(--text);box-shadow:none}
+html:not([data-accent="ironman"]) .field .tool,html:not([data-accent="ironman"]) .field .tool.plus{width:46px;height:46px;border-radius:50%}
 html:not([data-accent="ironman"]) .field .tool .ic,html:not([data-accent="ironman"]) .field .tool.plus .ic{width:22px;height:22px;stroke-width:1.8}
-html:not([data-accent="ironman"]) .field .tool.listening{background:var(--danger);color:#fff}
-html:not([data-accent="ironman"]) .field .tool.deep[aria-pressed="true"]{background:var(--accent);color:var(--on-accent)}
-html:not([data-accent="ironman"]) .send{width:46px;height:46px;margin-left:0;background:var(--chrome);color:var(--text);box-shadow:none}
+html:not([data-accent="ironman"]) .send{width:46px;height:46px;margin-left:0}
 html:not([data-accent="ironman"]) .send .ic{width:22px;height:22px;stroke-width:1.9}
-html:not([data-accent="ironman"]) .send:not(:disabled):not(.stop):not(.voice-cta){background:var(--accent);color:var(--on-accent)}
-html:not([data-accent="ironman"]) .send.stop{background:var(--chrome);color:var(--text);box-shadow:none}
-html:not([data-accent="ironman"]) .stop-pill{background:var(--surface);color:var(--text);border:1px solid var(--line);box-shadow:0 2px 10px rgba(0,0,0,.06)}
-html:not([data-accent="ironman"]) .jump{background:var(--surface);color:var(--text);border:1px solid var(--line);box-shadow:0 2px 10px rgba(0,0,0,.08)}
-html:not([data-accent="ironman"]) .foot-note{color:var(--muted)}
 </style>
 </head>
 <body>
