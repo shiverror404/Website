@@ -1424,16 +1424,11 @@
   .prem-tag { height: 20px; padding: 0 7px; font-size: .54rem; }
   #at-deep[aria-pressed="true"] .att-txt b::after { margin-left: 6px; padding: 1px 6px; font-size: .56rem; }
 
-  /* ===== v3-v5: Claude-style shapes + JARVIS HUD polish (Iron Man accent theme untouched) ===== */
+  /* ===== v3-v6: Claude-style shapes + JARVIS HUD polish (Iron Man accent theme untouched) ===== */
 html:not([data-accent="ironman"]) .topbar .icon-btn,html:not([data-accent="ironman"]) .topbar .text-btn{width:46px;height:46px;padding:0;border-radius:50%;background:var(--surface-2)}
 html:not([data-accent="ironman"]) .topbar .icon-btn .ic,html:not([data-accent="ironman"]) .topbar .text-btn .ic{width:22px;height:22px;stroke-width:1.8}
 html:not([data-accent="ironman"]) .topbar .text-btn span{display:none}
 html:not([data-accent="ironman"]) .chat-title{font-family:var(--font);font-weight:600;font-size:1.1rem;padding:0 6px}
-html:not([data-accent="ironman"]) #clear-btn{margin-left:auto}
-html:not([data-accent="ironman"]) #clear-btn,html:not([data-accent="ironman"]) #settings-btn,html:not([data-accent="ironman"]) #export-btn,html:not([data-accent="ironman"]) #theme-btn{width:42px;border-radius:9px}
-html:not([data-accent="ironman"]) #clear-btn{border-radius:23px 9px 9px 23px}
-html:not([data-accent="ironman"]) #theme-btn{border-radius:9px 23px 23px 9px}
-html:not([data-accent="ironman"]) #clear-btn,html:not([data-accent="ironman"]) #settings-btn,html:not([data-accent="ironman"]) #export-btn{margin-right:-6px}
 html:not([data-accent="ironman"]) .column{padding:20px 20px 24px}
 html:not([data-accent="ironman"]) .msg-bot>.avatar{display:none}
 html:not([data-accent="ironman"]) .prose{font-family:var(--font);font-size:1.06rem;line-height:1.5}
@@ -1446,27 +1441,31 @@ html:not([data-accent="ironman"]) .field .tool .ic,html:not([data-accent="ironma
 html:not([data-accent="ironman"]) .send{width:46px;height:46px;margin-left:0}
 html:not([data-accent="ironman"]) .send .ic{width:22px;height:22px;stroke-width:1.9}
 html:not([data-accent="ironman"]) .topbar .icon-btn,html:not([data-accent="ironman"]) .topbar .text-btn{width:40px;height:40px}
-html:not([data-accent="ironman"]) #clear-btn,html:not([data-accent="ironman"]) #settings-btn,html:not([data-accent="ironman"]) #export-btn,html:not([data-accent="ironman"]) #theme-btn{width:38px}
 html:not([data-accent="ironman"]) .topbar .icon-btn .ic,html:not([data-accent="ironman"]) .topbar .text-btn .ic{width:20px;height:20px}
 html:not([data-accent="ironman"]) .prose h1,html:not([data-accent="ironman"]) .prose h2,html:not([data-accent="ironman"]) .prose h3,html:not([data-accent="ironman"]) .prose h4{font-size:1rem;letter-spacing:.01em}
 html:not([data-accent="ironman"]) .codeblock{border-radius:18px;overflow:hidden}
 html:not([data-accent="ironman"]) .codeblock pre,html:not([data-accent="ironman"]) .codeblock pre code{font-size:.8rem;line-height:1.6}
 html:not([data-accent="ironman"]) .messages{scroll-behavior:smooth}
 html:not([data-accent="ironman"]) .foot-note{font-size:.62rem;opacity:.75;letter-spacing:.01em}
-html:not([data-accent="ironman"]) .chat-title{font-size:.8rem;font-weight:600;text-transform:uppercase;letter-spacing:.14em;background:linear-gradient(90deg,var(--text) 40%,var(--accent-2));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
-html:not([data-accent="ironman"]) .chat-title::before{content:"";display:inline-block;width:7px;height:7px;margin-right:9px;vertical-align:middle;border-radius:50%;background:var(--ok);box-shadow:0 0 8px var(--ok);animation:jvPulse 2.2s ease-in-out infinite}
-html:not([data-accent="ironman"]) .topbar .icon-btn,html:not([data-accent="ironman"]) .topbar .text-btn{background:color-mix(in srgb,var(--accent) 10%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 32%,transparent)}
 html:not([data-accent="ironman"]) .bubble{color:var(--text);border:1px solid color-mix(in srgb,var(--accent) 42%,transparent);border-radius:6px 18px 6px 18px;background:linear-gradient(var(--accent-2),var(--accent-2)) 0 0/12px 2px no-repeat,linear-gradient(var(--accent-2),var(--accent-2)) 0 0/2px 12px no-repeat,linear-gradient(var(--accent-2),var(--accent-2)) 100% 100%/12px 2px no-repeat,linear-gradient(var(--accent-2),var(--accent-2)) 100% 100%/2px 12px no-repeat,linear-gradient(135deg,color-mix(in srgb,var(--accent) 24%,var(--surface)),color-mix(in srgb,var(--accent) 8%,var(--surface)));box-shadow:0 0 22px var(--glow-soft),inset 0 0 18px var(--glow-soft)}
-html:not([data-accent="ironman"]) .msg-bot .msg-col{padding-left:12px;border-left:2px solid color-mix(in srgb,var(--accent) 50%,transparent);box-shadow:-6px 0 14px -10px var(--glow)}
 html:not([data-accent="ironman"]) .messages{background-image:linear-gradient(color-mix(in srgb,var(--accent) 6%,transparent) 1px,transparent 1px),linear-gradient(90deg,color-mix(in srgb,var(--accent) 6%,transparent) 1px,transparent 1px);background-size:38px 38px;background-position:center top;scrollbar-color:color-mix(in srgb,var(--accent) 55%,transparent) transparent}
 html:not([data-accent="ironman"]) .field .tool{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 30%,transparent)}
 html:not([data-accent="ironman"]) .field{border-color:color-mix(in srgb,var(--accent-2) 55%,transparent);box-shadow:0 0 26px var(--glow-soft),0 10px 30px rgba(0,0,0,.3),inset 0 0 22px var(--glow-soft)}
 html:not([data-accent="ironman"]) .send.voice-cta{position:relative;overflow:visible}
 html:not([data-accent="ironman"]) .send.voice-cta::after{content:"";position:absolute;inset:-5px;border-radius:50%;border:1.5px dashed color-mix(in srgb,var(--accent-2) 75%,transparent);pointer-events:none;animation:jvSpin 14s linear infinite}
 html:not([data-accent="ironman"]) .codeblock{border:1px solid color-mix(in srgb,var(--accent) 38%,transparent);box-shadow:0 0 18px var(--glow-soft)}
+html:not([data-accent="ironman"]) .chat-title{font-family:var(--font);font-size:.8rem;font-weight:600;text-transform:uppercase;letter-spacing:.14em;padding:0 6px;color:var(--text)}
+html:not([data-accent="ironman"]) .topbar{--jv-ring:color-mix(in srgb,var(--accent) 30%,transparent)}
+html:not([data-accent="ironman"]) .topbar .icon-btn,html:not([data-accent="ironman"]) .topbar .text-btn{background:color-mix(in srgb,var(--accent) 9%,transparent);box-shadow:inset 0 0 0 1px var(--jv-ring)}
+html:not([data-accent="ironman"]) #clear-btn,html:not([data-accent="ironman"]) #settings-btn,html:not([data-accent="ironman"]) #export-btn,html:not([data-accent="ironman"]) #theme-btn{width:40px;height:40px;border-radius:0;margin-right:-8px;box-shadow:inset 0 1px 0 var(--jv-ring),inset 0 -1px 0 var(--jv-ring)}
+html:not([data-accent="ironman"]) #clear-btn{margin-left:auto;border-radius:20px 0 0 20px;box-shadow:inset 0 1px 0 var(--jv-ring),inset 0 -1px 0 var(--jv-ring),inset 1px 0 0 var(--jv-ring)}
+html:not([data-accent="ironman"]) #settings-btn,html:not([data-accent="ironman"]) #export-btn,html:not([data-accent="ironman"]) #theme-btn{border-left:1px solid color-mix(in srgb,var(--accent) 18%,transparent)}
+html:not([data-accent="ironman"]) #theme-btn{margin-right:0;border-radius:0 20px 20px 0;box-shadow:inset 0 1px 0 var(--jv-ring),inset 0 -1px 0 var(--jv-ring),inset -1px 0 0 var(--jv-ring)}
+html:not([data-accent="ironman"]) .prose h1,html:not([data-accent="ironman"]) .prose h2,html:not([data-accent="ironman"]) .prose h3,html:not([data-accent="ironman"]) .prose h4{font-size:.82rem;font-weight:700;text-transform:uppercase;letter-spacing:.09em;color:var(--accent-2)}
+html:not([data-accent="ironman"]) .prose ol li::marker,html:not([data-accent="ironman"]) .prose ul li::marker{color:var(--accent-2);font-weight:600}
 @keyframes jvPulse{0%,100%{opacity:1}50%{opacity:.35}}
 @keyframes jvSpin{to{transform:rotate(360deg)}}
-@media (prefers-reduced-motion:reduce){.chat-title::before,.send.voice-cta::after{animation:none!important}}
+@media (prefers-reduced-motion:reduce){.send.voice-cta::after{animation:none!important}}
 </style>
 </head>
 <body>
