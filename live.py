@@ -61,7 +61,7 @@ http.mount("http://", HTTPAdapter(pool_connections=12, pool_maxsize=48, max_retr
 
 _pool = ThreadPoolExecutor(max_workers=14, thread_name_prefix="live")
 _page_pool = ThreadPoolExecutor(max_workers=12, thread_name_prefix="livepage")
-_web_pool = ThreadPoolExecutor(max_workers=8, thread_name_prefix="liveweb")
+_web_pool = ThreadPoolExecutor(max_workers=14, thread_name_prefix="liveweb")
 
 
 def now_ist() -> datetime:
@@ -1500,6 +1500,55 @@ def page_excerpt(url, limit=600):
         cells = [_clean(c, 120) for c in re.findall(r"(?is)<(?:td|th|li)[^>]*>(.*?)</(?:td|th|li)>", txt)]
         paras += [c for c in cells if 3 < len(c) < 120][:40]
     return " ".join(paras)[:limit]
+
+
+_BOILER = re.compile(
+    r"(cookie|subscribe|newsletter|sign up|sign in|log ?in|all rights reserved|privacy policy|terms of (use|service)|"
+    r"advertisement|follow us|share this|read more|click here|accept all|javascript is disabled)", re.I)
+
+
+def deep_page_text(url, limit=2600):
+    """Deep Research ke liye: page ka kaam ka text (headings + paragraphs + list items), boilerplate hata kar."""
+    if not _safe_public(url):
+        return ""
+    try:
+        r = http.get(url, headers=HEADERS, timeout=(3, 6), stream=True)
+        if r.status_code != 200 or "html" not in (r.headers.get("content-type") or "").lower():
+            r.close()
+            return ""
+        raw = r.raw.read(400_000, decode_content=True)
+        enc = r.encoding
+        r.close()
+        try:
+            html = raw.decode("utf-8")
+        except UnicodeDecodeError:
+            html = raw.decode(enc or "latin-1", "ignore")
+    except Exception:
+        return ""
+    html = re.sub(r"(?is)<(script|style|noscript|nav|footer|header|aside|form|svg|iframe)[^>]*>.*?</\1>", " ", html)
+    m = re.search(r"(?is)<article[^>]*>(.*?)</article>", html) or re.search(r"(?is)<main[^>]*>(.*?)</main>", html)
+
+    def grab(scope):
+        parts, seen, total = [], set(), 0
+        for tag, inner in re.findall(r"(?is)<(h[1-3]|p|li)[^>]*>(.*?)</\1>", scope):
+            t = _clean(inner, 700)
+            tag = tag.lower()
+            if len(t) < (4 if tag.startswith("h") else 40 if tag == "li" else 60) or _BOILER.search(t[:160]):
+                continue
+            key = t.lower()[:80]
+            if key in seen:
+                continue
+            seen.add(key)
+            parts.append(("## " + t) if tag.startswith("h") else t)
+            total += len(t)
+            if total >= limit:
+                break
+        return parts
+
+    parts = grab(m.group(1)) if m else []
+    if sum(len(x) for x in parts) < 300:
+        parts = grab(html)
+    return " ".join(parts)[:limit]
 
 
 def src_web(query):

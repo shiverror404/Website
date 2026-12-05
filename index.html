@@ -1335,6 +1335,31 @@
     .st-flip-in, .st-prog i, .st-opt, .st-chip, .st-kind { transition: none !important; }
     .st-skel i { animation: none !important; }
   }
+
+  /* ===== Deep Research ===== */
+  .tool.deep { width: 40px; height: 40px; }
+  .tool.deep .ic { width: 21px; height: 21px; }
+  .tool.deep[aria-pressed="true"] { background: linear-gradient(120deg, var(--accent), var(--accent-2)); color: var(--on-accent); box-shadow: 0 0 16px var(--glow); }
+  .rs-card { margin: 0 0 12px; border: 1px solid color-mix(in srgb, var(--accent) 34%, var(--line)); border-radius: 16px; background: color-mix(in srgb, var(--accent) 7%, var(--surface)); overflow: hidden; }
+  .rs-card[hidden] { display: none; }
+  .rs-card > summary { display: flex; align-items: center; gap: 10px; padding: 11px 14px; cursor: pointer; list-style: none; font-size: .9rem; }
+  .rs-card > summary::-webkit-details-marker { display: none; }
+  .rs-card > summary::after { content: ""; flex: none; width: 7px; height: 7px; margin: -3px 2px 0 2px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(45deg); transition: transform .2s; }
+  .rs-card[open] > summary::after { transform: rotate(-135deg); margin-top: 3px; }
+  .rs-title { font-weight: 700; letter-spacing: .01em; }
+  .rs-time { margin-left: auto; color: var(--muted); font-size: .82rem; font-variant-numeric: tabular-nums; }
+  .rs-pulse { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--accent-2); box-shadow: 0 0 10px var(--glow); animation: rsPulse 1.2s ease-in-out infinite; }
+  .rs-card.done .rs-pulse { animation: none; background: var(--muted); box-shadow: none; }
+  @keyframes rsPulse { 50% { opacity: .35; transform: scale(.7); } }
+  .rs-body { display: grid; gap: 7px; padding: 2px 14px 13px; max-height: 260px; overflow-y: auto; }
+  .rs-step { display: flex; gap: 9px; align-items: flex-start; font-size: .84rem; line-height: 1.35; color: var(--muted); }
+  .rs-step .rs-dot { flex: none; width: 8px; height: 8px; margin-top: 5px; border-radius: 50%; border: 2px solid var(--accent-2); box-sizing: border-box; }
+  .rs-step[data-state="done"] { color: var(--text); }
+  .rs-step[data-state="done"] .rs-dot { background: var(--accent-2); }
+  .rs-step[data-state="run"] .rs-dot { animation: rsPulse 1s ease-in-out infinite; }
+  .rs-txt { min-width: 0; overflow-wrap: anywhere; }
+  .prose a[href^="http"] { overflow-wrap: anywhere; }
+  @media (prefers-reduced-motion: reduce) { .rs-pulse, .rs-step .rs-dot { animation: none !important; } }
 </style>
 </head>
 <body>
@@ -1377,6 +1402,7 @@
   <symbol id="i-heart" viewBox="0 0 24 24"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></symbol>
   <symbol id="i-utensils" viewBox="0 0 24 24"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2M7 2v20M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></symbol>
   <symbol id="i-expand" viewBox="0 0 24 24"><path d="M15 3h6v6M21 3l-7 7M3 21l7-7M9 21H3v-6"/></symbol>
+  <symbol id="i-deep" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.9-4.9"/><path d="M10.5 7.5v6M7.5 10.5h6"/></symbol>
   <symbol id="i-home" viewBox="0 0 24 24"><path d="m3 11 9-8 9 8"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/></symbol>
   <symbol id="i-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></symbol>
   <symbol id="i-tools" viewBox="0 0 24 24"><path d="M4 20 15 9"/><path d="m14 4 6 6-3 3-6-6z"/><path d="M5 4v3M3.5 5.5h3M19 17v3M17.5 18.5h3"/></symbol>
@@ -1455,6 +1481,7 @@
           <div class="attach-strip" id="attach-strip" hidden></div>
           <div class="field-row">
             <button class="tool plus" id="attach-btn" type="button" aria-label="Add photo or camera" aria-haspopup="dialog" aria-expanded="false" title="Add"><svg class="ic"><use href="#i-plus"/></svg></button>
+            <button class="tool deep" id="deep-btn" type="button" aria-pressed="false" aria-label="Deep Research" title="Deep Research: web par poori research aur report"><svg class="ic"><use href="#i-deep"/></svg></button>
             <label class="sr-only" for="user-input">Message JARVIS</label>
             <textarea id="user-input" rows="1" placeholder="Message JARVIS…" enterkeyhint="send" autocomplete="off"></textarea>
             <input type="file" id="file-input" accept="image/*" multiple hidden>
@@ -1483,6 +1510,7 @@
       </div>
       <div class="sec-title" style="margin-top:14px">Quick actions</div>
       <div class="prompts">
+        <button class="prompt tool-act" type="button" data-act="deep"><span class="p-ic"><svg class="ic" aria-hidden="true"><use href="#i-deep"/></svg></span><span class="p-tx">Deep Research<small>Searches the web and writes a full cited report</small></span><span class="p-go"><svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg></span></button>
         <button class="prompt tool-act" type="button" data-act="study"><span class="p-ic"><svg class="ic" aria-hidden="true"><use href="#i-book"/></svg></span><span class="p-tx">Quiz &amp; flashcards<small>Practice any topic, PDF or this chat</small></span><span class="p-go"><svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg></span></button>
         <button class="prompt tool-act" type="button" data-act="voice"><span class="p-ic"><svg class="ic" aria-hidden="true"><use href="#i-wave"/></svg></span><span class="p-tx">Voice mode<small>Talk to JARVIS hands-free</small></span><span class="p-go"><svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg></span></button>
         <button class="prompt tool-act" type="button" data-act="export"><span class="p-ic"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg></span><span class="p-tx">Download chat<small>Save this conversation as a file</small></span><span class="p-go"><svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg></span></button>
@@ -1934,6 +1962,7 @@ function getRandomPrompts(count = 4) {
   const messagesEl = $('messages'), thread = $('thread'), typingEl = $('typing'), typingText = $('typing-text');
   const errorSlot = $('error-slot'), jumpBtn = $('jump-btn');
   const input = $('user-input'), sendBtn = $('send-btn');
+  let deepOn = false, streamAlive = false;   // Deep Research toggle; server jaag gaya ya nahi
   const dialog = $('dialog'), dialogMsg = $('dialog-message'), dialogOk = $('dialog-ok'), toastEl = $('toast');
   const desktopMQ = window.matchMedia('(min-width: 900px)');
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -3213,6 +3242,7 @@ function getRandomPrompts(count = 4) {
     const flyFrom = (fromBox && imgs.length) ? Array.from(attachStrip.querySelectorAll('.thumb img')).map((im) => ({ r: im.getBoundingClientRect(), src: im.src })) : [];
     if (!reduceMotion) replay(fieldEl, 'bump');
     const stored = pushMessage(chat.id, 'user', text);
+    if (deepOn) { if (stored && !imgs.length && !voiceOn) stored.deep = true; deepOn = false; syncDeep(); }
     if (stored && imgs.length) { stored.thumbs = imgs.map((i) => i.thumb); imageCache.set(stored, imgs.map((i) => i.full)); }
     if (stored && docs.length) { stored.docNames = docs.map((d) => d.name); docCache.set(stored, docs); }
     if (fromBox) { pendingImages = []; pendingDocs = []; if (flyFrom.length) attachStrip.classList.add('sent'); renderStrip(); }
@@ -3228,6 +3258,8 @@ function getRandomPrompts(count = 4) {
     const chat = getChat(chatId);
     if (!chat) return;
     const lm = chat.messages[chat.messages.length - 1];
+    const deepRun = !!(lm && lm.role === 'user' && lm.deep && !voiceOn);
+    if (deepRun && lm.intent === undefined) lm.intent = 'chat';
     if (lm && lm.role === 'user') {
       if (lm.intent === undefined) {
         lm.intent = 'chat';
@@ -3268,11 +3300,12 @@ function getRandomPrompts(count = 4) {
     activeController = controller;
     let timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
     const arm = () => { clearTimeout(timeoutId); timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS); };
-    const hintId = setTimeout(() => { typingText.textContent = 'Server is waking up, this can take up to a minute…'; }, 8000);
+    streamAlive = false;
+    const hintId = setTimeout(() => { if (!streamAlive) typingText.textContent = 'Server is waking up, this can take up to a minute…'; }, 8000);
     const retry = () => { clearError(); requestReply(chatId, text); };
 
     try {
-      if (await tryStream(chatId, text, history, controller.signal, arm, images, extraBody(lastMsg))) { await rescueFakeImage(chatId, text, images); return; }
+      if (await tryStream(chatId, text, history, controller.signal, arm, images, extraBody(lastMsg), deepRun)) { await rescueFakeImage(chatId, text, images); return; }
       const response = await fetch(API_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -3628,15 +3661,111 @@ function getRandomPrompts(count = 4) {
     } catch (e) {}
   }
 
-  async function tryStream(chatId, text, history, signal, arm, images, extra) {
+  // ===== Deep Research: toggle, progress card, citations =====
+  const RESEARCH_URL = API_URL.replace(/\/chat$/, '/research/stream');
+  const deepBtn = $('deep-btn');
+  function syncDeep() {
+    deepBtn.setAttribute('aria-pressed', String(deepOn));
+    input.placeholder = deepOn ? 'Deep Research: write a topic…' : 'Message JARVIS…';
+  }
+  deepBtn.addEventListener('click', () => {
+    if (busy) return;
+    if (voiceOn) { toast('Deep Research works in chat, not in voice mode'); return; }
+    deepOn = !deepOn; syncDeep();
+    toast(deepOn ? 'Deep Research ON: write a topic (takes 1-2 min)' : 'Deep Research OFF');
+    if (deepOn) input.focus();
+  });
+  syncDeep();
+  const SUP = { '0': '\u2070', '1': '\u00b9', '2': '\u00b2', '3': '\u00b3', '4': '\u2074', '5': '\u2075', '6': '\u2076', '7': '\u2077', '8': '\u2078', '9': '\u2079' };
+  // [1] / [2, 3] -> chhote superscript links jo source page kholte hain (text mein hi save hote hain, reload par bhi rehte hain)
+  function linkCites(txt, src) {
+    const map = {};
+    (src || []).forEach((x) => { if (x && x.n && /^https?:\/\//.test(x.u || '')) map[x.n] = String(x.u).replace(/\s/g, '%20').replace(/\(/g, '%28').replace(/\)/g, '%29'); });
+    return txt
+      .replace(/\[(\d{1,2}(?:\s*[,;]\s*\d{1,2})+)\]/g, (m, g) => g.split(/\s*[,;]\s*/).map((n) => '[' + n + ']').join(''))
+      .replace(/\[(\d{1,2})\](?!\()/g, (m, n) => map[+n] ? '[' + String(+n).split('').map((d) => SUP[d]).join('') + '](' + map[+n] + ')' : m);
+  }
+  const rsFmt = (ms) => { const s = Math.max(0, Math.round(ms / 1000)); return s < 60 ? s + 's' : Math.floor(s / 60) + 'm ' + (s % 60) + 's'; };
+  function makeResearchCard(chatId) {
+    const d = document.createElement('details');
+    d.className = 'rs-card'; d.open = true;
+    d.innerHTML = '<summary><span class="rs-pulse"></span><b class="rs-title">Deep Research</b><span class="rs-time">0s</span></summary><div class="rs-body"></div>';
+    typingEl.parentNode.insertBefore(d, typingEl);   // thread ke bahar: chat ke message index nahi bigadte
+    const rc = { d, chatId, body: d.querySelector('.rs-body'), timeEl: d.querySelector('.rs-time'), rows: {}, rr: 1, t0: Date.now(), n: 0, tick: 0 };
+    rc.tick = setInterval(() => {
+      if (!d.isConnected) { clearInterval(rc.tick); return; }
+      d.hidden = rc.chatId !== currentChatId;
+      rc.timeEl.textContent = rsFmt(Date.now() - rc.t0);
+    }, 1000);
+    return rc;
+  }
+  function rsRow(rc, key, text, state) {
+    let r = rc.rows[key];
+    if (!r) {
+      r = document.createElement('div'); r.className = 'rs-step';
+      r.innerHTML = '<span class="rs-dot"></span><span class="rs-txt"></span>';
+      rc.body.appendChild(r); rc.rows[key] = r;
+      rc.body.scrollTop = rc.body.scrollHeight;
+    }
+    r.dataset.state = state;
+    r.querySelector('.rs-txt').textContent = text;   // textContent: web se aaya title kabhi HTML nahi banta
+  }
+  const rsSettle = (rc) => Object.keys(rc.rows).forEach((k) => { if (rc.rows[k].dataset.state === 'run') rc.rows[k].dataset.state = 'done'; });
+  function researchEvent(rc, j) {
+    if (j.r === 'plan') {
+      rsRow(rc, 'plan', 'Plan ready: ' + String(j.topic || '').slice(0, 140), 'done');
+      (j.queries || []).forEach((q) => rsRow(rc, 'q:' + q, 'Searching: ' + q, 'run'));
+      typingText.textContent = 'Searching the web…';
+    } else if (j.r === 'search') {
+      rsRow(rc, 'q:' + j.q, 'Searched: ' + j.q + ' (' + j.n + ' results)', 'done');
+    } else if (j.r === 'read') {
+      const fin = j.i >= j.of;
+      rsRow(rc, 'read' + rc.rr, 'Reading pages ' + j.i + '/' + j.of + ' · ' + j.domain, fin ? 'done' : 'run');
+      if (fin) rc.rr++;
+      typingText.textContent = 'Reading sources…';
+    } else if (j.r === 'gap') {
+      rsSettle(rc); rc.rr++;
+      if ((j.queries || []).length) { rsRow(rc, 'gap', 'Found gaps, searching deeper', 'done'); j.queries.forEach((q) => rsRow(rc, 'q:' + q, 'Searching: ' + q, 'run')); }
+      else rsRow(rc, 'gap', 'Coverage looks good', 'done');
+    } else if (j.r === 'write') {
+      rsSettle(rc);
+      rc.n = j.sources || 0;
+      rsRow(rc, 'write', 'Writing the report from ' + rc.n + ' sources', 'run');
+      typingText.textContent = 'Writing the report…';
+    }
+    if (messagesEl.scrollHeight - messagesEl.scrollTop - messagesEl.clientHeight < 220) scrollToBottom(false);
+  }
+  function researchDone(rc) {
+    clearInterval(rc.tick);
+    rsSettle(rc);
+    rc.d.hidden = false; rc.d.classList.add('done'); rc.d.open = false;
+    rc.d.querySelector('.rs-title').textContent = 'Researched ' + rc.n + ' sources';
+    rc.timeEl.textContent = rsFmt(Date.now() - rc.t0);
+  }
+
+  async function tryStream(chatId, text, history, signal, arm, images, extra, research) {
     let res;
+    const payload = research
+      ? { message: text, history, mode: 'research', user_name: S.name || '', client_id: CLIENT_ID, platform: getPlatform(), custom: String(S.custom || '').trim().slice(0, 600) }
+      : Object.assign({ message: text, history, mode: S.mode, user_name: S.name || '', client_id: CLIENT_ID, platform: getPlatform(), voice: voiceOn, memory: memTexts(), images: images && images.length ? images : undefined }, extra || {});
+    const retryAgain = () => { clearError(); requestReply(chatId, text); };
     try {
-      res = await fetch(API_URL + '/stream', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ message: text, history, mode: S.mode, user_name: S.name || '', client_id: CLIENT_ID, platform: getPlatform(), voice: voiceOn, memory: memTexts(), images: images && images.length ? images : undefined }, extra || {})), signal });
-    } catch (e) { if (e && e.name === 'AbortError') throw e; return false; }
+      res = await fetch(research ? RESEARCH_URL : API_URL + '/stream', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload), signal });
+    } catch (e) {
+      if (e && e.name === 'AbortError') throw e;
+      if (!research) return false;
+      if (chatId === currentChatId) showError("Couldn't reach the server.", 'Check your connection and try again.', retryAgain);
+      return true;
+    }
     dbg('chat stream HTTP ' + res.status);
+    if (research && (!res.ok || !res.body)) {
+      let m = ''; try { m = String((await res.json()).error || ''); } catch (e) {}
+      if (chatId === currentChatId) showError(m || 'Deep Research could not start. Please try again.', '', retryAgain);
+      return true;
+    }
     if (!res.ok || !res.body) return false;
 
-    let acc = '', el = null, body = null, timer = 0, err = '', live = false;
+    let acc = '', el = null, body = null, timer = 0, err = '', live = false, rcard = null, srcMap = null;
     // Incremental render: pehle poora jawab har 50ms par dobara parse hota tha (jawab lamba = lag).
     // Ab poore ho chuke blocks (blank line tak, code fence band) sirf ek baar render hote hain;
     // har tick par sirf aakhri adhoora hissa dobara banta hai. Aakhir mein ek baar poora render hota hai.
@@ -3672,7 +3801,8 @@ function getRandomPrompts(count = 4) {
     const schedule = () => { if (!timer) timer = setTimeout(draw, 50); };
     const finish = () => {
       if (timer) { clearTimeout(timer); timer = 0; }
-      if (!acc) return;
+      if (!acc) { if (rcard) { clearInterval(rcard.tick); rcard.d.remove(); rcard = null; } return; }
+      if (srcMap) acc = linkCites(acc, srcMap);
       const storedBot = pushMessage(chatId, 'bot', acc);
       if (el && el.isConnected) { draw(true); el.classList.remove('streaming'); el._raw = acc; if (storedBot) el._message = storedBot; lpHint(); try { if (!voiceOn && S.suggest !== false) suggestFollowups(el, chatId); } catch (e) {} }
       else if (chatId === currentChatId) appendMessage(storedBot || { role: 'bot', content: acc });
@@ -3684,7 +3814,7 @@ function getRandomPrompts(count = 4) {
       for (;;) {
         const { done, value } = await reader.read();
         if (done) break;
-        arm();
+        arm(); streamAlive = true;
         buf += dec.decode(value, { stream: true });
         let i;
         while ((i = buf.indexOf('\n\n')) >= 0) {
@@ -3694,6 +3824,12 @@ function getRandomPrompts(count = 4) {
           if (d === '[DONE]') continue;
           let j; try { j = JSON.parse(d); } catch (e) { continue; }
           if (j.error) { err = String(j.error); continue; }
+          if (research && (j.r || j.src)) {
+            if (j.src) { srcMap = j.src; continue; }
+            if (!rcard && chatId === currentChatId) rcard = makeResearchCard(chatId);
+            if (rcard) researchEvent(rcard, j);
+            continue;
+          }
           if (j.s === 'think') { typingText.textContent = 'Gehra soch raha hoon…'; if (voiceOn) vSet('thinking', 'Thinking…'); continue; }
           if (j.s === 'search') { typingText.textContent = 'Web par dhundh raha hoon…'; if (voiceOn) vSet('thinking', 'Searching the web…'); continue; }
           if (j.t) {
@@ -3704,8 +3840,9 @@ function getRandomPrompts(count = 4) {
               const empty = thread.querySelector('.empty'); if (empty) empty.remove();
               thread.appendChild(el);
               typingEl.hidden = true;
+              if (rcard) { researchDone(rcard); el.querySelector('.msg-col').prepend(rcard.d); rcard = null; }
             }
-            if (!acc && (voiceOn || S.autoread === 'on')) { live = true; player.begin(voiceOn ? vResume : null); dbg('jawab aana shuru, bolna queue mein'); }
+            if (!acc && !research && (voiceOn || S.autoread === 'on')) { live = true; player.begin(voiceOn ? vResume : null); dbg('jawab aana shuru, bolna queue mein'); }
             acc += j.t;
             if (live) { player.feed(j.t); if (voiceOn) vText.textContent = acc.length > 150 ? '…' + acc.slice(-150) : acc; }
             schedule();
@@ -5630,6 +5767,7 @@ function getRandomPrompts(count = 4) {
     else if (act === 'clear') { showView('home'); $('clear-btn').click(); }
     else if (act === 'theme') { $('theme-btn').click(); }
     else if (act === 'study') { showView('study'); }
+    else if (act === 'deep') { showView('home'); if (!voiceOn) { deepOn = true; syncDeep(); input.focus(); toast('Deep Research ON: write a topic'); } }
   });
   $('set-custom').addEventListener('input', (e) => { S.custom = String(e.target.value || '').slice(0, 600); saveSettings(); });
   syncSettingsUI();
