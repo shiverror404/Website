@@ -340,6 +340,14 @@
   .msg-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 2px; margin-top: 6px; opacity: .7; transition: opacity .15s; }
   .msg:hover .msg-actions, .msg-actions:focus-within { opacity: 1; }
   .streaming .msg-actions { display: none; }
+  .suggest { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .suggest button { padding: 7px 13px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--accent) 38%, transparent); background: color-mix(in srgb, var(--accent) 9%, transparent); color: var(--text); font: inherit; font-size: .86em; line-height: 1.3; text-align: left; cursor: pointer; transition: transform .12s, background .15s; }
+  .suggest button:active { transform: scale(.97); background: color-mix(in srgb, var(--accent) 20%, transparent); }
+  .bubble-docs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; font-size: .82em; opacity: .9; }
+  .attach-strip .docchip { flex: none; display: flex; align-items: center; gap: 4px; max-width: 210px; height: 44px; align-self: center; padding: 0 6px 0 12px; border-radius: 12px; border: 1px solid var(--edge); background: var(--surface-2); font-size: .82em; }
+  .attach-strip .docchip span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .attach-strip .docchip button { flex: none; width: 26px; height: 26px; border: 0; background: transparent; color: var(--text); font-size: 18px; line-height: 1; cursor: pointer; }
+  textarea.s-input { display: block; width: 100%; min-height: 86px; resize: vertical; line-height: 1.45; font-family: inherit; }
   .msg-bot:not(.is-last) [data-regen] { display: none; }
   .ucol { display: flex; flex-direction: column; align-items: flex-end; min-width: 0; max-width: min(85%, 560px); }
   .ucol .bubble { max-width: 100%; }
@@ -1362,6 +1370,7 @@
             <textarea id="user-input" rows="1" placeholder="Message JARVIS…" enterkeyhint="send" autocomplete="off"></textarea>
             <input type="file" id="file-input" accept="image/*" multiple hidden>
             <input type="file" id="cam-input" accept="image/*" capture="environment" hidden>
+            <input type="file" id="doc-input" accept=".txt,.md,.csv,.json,.pdf,.py,.js,.ts,.jsx,.html,.css,.java,.c,.cpp,.xml,.yml,.yaml,.log,.sql,text/*,application/pdf" multiple hidden>
             <button class="tool" id="mic-btn" type="button" aria-label="Speak your message" title="Dictate message"><svg class="ic"><use href="#i-mic"/></svg></button>
             <button class="send voice-cta" id="voice-btn" type="button" aria-label="Voice mode" title="Voice mode"><svg class="ic"><use href="#i-wave"/></svg></button>
             <button class="send" id="send-btn" type="button" aria-label="Send message" disabled><svg class="ic"><use href="#i-send"/></svg></button>
@@ -1470,6 +1479,15 @@
   <section class="view page" id="settings" aria-labelledby="set-title">
     <header class="topbar"><button class="icon-btn rail-open-btn" type="button" aria-label="Open menu" aria-controls="rail" aria-expanded="false"><svg class="ic"><use href="#i-menu"/></svg></button><span class="ph-ic"><svg class="ic" aria-hidden="true"><use href="#i-gear"/></svg></span><h1 class="chat-title" id="set-title">Settings</h1></header>
     <div class="page-scroll set-page">
+      <div class="sec-title">AI model</div>
+      <div class="s-stack">
+        <button class="s-row" type="button" data-pick="tier" aria-haspopup="listbox"><span class="s-lbl">Model</span><span class="s-val"></span><svg class="ic s-chev" aria-hidden="true"><use href="#i-chevd"/></svg></button>
+        <div class="s-card">
+          <button class="s-row" type="button" role="switch" aria-checked="true" data-toggle="suggest"><span class="s-lbl">Follow-up suggestions</span><span class="sw" aria-hidden="true"><i></i></span></button>
+        </div>
+      </div>
+      <p class="s-note">Fast gives the quickest replies. Smart is the best everyday balance. Thinking takes longer but solves hard maths, logic and code more carefully.</p>
+      <div class="s-field"><label for="set-custom">Custom instructions</label><textarea class="s-input" id="set-custom" maxlength="600" rows="3" placeholder="How should JARVIS reply? e.g. Explain simply, call me bhai, keep answers short"></textarea></div>
       <div class="sec-title">Voice</div>
       <div class="s-stack">
         <button class="s-row" type="button" data-pick="lang" aria-haspopup="listbox"><span class="s-lbl">Mic language</span><span class="s-val"></span><svg class="ic s-chev" aria-hidden="true"><use href="#i-chevd"/></svg></button>
@@ -1561,7 +1579,11 @@
     <span class="att-badge"><svg class="ic" aria-hidden="true"><use href="#i-image"/></svg></span>
     <span class="att-txt"><b>Photos</b><small>Choose from your gallery</small></span>
   </button>
-  <button class="att-row" type="button" id="at-imagine" style="--i:3">
+  <button class="att-row" type="button" id="at-files" style="--i:3">
+    <span class="att-badge"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></span>
+    <span class="att-txt"><b>Files</b><small>PDF, text, code or CSV</small></span>
+  </button>
+  <button class="att-row" type="button" id="at-imagine" style="--i:4">
     <span class="att-badge"><svg class="ic" aria-hidden="true"><use href="#i-imagine"/></svg></span>
     <span class="att-txt"><b>Create image</b><small>Describe it, JARVIS draws it</small></span>
   </button>
@@ -1663,6 +1685,7 @@
   // Photo upload state: full = server ko bhejne wali photo, thumb = chat history mein save hone wali chhoti photo
   const imageCache = new WeakMap();
   let pendingImages = [];
+  let pendingDocs = [];
   // Anonymous device ID: admin panel mein ginti ke liye (koi personal info nahi)
   // Admin panel ke liye: installed app (standalone) ya browser tab (web)
   function getPlatform() {
@@ -1737,7 +1760,7 @@
     } catch (e) { retry(); }
   }
   const GREETING  = "Hello! I’m JARVIS.";
-  const REQUEST_TIMEOUT_MS = 60000;
+  const REQUEST_TIMEOUT_MS = 90000;
   // Suggestions ka pool (har baar naye wale uthayega)
 const ALL_PROMPTS = [
   "Write a Python script that renames files in a folder",
@@ -1802,7 +1825,7 @@ function getRandomPrompts(count = 4) {
   let activeController = null, stoppedByUser = false;
   let listening = false, speaking = false, voiceOn = false, vBusy = false, sayId = 0;
   const SET_KEY = 'jarvis_settings';
-  const S = Object.assign({ lang: 'hi-IN', voice: 'jarvis', autoread: 'off', size: '14px', mode: 'normal', accent: 'cyan', name: '', nameAsked: false, imgStyle: 'auto', imgRatio: 'square' }, (() => { try { return JSON.parse(localStorage.getItem(SET_KEY)) || {}; } catch (e) { return {}; } })());
+  const S = Object.assign({ lang: 'hi-IN', voice: 'jarvis', autoread: 'off', size: '14px', mode: 'normal', accent: 'cyan', name: '', nameAsked: false, imgStyle: 'auto', imgRatio: 'square', tier: 'smart', suggest: true, custom: '' }, (() => { try { return JSON.parse(localStorage.getItem(SET_KEY)) || {}; } catch (e) { return {}; } })());
   try { if (!localStorage.getItem('jarvis_voice_v2')) { localStorage.setItem('jarvis_voice_v2', '1'); if (S.voice === 'madhur') S.voice = 'jarvis'; localStorage.setItem(SET_KEY, JSON.stringify(S)); } if (S.voice === 'madhur' || S.voice === 'swara') { S.voice = 'jarvis'; localStorage.setItem(SET_KEY, JSON.stringify(S)); } } catch (e) {}
   if (!['14px','16px','18px'].includes(S.size)) S.size = '14px';
 
@@ -1997,6 +2020,11 @@ function getRandomPrompts(count = 4) {
         });
         b.prepend(g);
         el.classList.add('has-imgs');
+      }
+      if (Array.isArray(msg.docNames) && msg.docNames.length) {
+        const g = document.createElement('div'); g.className = 'bubble-docs';
+        msg.docNames.slice(0, 3).forEach((n) => { const sp = document.createElement('span'); sp.textContent = '\u{1F4CE} ' + String(n).slice(0, 40); g.appendChild(sp); });
+        b.prepend(g);
       }
       const ucol = document.createElement('div'); ucol.className = 'ucol';
       // Copy / Edit buttons hata diye: ab sirf long-press sheet se aate hain
@@ -2392,7 +2420,7 @@ function getRandomPrompts(count = 4) {
     }
   }
   function renderStrip() {
-    const show = pendingImages.length > 0 || loadingCount > 0;
+    const show = pendingImages.length > 0 || loadingCount > 0 || pendingDocs.length > 0;
     if (!show) { stripSet(false); return; }      // collapse: purane thumbs animation khatam hone tak rehte hain
     attachStrip.classList.remove('sent');
     stripSet(true);
@@ -2413,6 +2441,13 @@ function getRandomPrompts(count = 4) {
       });
       box.append(img, x); attachStrip.appendChild(box);
     });
+    pendingDocs.forEach((d) => {
+      const c = document.createElement('div'); c.className = 'docchip';
+      const n = document.createElement('span'); n.textContent = d.name;
+      const x = document.createElement('button'); x.type = 'button'; x.textContent = '×'; x.setAttribute('aria-label', 'Remove file');
+      x.addEventListener('click', () => { const k = pendingDocs.indexOf(d); if (k > -1) pendingDocs.splice(k, 1); renderStrip(); autosize(); });
+      c.append(n, x); attachStrip.appendChild(c);
+    });
     for (let k = 0; k < loadingCount; k++) {
       const sk = document.createElement('div'); sk.className = 'thumb skel'; sk.setAttribute('aria-hidden', 'true'); attachStrip.appendChild(sk);
     }
@@ -2423,6 +2458,30 @@ function getRandomPrompts(count = 4) {
         const dx = was - b.getBoundingClientRect().left;
         if (Math.abs(dx) > 1) b.animate([{ transform: 'translate3d(' + dx + 'px,0,0)' }, { transform: 'none' }], { duration: 280, easing: STRIP_EASE });
       });
+    }
+  }
+  const DOC_MAX = 3, DOC_CHARS = 14000, PDFJS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+  async function readDoc(f) {
+    if (f.size > 15 * 1024 * 1024) throw new Error('big');
+    let text = '';
+    if (/pdf$/i.test(f.type) || /\.pdf$/i.test(f.name)) {
+      if (!window.pdfjsLib) await new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = PDFJS + 'pdf.min.js'; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); });
+      pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS + 'pdf.worker.min.js';
+      const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(await f.arrayBuffer()) }).promise;
+      for (let pg = 1; pg <= Math.min(pdf.numPages, 40) && text.length < DOC_CHARS; pg++) {
+        const tc = await (await pdf.getPage(pg)).getTextContent();
+        text += tc.items.map((it) => it.str).join(' ') + '\n';
+      }
+    } else text = await f.text();
+    text = text.replace(/\u0000/g, '').trim();
+    if (!text) throw new Error('empty');
+    return { name: f.name.slice(0, 60), text: text.slice(0, DOC_CHARS) };
+  }
+  async function addDocs(files) {
+    for (const f of Array.from(files || [])) {
+      if (pendingDocs.length >= DOC_MAX) { toast('You can attach up to ' + DOC_MAX + ' files at a time'); break; }
+      try { toast('Reading ' + f.name.slice(0, 24) + '…'); pendingDocs.push(await readDoc(f)); renderStrip(); autosize(); }
+      catch (e) { toast('Could not read ' + f.name.slice(0, 24) + '. Use a text, code or PDF file with selectable text.', 3200); }
     }
   }
   async function addFiles(files) {
@@ -2526,6 +2585,8 @@ function getRandomPrompts(count = 4) {
     closeAttach(openCam);
   });
   $('at-photos').addEventListener('click', () => { fileInput.click(); closeAttach(); });
+  $('at-files').addEventListener('click', () => { $('doc-input').click(); closeAttach(); });
+  $('doc-input').addEventListener('change', (e) => { addDocs(e.target.files); e.target.value = ''; });
   $('at-imagine').addEventListener('click', () => {
     closeAttach(() => {
       showView('home');
@@ -2692,11 +2753,18 @@ function getRandomPrompts(count = 4) {
   const sanitizeForServer = (m) => ({
     role: m.role === 'user' ? 'user' : 'assistant',
     content: String(m.content)
-      .replace(/"/g, '').replace(/\*/g, '').replace(/_/g, '')
-      .replace(/[\u0000-\u001f\u007f\u200b-\u200f\ufeff]+/g, ' ')   
-      .replace(/\s+/g, ' ').trim()
-      .slice(0, 500)
+      .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f\u200b-\u200f\ufeff]+/g, ' ')
+      .replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim()
+      .slice(0, 2500)
   });
+  // Model tier, custom instructions aur attached files: har chat request ke saath jaate hain
+  const docCache = new WeakMap();
+  const extraBody = (lastMsg) => {
+    const o = { tier: S.tier || 'smart' };
+    const c = String(S.custom || '').trim(); if (c) o.custom = c.slice(0, 600);
+    const d = lastMsg && docCache.get(lastMsg); if (d && d.length) o.docs = d;
+    return o;
+  };
 
   // ===== Image generation =====
   const IMG_URL = API_URL.replace(/\/chat$/, '/image');
@@ -2998,13 +3066,14 @@ function getRandomPrompts(count = 4) {
     if (!voiceOn) player.stop();
     const fromBox = typeof textOverride !== 'string';
     const imgs = fromBox ? pendingImages.slice() : [];
-    const text = (fromBox ? input.value : textOverride).trim() || (imgs.length ? 'Tell me about this photo.' : '');
+    const docs = fromBox ? pendingDocs.slice() : [];
+    const text = (fromBox ? input.value : textOverride).trim() || (imgs.length ? 'Tell me about this photo.' : docs.length ? 'Summarise this file and tell me the key points.' : '');
     if (!text) return;
     const chat = getChat();
     if (!chat) return;
-    clearError();
+    clearError(); clearSuggest();
     let cmd = null;
-    if (!imgs.length && cmdOn()) { try { cmd = parseCommand(text); } catch (e) { cmd = null; } }
+    if (!imgs.length && !docs.length && cmdOn()) { try { cmd = parseCommand(text); } catch (e) { cmd = null; } }
     if (cmd && cmd.silent) { if (fromBox) { input.value = ''; autosize(); } await runSilent(cmd, text); return; }
     sendBtn.classList.remove('pulse'); void sendBtn.offsetWidth; sendBtn.classList.add('pulse');
     sendBtn.addEventListener('animationend', () => sendBtn.classList.remove('pulse'), { once: true });
@@ -3012,7 +3081,8 @@ function getRandomPrompts(count = 4) {
     if (!reduceMotion) replay(fieldEl, 'bump');
     const stored = pushMessage(chat.id, 'user', text);
     if (stored && imgs.length) { stored.thumbs = imgs.map((i) => i.thumb); imageCache.set(stored, imgs.map((i) => i.full)); }
-    if (fromBox) { pendingImages = []; if (flyFrom.length) attachStrip.classList.add('sent'); renderStrip(); }
+    if (stored && docs.length) { stored.docNames = docs.map((d) => d.name); docCache.set(stored, docs); }
+    if (fromBox) { pendingImages = []; pendingDocs = []; if (flyFrom.length) attachStrip.classList.add('sent'); renderStrip(); }
     input.value = '';
     autosize();
     const sentEl = await appendMessage(stored || { role: 'user', content: text });
@@ -3060,7 +3130,7 @@ function getRandomPrompts(count = 4) {
 
     const lastMsg = chat.messages[chat.messages.length - 1];
     const images = lastMsg && lastMsg.role === 'user' ? (imageCache.get(lastMsg) || lastMsg.thumbs || []) : [];
-    const history = chat.messages.slice(-7, -1).map(sanitizeForServer).filter(m => m.content);
+    const history = chat.messages.slice(-21, -1).map(sanitizeForServer).filter(m => m.content);
     const controller = new AbortController();
     activeController = controller;
     let timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
@@ -3069,11 +3139,11 @@ function getRandomPrompts(count = 4) {
     const retry = () => { clearError(); requestReply(chatId, text); };
 
     try {
-      if (await tryStream(chatId, text, history, controller.signal, arm, images)) { await rescueFakeImage(chatId, text, images); return; }
+      if (await tryStream(chatId, text, history, controller.signal, arm, images, extraBody(lastMsg))) { await rescueFakeImage(chatId, text, images); return; }
       const response = await fetch(API_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: text, history, mode: S.mode, user_name: S.name || '', client_id: CLIENT_ID, platform: getPlatform(), voice: voiceOn, memory: memTexts(), images: images && images.length ? images : undefined }),
+        body: JSON.stringify(Object.assign({ message: text, history, mode: S.mode, user_name: S.name || '', client_id: CLIENT_ID, platform: getPlatform(), voice: voiceOn, memory: memTexts(), images: images && images.length ? images : undefined }, extraBody(lastMsg))),
         signal: controller.signal
       });
       let data = null;
@@ -3399,10 +3469,35 @@ function getRandomPrompts(count = 4) {
     slot.appendChild(img);
   });
 
-  async function tryStream(chatId, text, history, signal, arm, images) {
+  const SUGGEST_URL = API_URL.replace(/\/chat$/, '/suggest');
+  let sugSeq = 0;
+  function clearSuggest() { sugSeq++; document.querySelectorAll('.suggest').forEach((n) => n.remove()); }
+  async function suggestFollowups(el, chatId) {
+    const seq = ++sugSeq;
+    const chat = getChat(chatId); if (!chat) return;
+    const hist = chat.messages.slice(-4).map(sanitizeForServer).filter((m) => m.content);
+    if (hist.length < 2) return;
+    try {
+      const r = await fetch(SUGGEST_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ history: hist, client_id: CLIENT_ID }) });
+      const j = await r.json();
+      if (seq !== sugSeq || busy || !el.isConnected || !Array.isArray(j.s) || !j.s.length) return;
+      const col = el.querySelector('.msg-col'); if (!col) return;
+      const box = document.createElement('div'); box.className = 'suggest';
+      j.s.slice(0, 3).forEach((t) => {
+        const b = document.createElement('button'); b.type = 'button'; b.textContent = String(t).slice(0, 60);
+        b.addEventListener('click', () => { clearSuggest(); sendMessage(String(t)); });
+        box.appendChild(b);
+      });
+      const stick = messagesEl.scrollHeight - messagesEl.scrollTop - messagesEl.clientHeight < 220;
+      col.appendChild(box);
+      if (stick) messagesEl.scrollTop = messagesEl.scrollHeight;
+    } catch (e) {}
+  }
+
+  async function tryStream(chatId, text, history, signal, arm, images, extra) {
     let res;
     try {
-      res = await fetch(API_URL + '/stream', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ message: text, history, mode: S.mode, user_name: S.name || '', client_id: CLIENT_ID, platform: getPlatform(), voice: voiceOn, memory: memTexts(), images: images && images.length ? images : undefined }), signal });
+      res = await fetch(API_URL + '/stream', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ message: text, history, mode: S.mode, user_name: S.name || '', client_id: CLIENT_ID, platform: getPlatform(), voice: voiceOn, memory: memTexts(), images: images && images.length ? images : undefined }, extra || {})), signal });
     } catch (e) { if (e && e.name === 'AbortError') throw e; return false; }
     dbg('chat stream HTTP ' + res.status);
     if (!res.ok || !res.body) return false;
@@ -3445,7 +3540,7 @@ function getRandomPrompts(count = 4) {
       if (timer) { clearTimeout(timer); timer = 0; }
       if (!acc) return;
       const storedBot = pushMessage(chatId, 'bot', acc);
-      if (el && el.isConnected) { draw(true); el.classList.remove('streaming'); el._raw = acc; if (storedBot) el._message = storedBot; lpHint(); }
+      if (el && el.isConnected) { draw(true); el.classList.remove('streaming'); el._raw = acc; if (storedBot) el._message = storedBot; lpHint(); try { if (!voiceOn && S.suggest !== false) suggestFollowups(el, chatId); } catch (e) {} }
       else if (chatId === currentChatId) appendMessage(storedBot || { role: 'bot', content: acc });
       if (live) player.end();
     };
@@ -3465,6 +3560,7 @@ function getRandomPrompts(count = 4) {
           if (d === '[DONE]') continue;
           let j; try { j = JSON.parse(d); } catch (e) { continue; }
           if (j.error) { err = String(j.error); continue; }
+          if (j.s === 'think') { typingText.textContent = 'Gehra soch raha hoon…'; if (voiceOn) vSet('thinking', 'Thinking…'); continue; }
           if (j.s === 'search') { typingText.textContent = 'Web par dhundh raha hoon…'; if (voiceOn) vSet('thinking', 'Searching the web…'); continue; }
           if (j.t) {
             if (!el && chatId === currentChatId) {
@@ -5277,6 +5373,7 @@ function getRandomPrompts(count = 4) {
   const SET_PICK = {
     lang: { title: 'Mic language', opts: [['hi-IN', 'Hindi'], ['en-IN', 'English']] },
     voice: { title: 'Assistant voice', opts: [['jarvis', 'JARVIS (Male)'], ['ava', 'Ava (Female)'], ['prabhat', 'Prabhat'], ['neerja', 'Neerja']] },
+    tier: { title: 'AI model', opts: [['fast', 'Fast'], ['smart', 'Smart'], ['think', 'Thinking']] },
     size: { title: 'Text size', opts: [['14px', 'Small'], ['16px', 'Medium'], ['18px', 'Large']] },
     accent: { title: 'Accent colour', opts: [['cyan', 'Blue', '#2ea8ff'], ['violet', 'Violet', '#a78bfa'], ['emerald', 'Emerald', '#34d399'], ['orange', 'Orange', '#fb923c'], ['pink', 'Pink', '#f472b6'], ['ironman', 'Iron Man', '#d81e27']] }
   };
@@ -5289,13 +5386,14 @@ function getRandomPrompts(count = 4) {
       if (o[2]) { const d = document.createElement('i'); d.className = 's-dot'; d.style.setProperty('--c', o[0] === 'ironman' ? 'linear-gradient(135deg,#d81e27 50%,#f7b733 50%)' : o[2]); v.appendChild(d); }
       v.appendChild(document.createTextNode(o[1]));
     });
-    const tg = { cmds: S.cmds !== false, autoread: S.autoread === 'on', barge: (() => { try { return localStorage.getItem('jarvis_barge') !== '0'; } catch (e) { return true; } })(), dark: isDark() };
+    const tg = { suggest: S.suggest !== false, cmds: S.cmds !== false, autoread: S.autoread === 'on', barge: (() => { try { return localStorage.getItem('jarvis_barge') !== '0'; } catch (e) { return true; } })(), dark: isDark() };
     setDlg.querySelectorAll('[data-toggle]').forEach((r) => r.setAttribute('aria-checked', String(!!tg[r.dataset.toggle])));
     document.documentElement.style.setProperty('--fs', S.size);
     if (document.documentElement.dataset.accent !== S.accent) themeFade();
     document.documentElement.dataset.accent = S.accent;
     if (isDark()) $('meta-theme').setAttribute('content', S.accent === 'ironman' ? '#080204' : '#020711');
     const sn = $('set-name'); if (sn && document.activeElement !== sn) sn.value = S.name || '';
+    const sc = $('set-custom'); if (sc && document.activeElement !== sc) sc.value = S.custom || '';
     document.querySelectorAll('#mode-chips button').forEach(b => b.setAttribute('aria-pressed', String(S.mode === b.dataset.val)));
     document.querySelectorAll('.tool-mode').forEach(b => b.setAttribute('aria-pressed', String(S.mode === b.dataset.val)));
   }
@@ -5361,6 +5459,7 @@ function getRandomPrompts(count = 4) {
     if (!t) return;
     const k = t.dataset.toggle;
     if (k === 'autoread') { S.autoread = S.autoread === 'on' ? 'off' : 'on'; saveSettings(); }
+    else if (k === 'suggest') { S.suggest = S.suggest === false; saveSettings(); toast(S.suggest === false ? 'Suggestions off' : 'Suggestions on'); }
     else if (k === 'cmds') { S.cmds = S.cmds === false; saveSettings(); toast(S.cmds === false ? 'Commands off' : 'Commands on'); }
     else if (k === 'barge') { vBargeBtn.click(); }          // wahi purana logic (storage + voice mode)
     else if (k === 'dark') { themeBtn.click(); }
@@ -5397,6 +5496,7 @@ function getRandomPrompts(count = 4) {
     else if (act === 'clear') { showView('home'); $('clear-btn').click(); }
     else if (act === 'theme') { $('theme-btn').click(); }
   });
+  $('set-custom').addEventListener('input', (e) => { S.custom = String(e.target.value || '').slice(0, 600); saveSettings(); });
   syncSettingsUI();
   showView('home');
 
