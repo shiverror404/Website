@@ -1445,6 +1445,18 @@ html:not([data-accent="ironman"]) .field .tool,html:not([data-accent="ironman"])
 html:not([data-accent="ironman"]) .field .tool .ic,html:not([data-accent="ironman"]) .field .tool.plus .ic{width:22px;height:22px;stroke-width:1.8}
 html:not([data-accent="ironman"]) .send{width:46px;height:46px;margin-left:0}
 html:not([data-accent="ironman"]) .send .ic{width:22px;height:22px;stroke-width:1.9}
+
+  /* ===== v4: smaller title, gradient user bubble, tidier header and code ===== */
+html:not([data-accent="ironman"]) .chat-title{font-size:.95rem;font-weight:600;letter-spacing:.015em;background:linear-gradient(90deg,var(--text) 35%,var(--accent-2));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+html:not([data-accent="ironman"]) .topbar .icon-btn,html:not([data-accent="ironman"]) .topbar .text-btn{width:40px;height:40px}
+html:not([data-accent="ironman"]) #clear-btn,html:not([data-accent="ironman"]) #settings-btn,html:not([data-accent="ironman"]) #export-btn,html:not([data-accent="ironman"]) #theme-btn{width:38px}
+html:not([data-accent="ironman"]) .topbar .icon-btn .ic,html:not([data-accent="ironman"]) .topbar .text-btn .ic{width:20px;height:20px}
+html:not([data-accent="ironman"]) .prose h1,html:not([data-accent="ironman"]) .prose h2,html:not([data-accent="ironman"]) .prose h3,html:not([data-accent="ironman"]) .prose h4{font-size:1rem;letter-spacing:.01em}
+html:not([data-accent="ironman"]) .bubble{color:#fff;background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 55%,#0b1b4a),color-mix(in srgb,#8b5cf6 62%,#0b1b4a));border:1px solid rgba(255,255,255,.16);box-shadow:0 8px 24px color-mix(in srgb,var(--accent) 26%,transparent),inset 0 1px 0 rgba(255,255,255,.18)}
+html:not([data-accent="ironman"]) .codeblock{border-radius:18px;overflow:hidden}
+html:not([data-accent="ironman"]) .codeblock pre,html:not([data-accent="ironman"]) .codeblock pre code{font-size:.8rem;line-height:1.6}
+html:not([data-accent="ironman"]) .messages{scroll-behavior:smooth}
+html:not([data-accent="ironman"]) .foot-note{font-size:.62rem;opacity:.75;letter-spacing:.01em}
 </style>
 </head>
 <body>
