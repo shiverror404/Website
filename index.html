@@ -606,7 +606,9 @@
   .vorb { width: min(80vw, 44vh, 340px); aspect-ratio: 1; flex: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
   .v-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
   .v-core { position: absolute; inset: 35%; border-radius: 50%; will-change: transform; }
-  .v-core .avatar.lg { width: 100%; height: 100%; box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent-2) 80%, transparent), 0 0 30px var(--glow-strong); }
+  .v-core .avatar.lg { width: 100%; height: 100%; box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent-2) 80%, transparent), 0 0 30px var(--glow-strong), 0 14px 26px rgba(0, 0, 0, .5); }
+  .v-core::after { content: ""; position: absolute; inset: 0; border-radius: 50%; pointer-events: none; background: radial-gradient(circle at var(--hx, 35%) var(--hy, 25%), rgba(255, 255, 255, .4), rgba(255, 255, 255, 0) 52%); mix-blend-mode: screen; }
+  .v-front { pointer-events: none; }
   .v-sys { display: inline-flex; align-items: center; gap: 9px; padding: 5px 14px; border-radius: 999px; font-family: var(--mono); font-size: .72rem; letter-spacing: .22em; color: var(--accent); border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); background: color-mix(in srgb, var(--accent) 10%, transparent); box-shadow: 0 0 18px var(--glow-soft); }
   .v-sys::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; box-shadow: 0 0 10px currentColor; animation: vblink 1.4s ease-in-out infinite; }
   .voice[data-state="thinking"] .v-sys::before, .voice[data-state="hearing"] .v-sys::before { animation-duration: .45s; }
@@ -1616,6 +1618,7 @@
   <div class="vorb" id="vorb" role="button" tabindex="0" aria-label="Tap to interrupt or speak">
     <canvas class="v-canvas" id="v-canvas" aria-hidden="true"></canvas>
     <div class="v-core" id="v-core"></div>
+    <canvas class="v-canvas v-front" id="v-front" aria-hidden="true"></canvas>
   </div>
   <div class="v-sys" id="v-sys" aria-live="polite">STANDBY</div>
   <p class="v-status" id="v-status">Systems online</p>
@@ -4162,7 +4165,7 @@ function getRandomPrompts(count = 4) {
 
   // ---- Voice mode screen (JARVIS orb)
   const voiceEl = $('voice'), vStatus = $('v-status'), vText = $('v-text'), vYou = $('v-you'), vSys = $('v-sys'), voiceBtn = $('voice-btn');
-  const vCanvas = $('v-canvas'), vCore = $('v-core'), vBargeBtn = $('v-barge');
+  const vCanvas = $('v-canvas'), vFront = $('v-front'), vCore = $('v-core'), vBargeBtn = $('v-barge');
   let vRec = null, vToken = 0, vResumeTimer = 0, vLevel = 0, vWake = null;
   vCore.append(makeAvatar('lg'));
   const V_TAG = { idle: 'STANDBY', listening: 'LISTENING', hearing: 'VOICE DETECTED', thinking: 'PROCESSING', speaking: 'RESPONDING' };
@@ -4178,10 +4181,12 @@ function getRandomPrompts(count = 4) {
   });
   syncBarge();
 
-  // Canvas HUD orb: rings, waveform, sweep. State (idle / listening / hearing / thinking / speaking) se speed aur glow badalte hain.
+  // 3D HUD orb: small custom 3D engine on two canvases (back + front), so every ring passes BEHIND and IN FRONT of the logo.
+  // Same states as before (idle / listening / hearing / thinking / speaking). Tilt follows finger, mouse or phone gyro.
   const VO = (() => {
-    const cx = vCanvas.getContext('2d');
-    let S2 = 0, dpr = 1, raf = 0, last = 0, rot = 0, lvl = 0, A = [47, 139, 255], B = [139, 92, 246];
+    const cb = vCanvas.getContext('2d'), cf = vFront.getContext('2d');
+    let S2 = 0, C = 0, u = 1, dpr = 1, raf = 0, last = 0, rot = 0, lvl = 0, A = [47, 139, 255], B = [139, 92, 246];
+    let yaw = 0, pit = -.3, inX = 0, inY = 0, sY = 0, cY = 1, sP = 0, cP = 1;
     const P = { spin: .2, amp: .05, glow: .45, sweep: 0 };
     const ST = {
       idle: { spin: .18, amp: .05, glow: .45, sweep: 0 },
@@ -4190,7 +4195,9 @@ function getRandomPrompts(count = 4) {
       thinking: { spin: 1.6, amp: .07, glow: .8, sweep: 1 },
       speaking: { spin: .55, amp: .55, glow: 1, sweep: 0 }
     };
-    const TAU = Math.PI * 2;
+    const TAU = Math.PI * 2, NB = 4, FOC = 520, PI = Math.PI;
+    const acc = Array.from({ length: NB * 2 }, () => []);
+    const clamp1 = (v) => Math.max(-1, Math.min(1, v));
     const rgb = (str, fb) => {
       try {
         const c = document.createElement('canvas'); c.width = c.height = 1;
@@ -4207,67 +4214,113 @@ function getRandomPrompts(count = 4) {
     function size() {
       const r = vCanvas.getBoundingClientRect();
       if (!r.width) return;
-      S2 = Math.round(r.width); dpr = Math.min(2, window.devicePixelRatio || 1);
-      vCanvas.width = vCanvas.height = Math.round(S2 * dpr);
+      S2 = Math.round(r.width); C = S2 / 2; u = S2 / 340; dpr = Math.min(2, window.devicePixelRatio || 1);
+      vCanvas.width = vCanvas.height = vFront.width = vFront.height = Math.round(S2 * dpr);
+    }
+    // 3D point: ring-local tilt (rx, ry) -> scene yaw/pitch -> perspective. Returns [x, y, depth, scale].
+    function pt(x, y, z, rx, ry) {
+      if (rx) { const a = Math.cos(rx), b = Math.sin(rx), y1 = y * a - z * b; z = y * b + z * a; y = y1; }
+      if (ry) { const a = Math.cos(ry), b = Math.sin(ry), x1 = x * a + z * b; z = -x * b + z * a; x = x1; }
+      const x2 = x * cY + z * sY, z2 = -x * sY + z * cY;
+      const y3 = y * cP - z2 * sP, z3 = y * sP + z2 * cP;
+      const s = FOC * u / (FOC * u - z3);
+      return [C + x2 * s, C + y3 * s, z3, s];
+    }
+    const rg = (r, a, rx, ry, z) => pt(Math.cos(a) * r, Math.sin(a) * r, z || 0, rx, ry);
+    // line segments are batched by depth: far = dim + thin on the back canvas, near = bright + thick on the front canvas
+    function line(p, q) {
+      const z = (p[2] + q[2]) / 2, d = Math.max(0, Math.min(NB - 1, Math.floor((z / (170 * u) + 1) / 2 * NB)));
+      acc[(z >= 0 ? NB : 0) + d].push(p[0], p[1], q[0], q[1]);
+    }
+    function flush(c, al, w, glow) {
+      for (let i = 0; i < acc.length; i++) {
+        const a = acc[i]; if (!a.length) continue;
+        const cx = i >= NB ? cf : cb, k = ((i % NB) + 1) / NB;
+        cx.strokeStyle = col(c, al * (.3 + .7 * k)); cx.lineWidth = w * (.65 + .7 * k);
+        if (glow) { cx.shadowColor = col(c, .9); cx.shadowBlur = glow; }
+        cx.beginPath();
+        for (let j = 0; j < a.length; j += 4) { cx.moveTo(a[j], a[j + 1]); cx.lineTo(a[j + 2], a[j + 3]); }
+        cx.stroke(); if (glow) cx.shadowBlur = 0; a.length = 0;
+      }
     }
     function draw(t) {
-      const c = S2 / 2, u = S2 / 340, g = P.glow;
-      cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.clearRect(0, 0, S2, S2); cx.lineCap = 'round';
+      const g = P.glow, k2 = 1 + lvl * .06;
+      cb.setTransform(dpr, 0, 0, dpr, 0, 0); cf.setTransform(dpr, 0, 0, dpr, 0, 0);
+      cb.clearRect(0, 0, S2, S2); cf.clearRect(0, 0, S2, S2); cb.lineCap = cf.lineCap = 'round';
       // halo
-      let gr = cx.createRadialGradient(c, c, 0, c, c, c);
+      let gr = cb.createRadialGradient(C, C, 0, C, C, C);
       gr.addColorStop(0, col(A, .34 * g + lvl * .3)); gr.addColorStop(.45, col(A, .12 * g)); gr.addColorStop(1, col(A, 0));
-      cx.fillStyle = gr; cx.fillRect(0, 0, S2, S2);
-      // core glow (logo is drawn above this)
+      cb.fillStyle = gr; cb.fillRect(0, 0, S2, S2);
+      // glass orb body (lit from top-left) sits behind the logo
+      const ro = 74 * u * k2;
+      gr = cb.createRadialGradient(C - .3 * ro, C - .38 * ro, ro * .04, C, C, ro);
+      gr.addColorStop(0, col([255, 255, 255], .26)); gr.addColorStop(.4, col(A, .18 * g + lvl * .12)); gr.addColorStop(.82, col(A, .08)); gr.addColorStop(1, col(A, .5 * g));
+      cb.fillStyle = gr; cb.beginPath(); cb.arc(C, C, ro, 0, TAU); cb.fill();
+      // core glow
       const cr = 66 * u * (1 + lvl * .22);
-      gr = cx.createRadialGradient(c, c, 0, c, c, cr);
-      gr.addColorStop(0, col([255, 255, 255], .5 * g)); gr.addColorStop(.5, col(A, .55 * g + lvl * .3)); gr.addColorStop(1, col(A, 0));
-      cx.fillStyle = gr; cx.beginPath(); cx.arc(c, c, cr, 0, TAU); cx.fill();
-      // tick ring
-      const nt = 72, tr = 154 * u;
-      cx.strokeStyle = col(A, .55); cx.lineWidth = 1.2 * u; cx.beginPath();
-      for (let i = 0; i < nt; i++) {
-        const a = i / nt * TAU - rot * .15, l = (i % 6 ? 4 : 9) * u + lvl * 9 * u * (.5 + .5 * Math.sin(i * .9 + t * 6));
-        cx.moveTo(c + Math.cos(a) * (tr - l), c + Math.sin(a) * (tr - l)); cx.lineTo(c + Math.cos(a) * tr, c + Math.sin(a) * tr);
+      gr = cb.createRadialGradient(C, C, 0, C, C, cr);
+      gr.addColorStop(0, col([255, 255, 255], .4 * g)); gr.addColorStop(.5, col(A, .5 * g + lvl * .3)); gr.addColorStop(1, col(A, 0));
+      cb.fillStyle = gr; cb.beginPath(); cb.arc(C, C, cr, 0, TAU); cb.fill();
+      // ring 1: tick ring, lies like a halo
+      const tr = 154 * u * k2, rx1 = 1.12 + .07 * Math.sin(t * .7), ry1 = .25 * Math.sin(t * .4);
+      for (let i = 0; i < 72; i++) {
+        const a = i / 72 * TAU - rot * .15, l = (i % 6 ? 4 : 9) * u + lvl * 9 * u * (.5 + .5 * Math.sin(i * .9 + t * 6));
+        line(rg(tr - l, a, rx1, ry1), rg(tr, a, rx1, ry1));
       }
-      cx.stroke();
-      // arc segments
-      const r2 = 136 * u;
-      cx.strokeStyle = col(B, .18); cx.lineWidth = u; cx.beginPath(); cx.arc(c, c, r2, 0, TAU); cx.stroke();
-      cx.strokeStyle = col(B, .9); cx.lineWidth = 3.2 * u;
-      for (let i = 0; i < 3; i++) { const a = rot * 1.2 + i * TAU / 3; cx.beginPath(); cx.arc(c, c, r2, a, a + .95); cx.stroke(); }
-      // dashed ring
-      cx.save(); cx.setLineDash([2 * u, 7 * u]); cx.strokeStyle = col(A, .55); cx.lineWidth = 1.6 * u;
-      cx.beginPath(); cx.arc(c, c, 118 * u, -rot * .6, -rot * .6 + TAU); cx.stroke(); cx.restore();
-      // waveform ring
-      const N = 120, br = 92 * u, amp = P.amp * 40 * (lvl + .12) * u;
+      flush(A, .75, 1.3 * u);
+      // ring 2: gimbal ring with 3 bold arcs
+      const r2 = 136 * u * k2, rx2 = .45, ry2 = .4 + .6 * Math.sin(t * .25);
+      for (let i = 0; i < 72; i++) line(rg(r2, i / 72 * TAU, rx2, ry2), rg(r2, (i + 1) / 72 * TAU, rx2, ry2));
+      flush(B, .22, u);
+      for (let i = 0; i < 3; i++) {
+        const a0 = rot * 1.2 + i * TAU / 3;
+        for (let j = 0; j < 14; j++) line(rg(r2, a0 + j / 14 * .95, rx2, ry2), rg(r2, a0 + (j + 1) / 14 * .95, rx2, ry2));
+      }
+      flush(B, .95, 3.2 * u);
+      // ring 3: dashed ring on the opposite tilt
+      const r3 = 118 * u * k2, rx3 = -.7, ry3 = -.8 + .3 * Math.sin(t * .31);
+      for (let j = 0; j < 54; j++) { const a = j / 54 * TAU - rot * .6; line(rg(r3, a, rx3, ry3), rg(r3, a + .05, rx3, ry3)); }
+      flush(A, .65, 1.6 * u);
+      // waveform ring: radial + depth ripple, so the voice shows up as a 3D ribbon
+      const N = 120, br = 92 * u * k2, amp = P.amp * 40 * (lvl + .12) * u;
       for (let pass = 0; pass < 2; pass++) {
-        cx.beginPath();
+        let prev = null;
         for (let i = 0; i <= N; i++) {
           const a = i / N * TAU;
           const n = Math.sin(a * 3 + t * 3.1 + pass) * .5 + Math.sin(a * 7 - t * 4.7) * .3 + Math.sin(a * 13 + t * 2.3 * (pass + 1)) * .2;
           const rr = br + n * amp * (pass ? .7 : 1) - (pass ? 5 * u : 0), aa = a + rot * (pass ? -.3 : .3);
-          const x = c + Math.cos(aa) * rr, y = c + Math.sin(aa) * rr;
-          if (i) cx.lineTo(x, y); else cx.moveTo(x, y);
+          const q = pt(Math.cos(aa) * rr, Math.sin(aa) * rr, n * amp * (pass ? -.6 : .9), .18, -.12);
+          if (prev) line(prev, q); prev = q;
         }
-        cx.closePath();
-        cx.strokeStyle = col(pass ? B : A, pass ? .55 : .95); cx.lineWidth = (pass ? 1.2 : 2.2) * u;
-        if (!pass) { cx.shadowColor = col(A, .9); cx.shadowBlur = 14 * u * g; }
-        cx.stroke(); cx.shadowBlur = 0;
-        if (!pass) { cx.fillStyle = col(A, .05 + lvl * .08); cx.fill(); }
+        flush(pass ? B : A, pass ? .55 : .95, (pass ? 1.2 : 2.4) * u, pass ? 0 : 12 * u * g);
       }
-      // thinking sweep + orbiting dots
+      // thinking sweep + orbiting dots (own tilted planes)
       if (P.sweep > .03) {
-        const hd = t * 4.2, sr = 106 * u; cx.lineWidth = 2.4 * u;
-        for (let j = 0; j < 28; j++) { cx.strokeStyle = col(A, (1 - j / 28) * .9 * P.sweep); cx.beginPath(); cx.arc(c, c, sr, hd - (j + 1) * .07, hd - j * .07); cx.stroke(); }
-        for (let d = 0; d < 3; d++) { const a = -t * 2.2 + d * TAU / 3; cx.fillStyle = col(B, P.sweep); cx.beginPath(); cx.arc(c + Math.cos(a) * 126 * u, c + Math.sin(a) * 126 * u, 3 * u, 0, TAU); cx.fill(); }
-      }
-      // drifting particles
-      if (!reduceMotion) {
-        for (let k = 0; k < 22; k++) {
-          const p = (t * (.12 + .25 * g) + k * .137) % 1, a = k * 2.399 + rot * .25, rr = (56 + p * 40) * u;
-          cx.fillStyle = col(A, (1 - p) * .7 * g); cx.beginPath(); cx.arc(c + Math.cos(a) * rr, c + Math.sin(a) * rr, 1.4 * u, 0, TAU); cx.fill();
+        const hd = t * 4.2, sr = 106 * u;
+        for (let j = 0; j < 28; j++) {
+          const p = rg(sr, hd - (j + 1) * .07, .55, -.35), q = rg(sr, hd - j * .07, .55, -.35), cx = (p[2] + q[2]) >= 0 ? cf : cb;
+          cx.strokeStyle = col(A, (1 - j / 28) * .9 * P.sweep); cx.lineWidth = 2.4 * u * (p[3] + q[3]) / 2;
+          cx.beginPath(); cx.moveTo(p[0], p[1]); cx.lineTo(q[0], q[1]); cx.stroke();
+        }
+        for (let d = 0; d < 3; d++) {
+          const p = rg(126 * u, -t * 2.2 + d * TAU / 3, -.4, .8), cx = p[2] >= 0 ? cf : cb;
+          cx.fillStyle = col(B, P.sweep); cx.beginPath(); cx.arc(p[0], p[1], 3 * u * p[3], 0, TAU); cx.fill();
         }
       }
+      // drifting particles in a 3D shell
+      if (!reduceMotion) {
+        for (let k = 0; k < 24; k++) {
+          const p = (t * (.12 + .25 * g) + k * .137) % 1, ph = k * 2.399 + rot * .25, yy = 1 - 2 * (k + .5) / 24, rd = Math.sqrt(1 - yy * yy), rr = (56 + p * 44) * u;
+          const q = pt(Math.cos(ph) * rd * rr, yy * rr, Math.sin(ph) * rd * rr, 0, 0), cx = q[2] >= 0 ? cf : cb;
+          cx.fillStyle = col(A, (1 - p) * .8 * g); cx.beginPath(); cx.arc(q[0], q[1], 1.5 * u * q[3], 0, TAU); cx.fill();
+        }
+      }
+      // front glass: glint, soft reflection and rim light drawn over the logo
+      const gx = yaw * .6;
+      cf.lineWidth = 2.6 * u; cf.strokeStyle = col([255, 255, 255], .5); cf.beginPath(); cf.arc(C, C, ro * .9, PI * 1.08 - gx, PI * 1.4 - gx); cf.stroke();
+      cf.lineWidth = 1.4 * u; cf.strokeStyle = col([255, 255, 255], .22); cf.beginPath(); cf.arc(C, C, ro * .9, PI * 1.46 - gx, PI * 1.56 - gx); cf.stroke();
+      cf.lineWidth = 1.6 * u; cf.strokeStyle = col(B, .4 * g); cf.beginPath(); cf.arc(C, C, ro * .93, .1 * PI - gx, .38 * PI - gx); cf.stroke();
+      cf.lineWidth = 1.2 * u; cf.strokeStyle = col(A, .45 * g + lvl * .3); cf.beginPath(); cf.arc(C, C, ro, 0, TAU); cf.stroke();
     }
     function frame(ts) {
       raf = requestAnimationFrame(frame);
@@ -4280,9 +4333,20 @@ function getRandomPrompts(count = 4) {
       else if (state === 'speaking') src = Math.max(0, .45 + .3 * Math.sin(t * 9) * Math.sin(t * 2.3) + .2 * Math.sin(t * 23 + 1.3) + (Math.random() - .5) * .15) * (.55 + .45 * Math.abs(Math.sin(t * 1.7)));
       lvl += (src - lvl) * (1 - Math.exp(-dt * (src > lvl ? 16 : 6)));
       rot += dt * P.spin * (reduceMotion ? .3 : 1);
-      vCore.style.transform = 'scale(' + (1 + lvl * .1).toFixed(3) + ')';
+      // camera: slow auto sway + finger / mouse / gyro tilt
+      const au = reduceMotion ? 0 : 1, kc = 1 - Math.exp(-dt * 3);
+      yaw += (au * .42 * Math.sin(t * .37) + inX * .7 - yaw) * kc;
+      pit += (-.3 + au * .12 * Math.sin(t * .51 + 1) + inY * .4 - pit) * kc;
+      sY = Math.sin(yaw); cY = Math.cos(yaw); sP = Math.sin(pit); cP = Math.cos(pit);
+      // logo disc tilts with the scene and its glass sheen slides
+      const dg = 180 / PI;
+      vCore.style.transform = 'perspective(420px) rotateX(' + (-(pit + .3) * dg * .6).toFixed(2) + 'deg) rotateY(' + (-yaw * dg * .55).toFixed(2) + 'deg) scale(' + (1 + lvl * .1).toFixed(3) + ')';
+      vCore.style.setProperty('--hx', (35 - yaw * 40).toFixed(1) + '%'); vCore.style.setProperty('--hy', (25 - (pit + .3) * 40).toFixed(1) + '%');
       draw(t);
     }
+    voiceEl.addEventListener('pointermove', (e) => { inX = clamp1((e.clientX / innerWidth - .5) * 2); inY = clamp1((e.clientY / innerHeight - .5) * 2); });
+    voiceEl.addEventListener('pointerleave', () => { inX = inY = 0; });
+    window.addEventListener('deviceorientation', (e) => { if (reduceMotion || e.gamma == null) return; inX = clamp1(e.gamma / 30); inY = clamp1(((e.beta || 0) - 45) / 30); });
     return {
       start() { colors(); size(); last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(frame); },
       stop() { cancelAnimationFrame(raf); raf = 0; },
