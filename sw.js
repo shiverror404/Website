@@ -1,4 +1,4 @@
-const V = 'jarvis-v53';
+const V = 'jarvis-v54';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './logo.png'];
 self.addEventListener('install', (e) => {
   // ek file (jaise logo.png) na mile to bhi install fail na ho

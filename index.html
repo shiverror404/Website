@@ -1360,6 +1360,44 @@
   .rs-txt { min-width: 0; overflow-wrap: anywhere; }
   .prose a[href^="http"] { overflow-wrap: anywhere; }
   @media (prefers-reduced-motion: reduce) { .rs-pulse, .rs-step .rs-dot { animation: none !important; } }
+
+  /* ===== Attach popup: floating card above the + button (Camera / Photos / Files / Create image / Deep Research) ===== */
+  .att-scrim { background: rgba(0, 0, 0, .22); }
+  .att-sheet { left: 12px; right: auto; bottom: 90px; width: min(300px, calc(100vw - 24px)); margin: 0; padding: 8px; gap: 2px; border: 1px solid var(--line); border-radius: 28px; background: var(--surface); box-shadow: 0 18px 50px rgba(0, 0, 0, .35), 0 0 30px var(--glow-soft); transform: translateY(10px) scale(.92); transform-origin: left bottom; opacity: 0; transition: transform .22s cubic-bezier(.2, .9, .25, 1.05), opacity .16s; touch-action: auto; }
+  .att-sheet.open { transform: none; opacity: 1; }
+  .att-row { min-height: 64px; gap: 16px; padding: 8px 12px 8px 8px; border-radius: 22px; }
+  .att-sheet.open .att-row { transition: opacity .25s calc(.03s + var(--i) * .035s), transform .3s calc(.03s + var(--i) * .035s) cubic-bezier(.2, .9, .25, 1.1), background .15s; }
+  .att-badge { width: 48px; height: 48px; color: var(--text); background: var(--surface-2); box-shadow: none; }
+  .att-badge .ic { width: 23px; height: 23px; }
+  .att-txt b { font-size: 1.05rem; font-weight: 500; }
+  .att-txt small { display: none; }
+  #at-deep[aria-pressed="true"] .att-badge { background: linear-gradient(120deg, var(--accent), var(--accent-2)); color: var(--on-accent); box-shadow: 0 0 16px var(--glow); }
+  #at-deep[aria-pressed="true"] .att-txt b::after { content: "ON"; margin-left: 8px; padding: 2px 7px; border-radius: 999px; font-size: .62rem; font-weight: 800; letter-spacing: .06em; vertical-align: 2px; color: var(--on-accent); background: linear-gradient(120deg, var(--accent), var(--accent-2)); }
+  .att-row.att-prem { min-height: 64px; margin: 4px 0 0; padding: 8px 12px 8px 8px; border-radius: 22px; }
+  .att-prem .att-txt b { font-weight: 700; }
+  .prem-tag { height: 24px; padding: 0 9px; font-size: .6rem; }
+  .field.deep-on { border-color: color-mix(in srgb, var(--accent-2) 80%, transparent); }
+  .deep-chip { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; height: 32px; margin: 6px 8px 2px; padding: 0 8px 0 10px; border-radius: 999px; font-size: .86rem; font-weight: 600; color: var(--on-accent); background: linear-gradient(120deg, var(--accent), var(--accent-2)); box-shadow: 0 0 14px var(--glow-soft); }
+  .deep-chip[hidden] { display: none; }
+  .deep-chip .ic { width: 16px; height: 16px; }
+  .deep-chip i { font-style: normal; font-size: 1.15rem; line-height: 1; padding: 0 2px; opacity: .8; }
+  @media (prefers-reduced-motion: reduce) { .att-sheet { transform: none; } }
+
+  /* ===== Chat text: bigger and easier to read (about 17px at default size) ===== */
+  .prose { font-size: 1.06rem; line-height: 1.68; }
+  .prose p { margin: 0 0 .8em; }
+  .prose li { margin: .28em 0; }
+  .prose h4 { font-size: 1.16rem; }
+  .prose table { font-size: 1rem; }
+  .prose code { font-size: .88em; }
+  .codeblock pre, .codeblock pre code { font-size: .92rem; line-height: 1.6; }
+  .bubble { font-size: 1.06rem; line-height: 1.55; padding: 11px 16px; }
+  .bubble-docs { font-size: .9rem; }
+  .suggest button { font-size: .92rem; }
+  .rs-card > summary { font-size: .98rem; }
+  .rs-step { font-size: .92rem; }
+  #typing-text { font-size: .95rem; }
+  .foot-note { font-size: .76rem; }
 </style>
 </head>
 <body>
@@ -1479,9 +1517,9 @@
       <div class="composer-inner">
         <div class="field" id="field">
           <div class="attach-strip" id="attach-strip" hidden></div>
+          <button class="deep-chip" id="deep-chip" type="button" hidden aria-label="Turn off Deep Research"><svg class="ic" aria-hidden="true"><use href="#i-deep"/></svg><span>Deep Research</span><i aria-hidden="true">×</i></button>
           <div class="field-row">
             <button class="tool plus" id="attach-btn" type="button" aria-label="Add photo or camera" aria-haspopup="dialog" aria-expanded="false" title="Add"><svg class="ic"><use href="#i-plus"/></svg></button>
-            <button class="tool deep" id="deep-btn" type="button" aria-pressed="false" aria-label="Deep Research" title="Deep Research: web par poori research aur report"><svg class="ic"><use href="#i-deep"/></svg></button>
             <label class="sr-only" for="user-input">Message JARVIS</label>
             <textarea id="user-input" rows="1" placeholder="Message JARVIS…" enterkeyhint="send" autocomplete="off"></textarea>
             <input type="file" id="file-input" accept="image/*" multiple hidden>
@@ -1724,27 +1762,31 @@
 </div>
 <div class="att-scrim" id="att-scrim" hidden></div>
 <div class="att-sheet" id="att-sheet" role="dialog" aria-modal="true" aria-label="Add to message" hidden>
-  <div class="att-grab" id="att-grab"><div class="sheet-handle"></div></div>
-  <button class="att-row att-prem" type="button" id="at-premium" style="--i:0" aria-label="Premium, coming soon">
-    <span class="att-badge"><svg class="ic" aria-hidden="true"><use href="#i-crown"/></svg></span>
-    <span class="att-txt"><b>Premium</b><small>Unlock the full JARVIS experience</small></span>
-    <span class="prem-tag"><i></i>Coming soon</span>
-  </button>
-  <button class="att-row" type="button" id="at-camera" style="--i:1">
+  <div class="att-grab" id="att-grab" hidden></div>
+  <button class="att-row" type="button" id="at-camera" style="--i:0">
     <span class="att-badge"><svg class="ic" aria-hidden="true"><use href="#i-camera"/></svg></span>
     <span class="att-txt"><b>Camera</b><small>Take a photo</small></span>
   </button>
-  <button class="att-row" type="button" id="at-photos" style="--i:2">
+  <button class="att-row" type="button" id="at-photos" style="--i:1">
     <span class="att-badge"><svg class="ic" aria-hidden="true"><use href="#i-image"/></svg></span>
     <span class="att-txt"><b>Photos</b><small>Choose from your gallery</small></span>
   </button>
-  <button class="att-row" type="button" id="at-files" style="--i:3">
+  <button class="att-row" type="button" id="at-files" style="--i:2">
     <span class="att-badge"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></span>
     <span class="att-txt"><b>Files</b><small>PDF, text, code or CSV</small></span>
   </button>
-  <button class="att-row" type="button" id="at-imagine" style="--i:4">
+  <button class="att-row" type="button" id="at-imagine" style="--i:3">
     <span class="att-badge"><svg class="ic" aria-hidden="true"><use href="#i-imagine"/></svg></span>
     <span class="att-txt"><b>Create image</b><small>Describe it, JARVIS draws it</small></span>
+  </button>
+  <button class="att-row" type="button" id="at-deep" style="--i:4" aria-pressed="false">
+    <span class="att-badge"><svg class="ic" aria-hidden="true"><use href="#i-deep"/></svg></span>
+    <span class="att-txt"><b>Deep Research</b><small>Web research with a cited report</small></span>
+  </button>
+  <button class="att-row att-prem" type="button" id="at-premium" style="--i:5" aria-label="Premium, coming soon">
+    <span class="att-badge"><svg class="ic" aria-hidden="true"><use href="#i-crown"/></svg></span>
+    <span class="att-txt"><b>Premium</b><small>Unlock the full JARVIS experience</small></span>
+    <span class="prem-tag"><i></i>Soon</span>
   </button>
 </div>
 <div class="cam" id="cam" hidden role="dialog" aria-modal="true" aria-label="Camera">
@@ -1985,9 +2027,10 @@ function getRandomPrompts(count = 4) {
   let activeController = null, stoppedByUser = false;
   let listening = false, speaking = false, voiceOn = false, vBusy = false, sayId = 0;
   const SET_KEY = 'jarvis_settings';
-  const S = Object.assign({ lang: 'hi-IN', voice: 'jarvis', autoread: 'off', size: '14px', mode: 'normal', accent: 'cyan', name: '', nameAsked: false, imgStyle: 'auto', imgRatio: 'square', tier: 'smart', suggest: true, custom: '' }, (() => { try { return JSON.parse(localStorage.getItem(SET_KEY)) || {}; } catch (e) { return {}; } })());
+  const S = Object.assign({ lang: 'hi-IN', voice: 'jarvis', autoread: 'off', size: '16px', mode: 'normal', accent: 'cyan', name: '', nameAsked: false, imgStyle: 'auto', imgRatio: 'square', tier: 'smart', suggest: true, custom: '' }, (() => { try { return JSON.parse(localStorage.getItem(SET_KEY)) || {}; } catch (e) { return {}; } })());
   try { if (!localStorage.getItem('jarvis_voice_v2')) { localStorage.setItem('jarvis_voice_v2', '1'); if (S.voice === 'madhur') S.voice = 'jarvis'; localStorage.setItem(SET_KEY, JSON.stringify(S)); } if (S.voice === 'madhur' || S.voice === 'swara') { S.voice = 'jarvis'; localStorage.setItem(SET_KEY, JSON.stringify(S)); } } catch (e) {}
-  if (!['14px','16px','18px'].includes(S.size)) S.size = '14px';
+  try { if (!localStorage.getItem('jarvis_fs_v2')) { localStorage.setItem('jarvis_fs_v2', '1'); if (S.size === '14px') { S.size = '16px'; localStorage.setItem(SET_KEY, JSON.stringify(S)); } } } catch (e) {}
+  if (!['14px','16px','18px'].includes(S.size)) S.size = '16px';
 
   function loadChats() {
     try {
@@ -2719,6 +2762,7 @@ function getRandomPrompts(count = 4) {
     });
     attSheet.style.transform = ''; attSheet.style.transition = '';
     attSheet.hidden = false; attScrim.hidden = false;
+    { const r = attachBtn.getBoundingClientRect(); attSheet.style.left = Math.max(12, Math.min(r.left - 4, innerWidth - attSheet.offsetWidth - 12)) + 'px'; attSheet.style.bottom = Math.max(12, innerHeight - r.top + 10) + 'px'; }
     void attSheet.offsetWidth;
     attSheet.classList.add('open'); attScrim.classList.add('open');
     attachBtn.classList.add('open'); attachBtn.setAttribute('aria-expanded', 'true');
@@ -2864,7 +2908,7 @@ function getRandomPrompts(count = 4) {
       attScrim.style.opacity = String(Math.max(0, 1 - dy / (attSheet.offsetHeight || 300)));
     };
     attSheet.addEventListener('pointerdown', (e) => {
-      if (!attOpen() || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      if (1 || !attOpen() || (e.pointerType === 'mouse' && e.button !== 0)) return;
       y0 = e.clientY; x0 = e.clientX; dy = 0; drag = false; vel = 0; lastY = y0; lastT = performance.now();
     });
     attSheet.addEventListener('pointermove', (e) => {
@@ -3663,12 +3707,15 @@ function getRandomPrompts(count = 4) {
 
   // ===== Deep Research: toggle, progress card, citations =====
   const RESEARCH_URL = API_URL.replace(/\/chat$/, '/research/stream');
-  const deepBtn = $('deep-btn');
+  const deepBtn = $('at-deep'), deepChip = $('deep-chip');
   function syncDeep() {
     deepBtn.setAttribute('aria-pressed', String(deepOn));
+    deepChip.hidden = !deepOn; fieldEl.classList.toggle('deep-on', deepOn);
     input.placeholder = deepOn ? 'Deep Research: write a topic…' : 'Message JARVIS…';
   }
+  deepChip.addEventListener('click', () => { deepOn = false; syncDeep(); toast('Deep Research OFF'); input.focus(); });
   deepBtn.addEventListener('click', () => {
+    closeAttach();
     if (busy) return;
     if (voiceOn) { toast('Deep Research works in chat, not in voice mode'); return; }
     deepOn = !deepOn; syncDeep();
