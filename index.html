@@ -4883,7 +4883,10 @@ function getRandomPrompts(count = 4) {
         }
       }
       const auto = !!url && canAuto();
+      // Installed app + web link (YouTube, Maps, WhatsApp wa.me, websites): plain navigation needs no tap, so open it by itself
+      const web = !!url && /^https?:/.test(url) && (window.matchMedia ? !matchMedia('(display-mode: browser)').matches : !!navigator.standalone);
       if (auto) openUrl(url);
+      else if (web) setTimeout(() => { try { location.assign(url); } catch (e) { openUrl(url); } }, 600);
       else if (url) {
         reply += R(' Neeche button dabao.', ' Tap the button to open.');
         if (voiceOn) {
