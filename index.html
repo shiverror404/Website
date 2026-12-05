@@ -603,12 +603,14 @@
   .voice > * { position: relative; }
   .voice-x { position: absolute; top: calc(14px + env(safe-area-inset-top)); right: 14px; width: 44px; height: 44px; }
   .v-top { position: absolute; top: calc(24px + env(safe-area-inset-top)); left: 18px; font-family: var(--mono); font-size: .74rem; letter-spacing: .34em; color: var(--accent); text-shadow: 0 0 12px var(--glow); }
-  .vorb { width: min(80vw, 44vh, 340px); aspect-ratio: 1; flex: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .vorb { width: min(92vw, 52vh, 440px); aspect-ratio: 1; flex: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
   .v-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
   .v-core { position: absolute; inset: 35%; border-radius: 50%; will-change: transform; }
-  .v-core .avatar.lg { width: 100%; height: 100%; box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent-2) 80%, transparent), 0 0 30px var(--glow-strong), 0 14px 26px rgba(0, 0, 0, .5); }
+  .v-core .avatar.lg { width: 100%; height: 100%; box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent-2) 80%, transparent), 0 0 30px var(--glow-strong), 0 14px 26px rgba(0, 0, 0, .5), calc(var(--ex, 0) * 1px) calc(var(--ey, 0) * 1px) 0 1px #0b1d3a, calc(var(--ex, 0) * 2px) calc(var(--ey, 0) * 2px) 0 1px #09162e, calc(var(--ex, 0) * 3px) calc(var(--ey, 0) * 3px) 0 1px #071125, calc(var(--ex, 0) * 4px) calc(var(--ey, 0) * 4px) 0 1px #050b1a; }
   .v-core::after { content: ""; position: absolute; inset: 0; border-radius: 50%; pointer-events: none; background: radial-gradient(circle at var(--hx, 35%) var(--hy, 25%), rgba(255, 255, 255, .4), rgba(255, 255, 255, 0) 52%); mix-blend-mode: screen; }
   .v-front { pointer-events: none; }
+  .voice::after { content: ""; position: absolute; left: -30%; right: -30%; bottom: -6%; height: 46%; z-index: -1; pointer-events: none; opacity: .55; background-image: linear-gradient(color-mix(in srgb, var(--accent) 38%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in srgb, var(--accent) 38%, transparent) 1px, transparent 1px); background-size: 46px 46px; transform: perspective(300px) rotateX(64deg); transform-origin: 50% 0; -webkit-mask: linear-gradient(to bottom, transparent, #000 55%, transparent); mask: linear-gradient(to bottom, transparent, #000 55%, transparent); }
+  .v-status { text-shadow: 0 0 18px var(--glow-strong); }
   .v-sys { display: inline-flex; align-items: center; gap: 9px; padding: 5px 14px; border-radius: 999px; font-family: var(--mono); font-size: .72rem; letter-spacing: .22em; color: var(--accent); border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); background: color-mix(in srgb, var(--accent) 10%, transparent); box-shadow: 0 0 18px var(--glow-soft); }
   .v-sys::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; box-shadow: 0 0 10px currentColor; animation: vblink 1.4s ease-in-out infinite; }
   .voice[data-state="thinking"] .v-sys::before, .voice[data-state="hearing"] .v-sys::before { animation-duration: .45s; }
@@ -4186,7 +4188,7 @@ function getRandomPrompts(count = 4) {
   const VO = (() => {
     const cb = vCanvas.getContext('2d'), cf = vFront.getContext('2d');
     let S2 = 0, C = 0, u = 1, dpr = 1, raf = 0, last = 0, rot = 0, lvl = 0, A = [47, 139, 255], B = [139, 92, 246];
-    let yaw = 0, pit = -.3, inX = 0, inY = 0, sY = 0, cY = 1, sP = 0, cP = 1;
+    let dark = true, yaw = 0, pit = -.3, inX = 0, inY = 0, sY = 0, cY = 1, sP = 0, cP = 1;
     const P = { spin: .2, amp: .05, glow: .45, sweep: 0 };
     const ST = {
       idle: { spin: .18, amp: .05, glow: .45, sweep: 0 },
@@ -4210,6 +4212,7 @@ function getRandomPrompts(count = 4) {
       const cs = getComputedStyle(document.documentElement);
       const a = cs.getPropertyValue('--accent').trim(), b = cs.getPropertyValue('--accent-2').trim();
       if (a) A = rgb(a, A); if (b) B = rgb(b, B);
+      const bg = rgb(cs.getPropertyValue('--bg').trim(), [10, 16, 30]); dark = (bg[0] * 299 + bg[1] * 587 + bg[2] * 114) / 1000 < 120;
     }
     function size() {
       const r = vCanvas.getBoundingClientRect();
@@ -4232,21 +4235,28 @@ function getRandomPrompts(count = 4) {
       const z = (p[2] + q[2]) / 2, d = Math.max(0, Math.min(NB - 1, Math.floor((z / (170 * u) + 1) / 2 * NB)));
       acc[(z >= 0 ? NB : 0) + d].push(p[0], p[1], q[0], q[1]);
     }
+    // each batch is drawn as a neon tube: wide soft halo + coloured body + hot white core
     function flush(c, al, w, glow) {
-      for (let i = 0; i < acc.length; i++) {
-        const a = acc[i]; if (!a.length) continue;
-        const cx = i >= NB ? cf : cb, k = ((i % NB) + 1) / NB;
-        cx.strokeStyle = col(c, al * (.3 + .7 * k)); cx.lineWidth = w * (.65 + .7 * k);
-        if (glow) { cx.shadowColor = col(c, .9); cx.shadowBlur = glow; }
-        cx.beginPath();
-        for (let j = 0; j < a.length; j += 4) { cx.moveTo(a[j], a[j + 1]); cx.lineTo(a[j + 2], a[j + 3]); }
-        cx.stroke(); if (glow) cx.shadowBlur = 0; a.length = 0;
+      const hot = [(c[0] + 510) / 3 | 0, (c[1] + 510) / 3 | 0, (c[2] + 510) / 3 | 0];
+      const PS = [[c, .16, 3.4], [c, 1, 1], [hot, .6, .34]];
+      for (let n = 0; n < 3; n++) {
+        for (let i = 0; i < acc.length; i++) {
+          const a = acc[i]; if (!a.length) continue;
+          const cx = i >= NB ? cf : cb, k = ((i % NB) + 1) / NB;
+          cx.strokeStyle = col(PS[n][0], al * PS[n][1] * (.3 + .7 * k)); cx.lineWidth = w * PS[n][2] * (.65 + .7 * k);
+          if (glow && n === 1) { cx.shadowColor = col(c, .9); cx.shadowBlur = glow; }
+          cx.beginPath();
+          for (let j = 0; j < a.length; j += 4) { cx.moveTo(a[j], a[j + 1]); cx.lineTo(a[j + 2], a[j + 3]); }
+          cx.stroke(); if (glow && n === 1) cx.shadowBlur = 0;
+        }
       }
+      for (let i = 0; i < acc.length; i++) acc[i].length = 0;
     }
     function draw(t) {
       const g = P.glow, k2 = 1 + lvl * .06;
       cb.setTransform(dpr, 0, 0, dpr, 0, 0); cf.setTransform(dpr, 0, 0, dpr, 0, 0);
       cb.clearRect(0, 0, S2, S2); cf.clearRect(0, 0, S2, S2); cb.lineCap = cf.lineCap = 'round';
+      cb.globalCompositeOperation = cf.globalCompositeOperation = dark ? 'lighter' : 'source-over';
       // halo
       let gr = cb.createRadialGradient(C, C, 0, C, C, C);
       gr.addColorStop(0, col(A, .34 * g + lvl * .3)); gr.addColorStop(.45, col(A, .12 * g)); gr.addColorStop(1, col(A, 0));
@@ -4261,6 +4271,17 @@ function getRandomPrompts(count = 4) {
       gr = cb.createRadialGradient(C, C, 0, C, C, cr);
       gr.addColorStop(0, col([255, 255, 255], .4 * g)); gr.addColorStop(.5, col(A, .5 * g + lvl * .3)); gr.addColorStop(1, col(A, 0));
       cb.fillStyle = gr; cb.beginPath(); cb.arc(C, C, cr, 0, TAU); cb.fill();
+      // anamorphic light streak behind the logo
+      cb.save(); cb.translate(C, C); cb.scale(1, .014);
+      gr = cb.createRadialGradient(0, 0, 0, 0, 0, C * .95); gr.addColorStop(0, col([255, 255, 255], .5 * g + lvl * .4)); gr.addColorStop(.25, col(A, .45 * g + lvl * .3)); gr.addColorStop(1, col(A, 0));
+      cb.fillStyle = gr; cb.beginPath(); cb.arc(0, 0, C * .95, 0, TAU); cb.fill(); cb.restore();
+      // plasma globe: 6 great circles turning on different axes inside the glass
+      const gR = 70 * u * k2;
+      for (let f = 0; f < 6; f++) {
+        const gx = f * .52 + t * .21, gy = f * 1.1 + t * .16;
+        for (let j = 0; j < 40; j++) line(rg(gR, j / 40 * TAU, gx, gy), rg(gR, (j + 1) / 40 * TAU, gx, gy));
+      }
+      flush(A, .3 + lvl * .3, 1.1 * u);
       // ring 1: tick ring, lies like a halo
       const tr = 154 * u * k2, rx1 = 1.12 + .07 * Math.sin(t * .7), ry1 = .25 * Math.sin(t * .4);
       for (let i = 0; i < 72; i++) {
@@ -4294,6 +4315,14 @@ function getRandomPrompts(count = 4) {
         }
         flush(pass ? B : A, pass ? .55 : .95, (pass ? 1.2 : 2.4) * u, pass ? 0 : 12 * u * g);
       }
+      // spectrum bars: 72 spikes around the voice ring, jumping with the voice level
+      for (let par = 0; par < 2; par++) {
+        for (let i = par; i < 72; i += 2) {
+          const a = i / 72 * TAU + rot * .2, ev = Math.abs(Math.sin(i * .7 + t * 5) * Math.sin(i * .23 - t * 2.1)), h = (5 + 34 * lvl * (.35 + ev)) * u, r0 = 104 * u * k2;
+          line(pt(Math.cos(a) * r0, Math.sin(a) * r0, 0, .18, -.12), pt(Math.cos(a) * (r0 + h), Math.sin(a) * (r0 + h), 0, .18, -.12));
+        }
+        flush(par ? B : A, .95, 2.4 * u);
+      }
       // thinking sweep + orbiting dots (own tilted planes)
       if (P.sweep > .03) {
         const hd = t * 4.2, sr = 106 * u;
@@ -4309,10 +4338,10 @@ function getRandomPrompts(count = 4) {
       }
       // drifting particles in a 3D shell
       if (!reduceMotion) {
-        for (let k = 0; k < 24; k++) {
-          const p = (t * (.12 + .25 * g) + k * .137) % 1, ph = k * 2.399 + rot * .25, yy = 1 - 2 * (k + .5) / 24, rd = Math.sqrt(1 - yy * yy), rr = (56 + p * 44) * u;
+        for (let k = 0; k < 56; k++) {
+          const p = (t * (.12 + .25 * g) + k * .137) % 1, ph = k * 2.399 + rot * .25, yy = 1 - 2 * (k + .5) / 56, rd = Math.sqrt(1 - yy * yy), rr = (56 + p * 44) * u;
           const q = pt(Math.cos(ph) * rd * rr, yy * rr, Math.sin(ph) * rd * rr, 0, 0), cx = q[2] >= 0 ? cf : cb;
-          cx.fillStyle = col(A, (1 - p) * .8 * g); cx.beginPath(); cx.arc(q[0], q[1], 1.5 * u * q[3], 0, TAU); cx.fill();
+          cx.fillStyle = col(k % 3 ? A : [255, 255, 255], (1 - p) * g * (.45 + .45 * Math.sin(t * 5 + k * 2.1))); cx.beginPath(); cx.arc(q[0], q[1], (1.1 + (k % 4) * .5) * u * q[3], 0, TAU); cx.fill();
         }
       }
       // front glass: glint, soft reflection and rim light drawn over the logo
@@ -4342,6 +4371,7 @@ function getRandomPrompts(count = 4) {
       const dg = 180 / PI;
       vCore.style.transform = 'perspective(420px) rotateX(' + (-(pit + .3) * dg * .6).toFixed(2) + 'deg) rotateY(' + (-yaw * dg * .55).toFixed(2) + 'deg) scale(' + (1 + lvl * .1).toFixed(3) + ')';
       vCore.style.setProperty('--hx', (35 - yaw * 40).toFixed(1) + '%'); vCore.style.setProperty('--hy', (25 - (pit + .3) * 40).toFixed(1) + '%');
+      vCore.style.setProperty('--ex', (-yaw * 14).toFixed(1)); vCore.style.setProperty('--ey', ((pit + .3) * 14).toFixed(1));
       draw(t);
     }
     voiceEl.addEventListener('pointermove', (e) => { inX = clamp1((e.clientX / innerWidth - .5) * 2); inY = clamp1((e.clientY / innerHeight - .5) * 2); });
