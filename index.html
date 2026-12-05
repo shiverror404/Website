@@ -1247,6 +1247,94 @@
     .hero-orb, .fly-ghost, .thread.swap, .chat-title.swap, .msg .ucol, .msg-col, .field.bump,
     .tool.listening::after, #history-list.enter-list .hist-item, .rail-btn, .app > .stage > * { animation: none !important; }
   }
+
+  /* =====================================================================
+     Study: quiz + flashcards
+     ===================================================================== */
+  .app:not([data-view="study"]) > .stage > #study { display: none; }
+  .app[data-view="study"] > .stage > #study { animation: viewIn .38s var(--ease-out) backwards; }
+  #study { --st-ok: #2fbf71; --st-bad: #f0566a; }
+  html[data-theme="light"] #study { --st-ok: #0f8a4b; --st-bad: #c8283d; }
+  #study [hidden] { display: none !important; }
+  #study button:focus-visible, #study .s-input:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; }
+  .st-block { display: flex; flex-direction: column; gap: 10px; }
+  .st-lbl { margin: 8px 4px 0; font-size: .88rem; font-weight: 600; color: var(--muted); }
+  .st-kinds { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .st-kind { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 14px; text-align: left; border: 1px solid color-mix(in srgb, var(--accent) 32%, var(--line)); border-radius: 20px; background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 12%, var(--surface)), color-mix(in srgb, var(--surface) 90%, #000) 75%); box-shadow: inset 0 1px 0 rgba(255,255,255,.07), inset 0 0 22px var(--glow-soft); transition: border-color .18s, box-shadow .18s, transform .1s; }
+  .st-kind:active { transform: scale(.98); }
+  .st-kind b { font-family: var(--display); font-weight: 600; font-size: 1.05rem; }
+  .st-kind small { display: block; margin-top: 2px; font-size: .8rem; line-height: 1.35; color: var(--muted); }
+  .st-kind[aria-pressed="true"] { border-color: var(--accent-2); box-shadow: 0 0 26px var(--glow), inset 0 0 22px var(--glow-soft); }
+  .st-row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .st-chip { padding: 8px 15px; min-height: 38px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--accent) 34%, var(--line)); background: color-mix(in srgb, var(--accent) 7%, transparent); font-size: .9rem; font-weight: 600; transition: background .15s, transform .1s; }
+  .st-chip:active { transform: scale(.96); }
+  .st-chip[aria-pressed="true"] { background: linear-gradient(120deg, var(--accent), var(--accent-2)); border-color: transparent; color: var(--on-accent); }
+  .st-chip:disabled { opacity: .45; pointer-events: none; }
+  .st-chip.ico { display: inline-flex; align-items: center; gap: 8px; }
+  .st-chip.ico .ic { width: 18px; height: 18px; }
+  .st-src { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 6px 6px 6px 14px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--accent-2) 55%, transparent); background: color-mix(in srgb, var(--accent) 10%, transparent); font-size: .9rem; }
+  .st-src span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .st-src button { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; color: var(--muted); }
+  .st-src button .ic { width: 16px; height: 16px; }
+  .st-err { margin: 2px 4px 0; font-size: .9rem; line-height: 1.4; color: var(--st-bad); }
+  .st-recent { display: flex; flex-direction: column; gap: 8px; }
+  .st-set { display: flex; align-items: center; gap: 4px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); }
+  .st-set > button:first-child { flex: 1; min-width: 0; padding: 12px 6px 12px 16px; text-align: left; }
+  .st-set b { display: block; font-weight: 600; font-size: .95rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .st-set small { display: block; margin-top: 2px; font-size: .8rem; color: var(--muted); }
+  .st-set .chip-btn { margin-right: 6px; }
+  .st-top { display: flex; align-items: center; gap: 12px; }
+  .st-top .icon-btn { flex: none; }
+  .st-prog { flex: 1; height: 6px; border-radius: 99px; background: color-mix(in srgb, var(--text) 12%, transparent); overflow: hidden; }
+  .st-prog i { display: block; height: 100%; width: var(--w, 0%); border-radius: inherit; background: linear-gradient(90deg, var(--accent), var(--accent-2)); transition: width .35s var(--ease-out); }
+  .st-count { flex: none; min-width: 52px; text-align: right; font-size: .85rem; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .st-card { padding: 18px 16px; border-radius: 24px; border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--line)); background: var(--panel); box-shadow: inset 0 0 26px var(--glow-soft); }
+  .st-q { margin: 0 0 14px; font-family: var(--display); font-size: 1.16rem; font-weight: 600; line-height: 1.4; }
+  .st-opts { display: flex; flex-direction: column; gap: 9px; }
+  .st-opt { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 14px; border-radius: 16px; border: 1px solid var(--line); background: var(--surface); text-align: left; font-size: .97rem; line-height: 1.4; transition: border-color .15s, background .15s, transform .1s; }
+  .st-opt:not(:disabled):active { transform: scale(.985); }
+  @media (hover: hover) { .st-opt:not(:disabled):hover { border-color: var(--accent); } }
+  .st-key { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 9px; font-size: .82rem; font-weight: 700; background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent-2); }
+  .st-opt:disabled { cursor: default; }
+  .st-opt:disabled:not(.ok):not(.bad) { opacity: .55; }
+  .st-opt.ok { border-color: var(--st-ok); background: color-mix(in srgb, var(--st-ok) 14%, var(--surface)); }
+  .st-opt.ok .st-key { background: var(--st-ok); color: #04170d; }
+  .st-opt.bad { border-color: var(--st-bad); background: color-mix(in srgb, var(--st-bad) 12%, var(--surface)); }
+  .st-opt.bad .st-key { background: var(--st-bad); color: #fff; }
+  .st-why { margin-top: 14px; padding: 12px 14px; border-radius: 14px; border-left: 3px solid var(--accent-2); background: color-mix(in srgb, var(--accent) 9%, transparent); font-size: .92rem; line-height: 1.5; }
+  .st-why b.ok { color: var(--st-ok); }
+  .st-why b.bad { color: var(--st-bad); }
+  .st-flip { position: relative; display: block; width: 100%; height: clamp(260px, 44vh, 360px); padding: 0; perspective: 1200px; text-align: center; }
+  .st-flip-in { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform .5s cubic-bezier(.2,.8,.2,1); }
+  .st-flip[aria-pressed="true"] .st-flip-in { transform: rotateY(180deg); }
+  .st-face { position: absolute; inset: 0; display: flex; padding: 24px; overflow: auto; border-radius: 26px; border: 1px solid color-mix(in srgb, var(--accent) 34%, var(--line)); background: var(--panel); box-shadow: inset 0 0 28px var(--glow-soft); backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+  .st-face.back { transform: rotateY(180deg); border-color: var(--accent-2); box-shadow: 0 0 24px var(--glow-soft), inset 0 0 28px var(--glow-soft); }
+  .st-face p { margin: auto; font-size: 1.1rem; line-height: 1.5; }
+  .st-face.front p { font-family: var(--display); font-size: 1.32rem; font-weight: 600; line-height: 1.4; }
+  .st-hint { margin: 0; text-align: center; font-size: .86rem; color: var(--muted); }
+  .st-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .st-actions button:disabled, .st-next:disabled { opacity: .4; pointer-events: none; }
+  .st-end { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 8px 0 2px; text-align: center; }
+  .st-ring { --p: 0; position: relative; display: grid; place-items: center; width: 136px; height: 136px; border-radius: 50%; background: conic-gradient(var(--accent-2) calc(var(--p) * 1%), color-mix(in srgb, var(--text) 12%, transparent) 0); }
+  .st-ring::before { content: ""; position: absolute; inset: 10px; border-radius: 50%; background: var(--bg); }
+  .st-ring b { position: relative; font-family: var(--display); font-size: 1.9rem; font-weight: 700; }
+  .st-end h2 { margin: 0; font-family: var(--display); font-size: 1.3rem; }
+  .st-end p { margin: 0; max-width: 34ch; color: var(--muted); line-height: 1.45; }
+  .st-miss { display: flex; flex-direction: column; gap: 9px; }
+  .st-miss .st-card { padding: 14px; border-radius: 18px; }
+  .st-miss .st-q { font-size: 1rem; margin-bottom: 8px; }
+  .st-miss p { margin: 4px 0 0; font-size: .9rem; line-height: 1.45; }
+  .st-miss p.ans { color: var(--st-ok); font-weight: 600; }
+  .st-miss p.mine { color: var(--st-bad); }
+  .st-skel { display: flex; flex-direction: column; gap: 12px; padding: 18px 16px; border-radius: 24px; border: 1px solid var(--line); background: var(--surface); }
+  .st-skel i { display: block; height: 14px; border-radius: 8px; background: linear-gradient(90deg, color-mix(in srgb, var(--text) 8%, transparent), color-mix(in srgb, var(--accent) 22%, transparent), color-mix(in srgb, var(--text) 8%, transparent)); background-size: 220% 100%; animation: stShimmer 1.3s linear infinite; }
+  .st-skel i:nth-child(1) { width: 85%; height: 18px; } .st-skel i:nth-child(3) { width: 92%; } .st-skel i:nth-child(4) { width: 78%; } .st-skel i:nth-child(5) { width: 88%; }
+  @keyframes stShimmer { to { background-position: -220% 0; } }
+  .st-load-t { margin: 4px 4px 0; text-align: center; color: var(--muted); font-size: .92rem; }
+  @media (prefers-reduced-motion: reduce) {
+    .st-flip-in, .st-prog i, .st-opt, .st-chip, .st-kind { transition: none !important; }
+    .st-skel i { animation: none !important; }
+  }
 </style>
 </head>
 <body>
@@ -1312,6 +1400,7 @@
     <button class="rail-btn active" type="button" data-view="home" aria-current="page"><svg class="ic" aria-hidden="true"><use href="#i-home"/></svg><span>Home</span></button>
     <button class="rail-btn" type="button" data-view="history"><svg class="ic" aria-hidden="true"><use href="#i-history"/></svg><span>History</span></button>
     <button class="rail-btn" type="button" data-view="tools"><svg class="ic" aria-hidden="true"><use href="#i-tools"/></svg><span>Tools</span></button>
+    <button class="rail-btn" type="button" data-view="study"><svg class="ic" aria-hidden="true"><use href="#i-book"/></svg><span>Study</span></button>
     <button class="rail-btn" type="button" data-view="premium"><svg class="ic" aria-hidden="true"><use href="#i-crown"/></svg><span>Premium</span></button>
     <button class="rail-btn" type="button" data-view="app"><svg class="ic" aria-hidden="true"><use href="#i-phone"/></svg><span>App</span></button>
     <button class="rail-btn" type="button" data-view="settings"><svg class="ic" aria-hidden="true"><use href="#i-gear"/></svg><span>Settings</span></button>
@@ -1394,6 +1483,7 @@
       </div>
       <div class="sec-title" style="margin-top:14px">Quick actions</div>
       <div class="prompts">
+        <button class="prompt tool-act" type="button" data-act="study"><span class="p-ic"><svg class="ic" aria-hidden="true"><use href="#i-book"/></svg></span><span class="p-tx">Quiz &amp; flashcards<small>Practice any topic, PDF or this chat</small></span><span class="p-go"><svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg></span></button>
         <button class="prompt tool-act" type="button" data-act="voice"><span class="p-ic"><svg class="ic" aria-hidden="true"><use href="#i-wave"/></svg></span><span class="p-tx">Voice mode<small>Talk to JARVIS hands-free</small></span><span class="p-go"><svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg></span></button>
         <button class="prompt tool-act" type="button" data-act="export"><span class="p-ic"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg></span><span class="p-tx">Download chat<small>Save this conversation as a file</small></span><span class="p-go"><svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg></span></button>
         <button class="prompt tool-act" type="button" data-act="clear"><span class="p-ic"><svg class="ic" aria-hidden="true"><use href="#i-eraser"/></svg></span><span class="p-tx">Clear chat<small>Clear the current conversation</small></span><span class="p-go"><svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg></span></button>
@@ -1411,6 +1501,47 @@
         <button class="s-row" type="button" id="rm-perm"><span class="s-lbl">Notifications</span><span class="s-val" id="rm-perm-val"></span></button>
       </div>
       <p class="about">Reminders are saved on this device only. They ring while JARVIS is open or running in the background. A fully closed browser or app can’t ring.</p>
+    </div>
+  </section>
+
+  <section class="view page" id="study" aria-labelledby="st-title">
+    <header class="topbar"><button class="icon-btn rail-open-btn" type="button" aria-label="Open menu" aria-controls="rail" aria-expanded="false"><svg class="ic"><use href="#i-menu"/></svg></button><span class="ph-ic"><svg class="ic" aria-hidden="true"><use href="#i-book"/></svg></span><h1 class="chat-title" id="st-title">Study</h1></header>
+    <div class="page-scroll" id="st-scroll">
+      <div class="st-block" id="st-setup">
+        <div class="sec-title">Make a study set</div>
+        <p class="sec-sub">Practice any topic, a PDF, or what you just chatted about.</p>
+        <div class="st-kinds" role="group" aria-label="Type of set">
+          <button class="st-kind" type="button" data-kind="quiz" aria-pressed="true"><span class="p-ic"><svg class="ic" aria-hidden="true"><use href="#i-bulb"/></svg></span><span><b>Quiz</b><small>Multiple choice with explanations</small></span></button>
+          <button class="st-kind" type="button" data-kind="cards" aria-pressed="false"><span class="p-ic"><svg class="ic" aria-hidden="true"><use href="#i-book"/></svg></span><span><b>Flashcards</b><small>Flip cards for quick revision</small></span></button>
+        </div>
+        <label class="st-lbl" for="st-topic">What do you want to study?</label>
+        <input class="s-input" id="st-topic" maxlength="200" placeholder="e.g. Newton’s laws of motion" autocomplete="off" enterkeyhint="go">
+        <div class="st-row">
+          <button class="st-chip ico" type="button" id="st-attach"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>PDF or file</button>
+          <button class="st-chip ico" type="button" id="st-chat" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-history"/></svg>Use this chat</button>
+          <input type="file" id="st-file" accept=".txt,.md,.csv,.json,.pdf,.py,.js,.html,.css,.java,.c,.cpp,.sql,text/*,application/pdf" hidden>
+        </div>
+        <div class="st-row" id="st-srcrow" hidden></div>
+        <div class="st-lbl" id="st-count-lbl">Questions</div>
+        <div class="st-row" id="st-counts" role="group" aria-labelledby="st-count-lbl"></div>
+        <div class="st-lbl" id="st-level-lbl">Level</div>
+        <div class="st-row" id="st-levels" role="group" aria-labelledby="st-level-lbl">
+          <button class="st-chip" type="button" data-level="easy" aria-pressed="false">Easy</button>
+          <button class="st-chip" type="button" data-level="medium" aria-pressed="true">Medium</button>
+          <button class="st-chip" type="button" data-level="hard" aria-pressed="false">Hard</button>
+        </div>
+        <p class="st-err" id="st-err" role="alert" hidden></p>
+        <button class="btn-primary" type="button" id="st-go" style="margin-top:8px">Create quiz</button>
+        <div id="st-recent-wrap" hidden>
+          <div class="sec-title" style="margin-top:18px">Recent sets</div>
+          <div class="st-recent" id="st-recent"></div>
+        </div>
+      </div>
+      <div class="st-block" id="st-load" hidden aria-live="polite">
+        <div class="st-skel" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+        <p class="st-load-t" id="st-load-t">Reading your material…</p>
+      </div>
+      <div class="st-block" id="st-run" hidden></div>
     </div>
   </section>
 
@@ -2294,6 +2425,7 @@ function getRandomPrompts(count = 4) {
     if (!ok) return;
     chat.messages = [];
     chat.title = 'New Chat';
+    chat.aiTitled = false;
     persist();
     renderChat();
   }
@@ -2309,6 +2441,7 @@ function getRandomPrompts(count = 4) {
       renderHistoryList();
       updateHeader();
     }
+    if (role === 'bot' && !chat.aiTitled && chat.messages.length === 2) { try { autoTitle(chatId); } catch (e) {} }
     saveSoon();
     return stored;
   }
@@ -3402,7 +3535,7 @@ function getRandomPrompts(count = 4) {
   thread.addEventListener('click', (e) => { if (lpFired) { e.stopPropagation(); e.preventDefault(); lpFired = false; } }, true);
 
   // ---- views: home / history / tools / settings (left rail) ----
-  const VIEWS = ['home', 'history', 'tools', 'premium', 'app', 'settings'];
+  const VIEWS = ['home', 'history', 'tools', 'study', 'premium', 'app', 'settings'];
   let histAnimT = 0;
   function syncSidebarA11y() {
     const hidden = app.dataset.view !== 'history';
@@ -3433,6 +3566,7 @@ function getRandomPrompts(count = 4) {
     setRail(false);
     if (v === 'settings' || v === 'tools') syncSettingsUI();
     if (v === 'tools') renderReminders();
+    if (v === 'study') studyOnShow();
     if (v === 'app') { try { localStorage.setItem('jv_app_seen', '1'); } catch (e) {} app.dataset.appnew = '0'; renderInstall(); }
     if (prev === 'settings' && v !== 'settings') { const c = getChat(); if (!c || !c.messages.length) renderChat(); }
   }
@@ -5495,6 +5629,7 @@ function getRandomPrompts(count = 4) {
     else if (act === 'export') { $('export-btn').click(); }
     else if (act === 'clear') { showView('home'); $('clear-btn').click(); }
     else if (act === 'theme') { $('theme-btn').click(); }
+    else if (act === 'study') { showView('study'); }
   });
   $('set-custom').addEventListener('input', (e) => { S.custom = String(e.target.value || '').slice(0, 600); saveSettings(); });
   syncSettingsUI();
@@ -5579,6 +5714,319 @@ function getRandomPrompts(count = 4) {
   });
   window.addEventListener('offline', () => toast('You are offline'));
   window.addEventListener('online', () => toast('Back online'));
+
+  // ===== AI chat title (pehle jawab ke baad "Python loop help" jaisa naam) =====
+  const TITLE_URL = API_URL.replace(/\/chat$/, '/title');
+  const titling = new Set();
+  let typeTok = 0;
+  function typeTitle(text) {
+    const tok = ++typeTok;
+    if (reduceMotion || text.length < 2) { titleEl.textContent = text; return; }
+    let i = 0;
+    titleEl.textContent = '';
+    const step = () => {
+      if (tok !== typeTok || titleEl.textContent !== text.slice(0, i)) return;   // koi aur title aa gaya: ruk jao
+      i += 1; titleEl.textContent = text.slice(0, i);
+      if (i < text.length) setTimeout(step, 30);
+    };
+    step();
+  }
+  async function autoTitle(chatId) {
+    const chat = getChat(chatId);
+    if (!chat || chat.aiTitled || titling.has(chatId)) return;
+    const first = chat.messages[0], reply = chat.messages[1];
+    if (!first || first.role !== 'user' || !reply || reply.role === 'user') return;
+    titling.add(chatId);
+    try {
+      const r = await fetch(TITLE_URL, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: sanitizeForServer(first).content.slice(0, 400), reply: sanitizeForServer(reply).content.slice(0, 300), client_id: CLIENT_ID })
+      });
+      const j = await r.json();
+      const t = j && typeof j.title === 'string' ? j.title.replace(/\s+/g, ' ').trim().slice(0, 40) : '';
+      const c = getChat(chatId);
+      if (!c || t.length < 2 || c.messages[0] !== first) return;       // chat delete / clear ho gaya
+      c.title = t; c.aiTitled = true;
+      saveSoon(); renderHistoryList();
+      if (currentChatId === chatId) typeTitle(t);
+    } catch (e) { /* purana title (pehle message se) hi rahega */ }
+    finally { titling.delete(chatId); }
+  }
+
+  // ===== Study mode: Quiz + Flashcards =====
+  const STUDY_URL = API_URL.replace(/\/chat$/, '/study');
+  const SETS_KEY = 'jarvis_study_sets';
+  const stSetup = $('st-setup'), stLoad = $('st-load'), stRun = $('st-run'), stScroll = $('st-scroll');
+  const stErrEl = $('st-err'), stTopic = $('st-topic'), stGo = $('st-go');
+  const ST_COUNTS = { quiz: [5, 10, 15], cards: [8, 12, 20] };
+  const ST_DEFAULT = { quiz: 10, cards: 12 };
+  const st = { kind: 'quiz', count: 10, level: 'medium', file: null, useChat: false, run: null, busy: false };
+
+  // DOM banane ka chhota helper: AI ka text hamesha textContent se jaata hai (innerHTML nahi)
+  function stH(tag, props, ...kids) {
+    const n = document.createElement(tag);
+    if (props) for (const k in props) {
+      const v = props[k];
+      if (v == null || v === false) continue;
+      if (k === 'class') n.className = v;
+      else if (k === 'text') n.textContent = v;
+      else if (k === 'html') n.innerHTML = v;
+      else if (k.slice(0, 2) === 'on') n.addEventListener(k.slice(2), v);
+      else n.setAttribute(k, v === true ? '' : v);
+    }
+    kids.flat().forEach((c) => { if (c != null && c !== false) n.append(c.nodeType ? c : document.createTextNode(String(c))); });
+    return n;
+  }
+  function stSets() {
+    try { const v = JSON.parse(localStorage.getItem(SETS_KEY)); return Array.isArray(v) ? v.filter((s) => s && s.id && Array.isArray(s.items)) : []; } catch (e) { return []; }
+  }
+  function stSaveSets(list) {
+    try { localStorage.setItem(SETS_KEY, JSON.stringify(list.slice(0, 8))); } catch (e) {}
+  }
+  function stSaveSet(set) { stSaveSets([set].concat(stSets().filter((s) => s.id !== set.id))); }
+  function stAgo(ts) {
+    const m = Math.max(0, Math.round((Date.now() - ts) / 60000));
+    if (m < 1) return 'just now'; if (m < 60) return m + ' min ago';
+    const hr = Math.round(m / 60); if (hr < 24) return hr + ' h ago';
+    const d = Math.round(hr / 24); return d + (d === 1 ? ' day ago' : ' days ago');
+  }
+  function stStage(which) {
+    stSetup.hidden = which !== 'setup'; stLoad.hidden = which !== 'load'; stRun.hidden = which !== 'run';
+    stScroll.scrollTop = 0;
+  }
+  function stErr(msg) { stErrEl.textContent = msg || ''; stErrEl.hidden = !msg; }
+
+  function stRenderOpts() {
+    document.querySelectorAll('#st-setup .st-kind').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.kind === st.kind)));
+    $('st-count-lbl').textContent = st.kind === 'quiz' ? 'Questions' : 'Cards';
+    const box = $('st-counts'); box.replaceChildren();
+    ST_COUNTS[st.kind].forEach((n) => box.append(stH('button', { class: 'st-chip', type: 'button', 'data-n': n, 'aria-pressed': String(n === st.count), text: String(n) })));
+    document.querySelectorAll('#st-levels .st-chip').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.level === st.level)));
+    stGo.textContent = st.kind === 'quiz' ? 'Create quiz' : 'Create flashcards';
+  }
+  function stRenderSrc() {
+    const row = $('st-srcrow'); row.replaceChildren();
+    const label = st.file ? st.file.name : (st.useChat ? 'This chat' : '');
+    row.hidden = !label;
+    $('st-chat').setAttribute('aria-pressed', String(st.useChat));
+    if (!label) return;
+    row.append(stH('div', { class: 'st-src' }, stH('span', { text: label }),
+      stH('button', { type: 'button', 'aria-label': 'Remove source', html: icon('x'), onclick: () => { st.file = null; st.useChat = false; stRenderSrc(); } })));
+  }
+  function stRenderRecent() {
+    const list = stSets(), box = $('st-recent');
+    $('st-recent-wrap').hidden = !list.length;
+    box.replaceChildren();
+    list.forEach((s) => {
+      const n = s.items.length, quiz = s.kind === 'quiz';
+      const meta = (quiz ? 'Quiz · ' + n + ' questions' : 'Flashcards · ' + n + ' cards') + (s.best != null ? ' · best ' + s.best + '/' + n : '') + ' · ' + stAgo(s.ts);
+      box.append(stH('div', { class: 'st-set' },
+        stH('button', { type: 'button', onclick: () => stOpenSet(s) }, stH('b', { text: s.title || 'Study set' }), stH('small', { text: meta })),
+        stH('button', { class: 'chip-btn', type: 'button', 'aria-label': 'Delete set: ' + (s.title || 'Study set'), html: icon('trash'), onclick: async () => {
+          if (!(await confirmDialog('Delete this set?', 'Delete'))) return;
+          stSaveSets(stSets().filter((x) => x.id !== s.id)); stRenderRecent();
+        } })));
+    });
+  }
+  function studyOnShow() {
+    const c = getChat();
+    const ok = !!c && c.messages.filter((m) => m && m.content).length >= 2;
+    $('st-chat').disabled = !ok;
+    if (!ok && st.useChat) { st.useChat = false; stRenderSrc(); }
+    stRenderRecent();
+  }
+
+  document.querySelectorAll('#st-setup .st-kind').forEach((b) => b.addEventListener('click', () => { st.kind = b.dataset.kind; st.count = ST_DEFAULT[st.kind]; stRenderOpts(); }));
+  $('st-counts').addEventListener('click', (e) => { const b = e.target.closest('[data-n]'); if (!b) return; st.count = +b.dataset.n; stRenderOpts(); });
+  $('st-levels').addEventListener('click', (e) => { const b = e.target.closest('[data-level]'); if (!b) return; st.level = b.dataset.level; stRenderOpts(); });
+  $('st-attach').addEventListener('click', () => $('st-file').click());
+  $('st-file').addEventListener('change', async (e) => {
+    const f = e.target.files && e.target.files[0]; e.target.value = '';
+    if (!f) return;
+    stErr('');
+    try { toast('Reading ' + f.name.slice(0, 24) + '…'); st.file = await readDoc(f); st.useChat = false; stRenderSrc(); }
+    catch (err) { toast('Could not read ' + f.name.slice(0, 24) + '. Use a text, code or PDF file with selectable text.', 3200); }
+  });
+  $('st-chat').addEventListener('click', () => { st.useChat = !st.useChat; if (st.useChat) st.file = null; stRenderSrc(); });
+  stTopic.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); stStart(); } });
+  stGo.addEventListener('click', () => stStart());
+
+  async function stStart(kind, override) {
+    if (st.busy) return;
+    const k = kind || st.kind;
+    let topic = stTopic.value.trim().slice(0, 200), text = '', name = '';
+    if (override) { topic = override.topic || ''; text = override.text || ''; name = override.name || ''; }
+    else if (st.file) { text = st.file.text; name = st.file.name; }
+    else if (st.useChat) {
+      const c = getChat(), msgs = c ? c.messages.filter((m) => m && m.content) : [];
+      if (msgs.length < 2) { stErr('This chat is too short. Ask something first, or type a topic.'); return; }
+      text = msgs.slice(-14).map((m) => (m.role === 'user' ? 'Student: ' : 'Teacher: ') + sanitizeForServer(m).content.slice(0, 900)).join('\n\n').slice(-12000);
+      name = c.title || 'This chat';
+    }
+    if (!text && topic.length < 3) { stErr('Type a topic or add a PDF to begin.'); stTopic.focus(); return; }
+    stErr('');
+    const count = k === st.kind && !override ? st.count : ST_DEFAULT[k];
+    st.busy = true; stStage('load');
+    $('st-load-t').textContent = text ? 'Reading your material…' : 'Thinking up ' + (k === 'quiz' ? 'questions' : 'cards') + '…';
+    const t1 = setTimeout(() => { $('st-load-t').textContent = k === 'quiz' ? 'Writing questions and answers…' : 'Writing your cards…'; }, 3500);
+    const ctl = new AbortController(), tmo = setTimeout(() => ctl.abort(), 70000);
+    try {
+      const r = await fetch(STUDY_URL, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: ctl.signal,
+        body: JSON.stringify({ kind: k, topic, text, name, count, level: st.level, client_id: CLIENT_ID })
+      });
+      let j = null; try { j = await r.json(); } catch (e) {}
+      if (!r.ok || !j || !Array.isArray(j.items) || !j.items.length) throw new Error((j && j.error) || 'Could not create the set. Please try again in a moment.');
+      const set = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), kind: k, title: String(j.title || topic || name || 'Study set').slice(0, 40), items: j.items, ts: Date.now(), best: null, src: { topic, name, text: text.slice(0, 6000) } };
+      stSaveSet(set);
+      stOpenSet(set);
+    } catch (e) {
+      stStage('setup');
+      stErr(e.name === 'AbortError' ? 'This is taking too long. Try fewer questions or a shorter file.' : (e.message || 'Something went wrong. Please try again.'));
+    } finally { clearTimeout(t1); clearTimeout(tmo); st.busy = false; }
+  }
+
+  function stOpenSet(set, opts) {
+    const o = opts || {};
+    st.run = { set, retry: !!o.retry, i: 0, score: 0, wrong: [], picks: {}, answered: false, queue: set.items.map((_, i) => i), known: 0, again: 0, flipped: false };
+    stStage('run');
+    if (!app.dataset.view || app.dataset.view !== 'study') showView('study');
+    set.kind === 'quiz' ? stQuiz() : stCards();
+  }
+  function stExit() { st.run = null; stStage('setup'); stRenderRecent(); }
+  function stTop(done, total, label) {
+    return stH('div', { class: 'st-top' },
+      stH('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Back to Study home', html: icon('back'), onclick: stExit }),
+      stH('div', { class: 'st-prog', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': String(total), 'aria-valuenow': String(done), style: '--w:' + (total ? Math.round(done / total * 100) : 0) + '%' }, stH('i')),
+      stH('span', { class: 'st-count', text: label }));
+  }
+  const ST_KEYS = ['A', 'B', 'C', 'D'];
+
+  // ---- Quiz ----
+  function stQuiz() {
+    const run = st.run, items = run.set.items, n = items.length;
+    if (run.i >= n) return stQuizEnd();
+    const it = items[run.i];
+    run.answered = false;
+    const why = stH('div', { class: 'st-why', hidden: true, 'aria-live': 'polite' });
+    const next = stH('button', { class: 'btn-primary st-next', type: 'button', hidden: true, text: run.i + 1 >= n ? 'See result' : 'Next question', onclick: () => { run.i += 1; stQuiz(); } });
+    const opts = it.options.map((txt, k) => stH('button', { class: 'st-opt', type: 'button', 'data-i': k, onclick: () => pick(k) }, stH('span', { class: 'st-key', text: ST_KEYS[k] }), stH('span', { text: txt })));
+    function pick(k) {
+      if (run.answered) return; run.answered = true;
+      const ok = k === it.answer;
+      if (ok) run.score += 1; else run.wrong.push(run.i);
+      run.picks[run.i] = k;
+      opts.forEach((b, j) => { b.disabled = true; if (j === it.answer) b.classList.add('ok'); else if (j === k) b.classList.add('bad'); });
+      why.replaceChildren(stH('b', { class: ok ? 'ok' : 'bad', text: ok ? 'Correct. ' : 'Not quite. ' }), it.why || ('Right answer: ' + it.options[it.answer]));
+      why.hidden = false; next.hidden = false;
+      next.scrollIntoView({ block: 'nearest', behavior: reduceMotion ? 'auto' : 'smooth' });
+      next.focus({ preventScroll: true });
+    }
+    run.pick = pick;
+    stRun.replaceChildren(
+      stTop(run.i, n, (run.i + 1) + ' of ' + n),
+      stH('div', { class: 'st-card' }, stH('p', { class: 'st-q', id: 'st-q', text: it.q }), stH('div', { class: 'st-opts', role: 'group', 'aria-labelledby': 'st-q' }, opts), why),
+      next);
+    stScroll.scrollTop = 0;
+  }
+  function stQuizEnd() {
+    const run = st.run, set = run.set, n = set.items.length, pct = Math.round(run.score / n * 100);
+    if (!run.retry) {
+      const all = stSets(), me = all.find((s) => s.id === set.id);
+      if (me) { me.best = Math.max(me.best || 0, run.score); set.best = me.best; stSaveSets(all); }
+    }
+    const msg = pct >= 90 ? 'Excellent. You know this well.' : pct >= 70 ? 'Good work. A little revision will lock it in.' : pct >= 40 ? 'Getting there. Go through the ones you missed.' : 'Start with the basics, then try again.';
+    const missed = run.wrong.map((i) => set.items[i]);
+    const parts = [
+      stTop(n, n, n + ' of ' + n),
+      stH('div', { class: 'st-end' },
+        stH('div', { class: 'st-ring', style: '--p:' + pct, role: 'img', 'aria-label': 'Score ' + run.score + ' out of ' + n }, stH('b', { text: run.score + '/' + n })),
+        stH('h2', { text: pct >= 70 ? 'Nice one' : 'Quiz finished' }), stH('p', { text: msg }))
+    ];
+    if (missed.length) parts.push(stH('button', { class: 'btn-primary', type: 'button', text: 'Retry missed (' + missed.length + ')', onclick: () => stOpenSet({ ...set, items: missed }, { retry: true }) }));
+    parts.push(
+      stH('button', { class: 'btn-ghost', type: 'button', text: 'Retake quiz', onclick: () => stOpenSet(set) }),
+      stH('button', { class: 'btn-ghost', type: 'button', text: 'Make flashcards from this', onclick: () => stFollow('cards') }),
+      stH('button', { class: 'btn-ghost', type: 'button', text: 'New set', onclick: stExit }));
+    if (missed.length) {
+      parts.push(stH('div', { class: 'st-lbl', text: 'Questions you missed' }),
+        stH('div', { class: 'st-miss' }, run.wrong.map((i) => {
+          const it = set.items[i];
+          return stH('div', { class: 'st-card' }, stH('p', { class: 'st-q', text: it.q }),
+            stH('p', { class: 'mine', text: 'You chose: ' + it.options[run.picks[i]] }),
+            stH('p', { class: 'ans', text: 'Correct: ' + it.options[it.answer] }),
+            it.why ? stH('p', { text: it.why }) : null);
+        })));
+    }
+    stRun.replaceChildren(...parts);
+    stScroll.scrollTop = 0;
+  }
+
+  // ---- Flashcards ----
+  function stCards() {
+    const run = st.run, items = run.set.items, total = items.length;
+    if (!run.queue.length) return stCardsEnd();
+    const it = items[run.queue[0]];
+    run.flipped = false;
+    const again = stH('button', { class: 'btn-ghost', type: 'button', disabled: true, text: 'Review again', onclick: () => grade(false) });
+    const got = stH('button', { class: 'btn-primary', type: 'button', disabled: true, text: 'Got it', onclick: () => grade(true) });
+    const front = stH('div', { class: 'st-face front' }, stH('p', { text: it.front }));
+    const back = stH('div', { class: 'st-face back', 'aria-hidden': 'true' }, stH('p', { text: it.back }));
+    const card = stH('button', { class: 'st-flip', type: 'button', 'aria-pressed': 'false', 'aria-label': 'Flip card' }, stH('div', { class: 'st-flip-in' }, front, back));
+    const hint = stH('p', { class: 'st-hint', text: 'Tap the card to see the answer' });
+    function flip() {
+      run.flipped = !run.flipped;
+      card.setAttribute('aria-pressed', String(run.flipped));
+      front.setAttribute('aria-hidden', String(run.flipped)); back.setAttribute('aria-hidden', String(!run.flipped));
+      again.disabled = got.disabled = !run.flipped;
+      hint.textContent = run.flipped ? 'Did you know it?' : 'Tap the card to see the answer';
+    }
+    function grade(knew) {
+      if (!run.flipped) return;
+      if (knew) { run.known += 1; run.queue.shift(); } else { run.again += 1; run.queue.push(run.queue.shift()); }
+      stCards();
+    }
+    run.flip = flip; run.grade = grade;
+    card.addEventListener('click', flip);
+    stRun.replaceChildren(stTop(run.known, total, run.known + ' of ' + total), card, hint, stH('div', { class: 'st-actions' }, again, got));
+    stScroll.scrollTop = 0;
+  }
+  function stCardsEnd() {
+    const run = st.run, set = run.set, n = set.items.length;
+    stRun.replaceChildren(
+      stTop(n, n, n + ' of ' + n),
+      stH('div', { class: 'st-end' },
+        stH('div', { class: 'st-ring', style: '--p:100', role: 'img', 'aria-label': 'All cards known' }, stH('b', { text: n })),
+        stH('h2', { text: 'All ' + n + ' cards done' }),
+        stH('p', { text: run.again ? 'You needed a second look ' + run.again + (run.again === 1 ? ' time' : ' times') + '. Another round will make it stick.' : 'You knew every card first time. Great recall.' })),
+      stH('button', { class: 'btn-primary', type: 'button', text: 'Study again', onclick: () => stOpenSet(set) }),
+      stH('button', { class: 'btn-ghost', type: 'button', text: 'Quiz me on this', onclick: () => stFollow('quiz') }),
+      stH('button', { class: 'btn-ghost', type: 'button', text: 'New set', onclick: stExit }));
+    stScroll.scrollTop = 0;
+  }
+  function stFollow(kind) {
+    const s = (st.run && st.run.set && st.run.set.src) || {};
+    st.kind = kind; stRenderOpts();
+    stStart(kind, { topic: s.topic || st.run.set.title, text: s.text || '', name: s.name || '' });
+  }
+
+  // Keyboard: quiz mein 1-4 ya A-D, flashcards mein arrow keys. Enter/Space ko haath nahi (buttons khud sambhalte hain).
+  document.addEventListener('keydown', (e) => {
+    if (app.dataset.view !== 'study' || !st.run || stRun.hidden || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (/^(input|textarea|select)$/i.test((e.target && e.target.tagName) || '')) return;
+    const run = st.run;
+    if (run.set.kind === 'quiz' && run.i < run.set.items.length && run.pick) {
+      const k = '1234'.indexOf(e.key); const l = 'abcd'.indexOf(e.key.toLowerCase());
+      const idx = k > -1 ? k : (e.key.length === 1 ? l : -1);
+      if (idx > -1) run.pick(idx);
+    } else if (run.set.kind === 'cards' && run.queue.length && run.grade) {
+      if (e.key === 'ArrowRight' && run.flipped) { e.preventDefault(); run.grade(true); }
+      else if (e.key === 'ArrowLeft' && run.flipped) { e.preventDefault(); run.grade(false); }
+      else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); run.flip(); }
+    }
+  });
+  stRenderOpts();
+
 
   applyTheme(document.documentElement.getAttribute('data-theme') || 'dark');
   syncSidebarA11y();
