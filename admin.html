@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src https://website-1wy5.onrender.com http://localhost:* http://127.0.0.1:*; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#050a17">
 <title>JARVIS Admin Panel</title>
@@ -230,6 +232,7 @@ body{background:radial-gradient(900px 520px at 75% -10%,rgba(31,200,255,.14),tra
     <div class="logo" data-logo>J</div>
     <h1>JARVIS</h1><p>Admin Panel</p>
     <input id="pw" type="password" placeholder="Admin password" autocomplete="current-password" required>
+    <input id="otp" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="6-digit 2FA code (if enabled)" autocomplete="one-time-code">
     <button class="btn pri" id="login-btn" type="submit">Login</button>
     <div id="login-err" role="alert"></div>
   </form>
@@ -376,7 +379,11 @@ body{background:radial-gradient(900px 520px at 75% -10%,rgba(31,200,255,.14),tra
 <script>
 (() => {
   'use strict';
-  const API = (new URLSearchParams(location.search).get('api') || 'https://website-1wy5.onrender.com').replace(/\/$/, '');
+  if (window.top !== window.self) { document.documentElement.remove(); }  // kisi aur site ke frame me nahi chalega
+  const DEFAULT_API = 'https://website-1wy5.onrender.com';
+  const API = (() => { try { const u = new URL(new URLSearchParams(location.search).get('api') || DEFAULT_API);
+    const dev = (u.hostname === 'localhost' || u.hostname === '127.0.0.1') && u.protocol === 'http:';
+    return (dev || u.origin === DEFAULT_API) ? u.origin : DEFAULT_API; } catch (e) { return DEFAULT_API; } })();  // ?api= se phishing nahi
   const $ = (id) => document.getElementById(id);
   const NS = 'http://www.w3.org/2000/svg';
   let KEY = ''; try { KEY = sessionStorage.getItem('jv_admin') || ''; } catch (e) {}
@@ -882,16 +889,20 @@ body{background:radial-gradient(900px 520px at 75% -10%,rgba(31,200,255,.14),tra
   document.querySelectorAll('th[data-sort]').forEach((th) => th.addEventListener('click', () => { const k = th.dataset.sort; if (sortKey === k) sortDir *= -1; else { sortKey = k; sortDir = k === 'name' || k === 'device' || k === 'platform' ? 1 : -1; } if (DATA) renderUsers(); }));
   $('refresh').addEventListener('click', () => { load(true); loadView(false); });
   $('qa-ref').addEventListener('click', () => { load(true); loadView(false); });
-  const out = () => { try { sessionStorage.removeItem('jv_admin'); } catch (e) {} KEY = ''; DATA = null; ANA = null; FB = null; PUSH = null; showLogin(''); };
+  const out = () => { try { fetch(API + '/admin/logout', { method: 'POST', headers: { 'X-Admin-Key': KEY } }).catch(() => {}); } catch (e) {} try { sessionStorage.removeItem('jv_admin'); } catch (e) {} KEY = ''; DATA = null; ANA = null; FB = null; PUSH = null; showLogin(''); };
   $('logout').addEventListener('click', out); $('qa-out').addEventListener('click', out);
   $('save-maint').addEventListener('click', () => saveMaint($('paused').checked, $('pause-msg').value));
   $('srv-btn').addEventListener('click', () => { if (DATA) saveMaint(!DATA.settings.paused, DATA.settings.pause_message || ''); });
   $('login-form').addEventListener('submit', async (e) => {
-    e.preventDefault(); KEY = $('pw').value; if (!KEY) return;
+    e.preventDefault(); const pw = $('pw').value; if (!pw) return;
     $('login-btn').disabled = true; $('login-err').textContent = '';
-    try { sessionStorage.setItem('jv_admin', KEY); } catch (err) {}
-    await load(false); $('login-btn').disabled = false; $('pw').value = '';
-    if (!$('dash').hidden) startTimer();
+    try {
+      const r = await fetch(API + '/admin/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: pw, otp: $('otp').value.trim() }) });
+      let d = null; try { d = await r.json(); } catch (x) {}
+      if (!r.ok || !d || !d.token) { $('login-err').textContent = (d && typeof d.detail === 'string') ? d.detail : 'Login failed'; }
+      else { KEY = d.token; try { sessionStorage.setItem('jv_admin', KEY); } catch (err) {} await load(false); if (!$('dash').hidden) startTimer(); }
+    } catch (err) { $('login-err').textContent = 'Could not connect to the server'; }
+    $('pw').value = ''; $('otp').value = ''; $('login-btn').disabled = false;
   });
   function startTimer() { clearInterval(timer); timer = setInterval(() => { if (document.visibilityState === 'visible') { load(false); loadView(false); } }, 30000); }
   if (KEY) load(false).then(() => { if (!$('dash').hidden) startTimer(); }); else showLogin('');

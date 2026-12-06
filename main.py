@@ -22,6 +22,7 @@ from starlette.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel
+import security as sec  # security.py: admin login, 2FA, rate-limit (isi folder me rakho)
 
 try:
     import edge_tts  # pip install edge-tts  (natural Hindi/English neural awaaz)
@@ -42,16 +43,53 @@ except Exception:  # file na ho to JARVIS purani tarah chalta rahega, bas live s
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 log = logging.getLogger("jarvis")
 
-app = FastAPI()
+# /docs, /redoc, /openapi.json band: bahar walon ko admin endpoints ki list nahi dikhni chahiye
+app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 
-# CORS allow karo
+# CORS: Render > Environment > ALLOWED_ORIGINS = https://tumhari-site.com,https://admin.tumhari-site.com
+# (comma se alag). Set nahi hai to purani tarah sab allowed rahega (chalta rahega, par ye kamzor hai).
+_ORIGINS = [o.strip().rstrip("/") for o in os.getenv("ALLOWED_ORIGINS", "").split(",") if o.strip()]
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_methods=["*"],
+    allow_origins=_ORIGINS or ["*"],
+    allow_methods=["GET", "POST", "OPTIONS", "HEAD"],
     allow_headers=["*"],
     max_age=86400,  # preflight (OPTIONS) ka jawab browser yaad rakhe: har POST se pehle extra request nahi
 )
+
+_SEC_HEADERS = [
+    (b"x-content-type-options", b"nosniff"),
+    (b"x-frame-options", b"DENY"),
+    (b"referrer-policy", b"no-referrer"),
+    (b"strict-transport-security", b"max-age=31536000; includeSubDomains"),
+    (b"content-security-policy", b"default-src 'none'; frame-ancestors 'none'"),
+    (b"permissions-policy", b"camera=(self), microphone=(self), geolocation=()"),
+]
+
+class SecurityHeaders:
+    """Pure ASGI middleware (streaming /chat/stream ko buffer nahi karta). /admin par no-store bhi lagata hai."""
+    def __init__(self, inner):
+        self.inner = inner
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            return await self.inner(scope, receive, send)
+        admin = scope.get("path", "").startswith("/admin")
+
+        async def _send(msg):
+            if msg["type"] == "http.response.start":
+                skip = {k for k, _ in _SEC_HEADERS} | ({b"cache-control"} if admin else set())
+                h = [(k, v) for k, v in msg.get("headers", []) if k.lower() not in skip]
+                h += _SEC_HEADERS
+                if admin:
+                    h.append((b"cache-control", b"no-store"))
+                msg["headers"] = h
+            await send(msg)
+        await self.inner(scope, receive, _send)
+
+app.add_middleware(SecurityHeaders)
+if not _ORIGINS:
+    logging.getLogger("jarvis").warning("ALLOWED_ORIGINS set nahi hai: CORS sabke liye khula hai. Production me set karo.")
 
 # API key sirf environment variable se aati hai (Render > Environment > GROQ_API_KEY)
 GROQ_API_KEY = os.getenv("GROQ_API_KEY", "")
@@ -501,21 +539,87 @@ def gate(req, request: Request):
         log.exception("tracking failed")  # tracking fail ho to bhi chat chalne do
     return None
 
-_admin_fails = {}
+# ---- ADMIN SECURITY ----------------------------------------------------------------------
+# Login: POST /admin/login {password, otp} -> 30 min ka signed token. Baaki admin calls me wahi token
+# X-Admin-Key header me jata hai. Asli password ab browser me kabhi store/send nahi hota.
+# Env: ADMIN_PASSWORD (min 12 char), ADMIN_TOTP_SECRET (optional 2FA), ADMIN_SECRET (optional, token key),
+#      TRUSTED_PROXY_HOPS (default 1 = Render)
+ADMIN_TOTP_SECRET = os.getenv("ADMIN_TOTP_SECRET", "").strip()
+try:
+    TRUSTED_PROXY_HOPS = max(0, int(os.getenv("TRUSTED_PROXY_HOPS", "1")))
+except ValueError:
+    TRUSTED_PROXY_HOPS = 1
+_ADMIN_OK = bool(ADMIN_PASSWORD) and sec.password_ok(ADMIN_PASSWORD)
+_ADMIN_KEY = sec.derive_key(ADMIN_PASSWORD, os.getenv("ADMIN_SECRET", "")) if _ADMIN_OK else b""
+_login_ip = sec.Limiter(5, 900)      # ek IP: 5 galat login / 15 min
+_login_all = sec.Limiter(25, 900)    # poori duniya se: 25 galat login / 15 min (IP badal-badal kar guess rokta hai)
+_bad_token = sec.Limiter(30, 600)    # kharab/nakli token bhejne wale
+_revoked = {}                        # logout hue tokens {jti: expiry}
+_totp_last = [0]
+_admin_lock = threading.Lock()
+if ADMIN_PASSWORD and not _ADMIN_OK:
+    logging.getLogger("jarvis").error("ADMIN_PASSWORD kamzor hai (min %d char, simple/common nahi). Admin login band hai.", sec.MIN_PASSWORD_LEN)
+
+def _ip(request: Request) -> str:
+    return sec.client_ip(request.headers, request.client.host if request.client else "", TRUSTED_PROXY_HOPS)
 
 def require_admin(request: Request, x_admin_key: str = Header(default="")):
     if not ADMIN_PASSWORD:
         raise HTTPException(503, "ADMIN_PASSWORD is not set (Render > Environment).")
-    ip = request.client.host if request.client else "?"
-    now = time.time()
-    recent = [t for t in _admin_fails.get(ip, []) if now - t < 600]
-    if len(recent) >= 8:
-        raise HTTPException(429, "Too many failed attempts. Please try again in 10 minutes.")
-    if not hmac.compare_digest(x_admin_key.encode(), ADMIN_PASSWORD.encode()):
-        recent.append(now)
-        _admin_fails[ip] = recent
-        raise HTTPException(401, "Incorrect password.")
-    _admin_fails.pop(ip, None)
+    if not _ADMIN_OK:
+        raise HTTPException(503, "ADMIN_PASSWORD is too weak. Use at least %d characters." % sec.MIN_PASSWORD_LEN)
+    ip = _ip(request)
+    wait = _bad_token.wait(ip)
+    if wait:
+        raise HTTPException(429, "Too many failed attempts. Please try again later.", headers={"Retry-After": str(wait)})
+    if not sec.verify_token(_ADMIN_KEY, x_admin_key, request.headers.get("user-agent", ""), _revoked):
+        _bad_token.fail(ip)
+        raise HTTPException(401, "Session expired. Please log in again.")
+
+class AdminLoginRequest(BaseModel):
+    password: str = ""
+    otp: str = ""
+
+@app.post("/admin/login")
+def admin_login(body: AdminLoginRequest, request: Request):
+    if not ADMIN_PASSWORD:
+        raise HTTPException(503, "ADMIN_PASSWORD is not set (Render > Environment).")
+    if not _ADMIN_OK:
+        raise HTTPException(503, "ADMIN_PASSWORD is too weak. Use at least %d characters." % sec.MIN_PASSWORD_LEN)
+    ip = _ip(request)
+    wait = max(_login_ip.wait(ip), _login_all.wait("*"))
+    if wait:
+        raise HTTPException(429, "Too many failed attempts. Try again in %d min." % (wait // 60 + 1), headers={"Retry-After": str(wait)})
+    ok = sec.same(body.password[:256], ADMIN_PASSWORD)
+    counter = None
+    if ADMIN_TOTP_SECRET:
+        counter = sec.totp_counter(ADMIN_TOTP_SECRET, body.otp)
+        ok = ok and counter is not None
+    if ok and ADMIN_TOTP_SECRET:
+        with _admin_lock:                      # ek code do baar nahi chalega
+            if counter <= _totp_last[0]:
+                ok = False
+            else:
+                _totp_last[0] = counter
+    if not ok:
+        _login_ip.fail(ip); _login_all.fail("*")
+        log.warning("admin login FAILED ip=%s", ip)
+        time.sleep(0.8)                        # har galti par thoda ruko: guessing dheemi
+        raise HTTPException(401, "Incorrect login details.")   # password/OTP me se kya galat tha, ye nahi batate
+    _login_ip.reset(ip)
+    log.info("admin login ok ip=%s", ip)
+    return {"token": sec.issue_token(_ADMIN_KEY, request.headers.get("user-agent", "")), "ttl": sec.TOKEN_TTL, "twofa": bool(ADMIN_TOTP_SECRET)}
+
+@app.post("/admin/logout")
+def admin_logout(request: Request, x_admin_key: str = Header(default="")):
+    jti = sec.verify_token(_ADMIN_KEY, x_admin_key, request.headers.get("user-agent", ""), _revoked) if _ADMIN_OK else None
+    if jti:
+        now = time.time()
+        with _admin_lock:
+            for k in [k for k, e in _revoked.items() if e < now]:
+                _revoked.pop(k, None)
+            _revoked[jti] = now + sec.TOKEN_TTL + 60
+    return {"ok": True}
 
 init_db()
 
