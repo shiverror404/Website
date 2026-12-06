@@ -209,7 +209,20 @@ td .id{color:var(--mut);font-size:12px;font-family:ui-monospace,monospace}
   .hi-m .pill{font-size:12px}
   .ubell{margin-left:4px;font-size:12px}
   @media(max-width:560px){.lock .clk{font-size:44px}.pres span{display:block}}
+
+/* ===== v10 Stark Lab polish (matches the main app) ===== */
+:root{--bg:#01040b;--panel:#050f20;--panel2:#0a1a35;--line:rgba(31,200,255,.22);--blue:#1fc8ff;--hud:"Rajdhani","Manrope",system-ui,sans-serif}
+body{background:radial-gradient(900px 520px at 75% -10%,rgba(31,200,255,.14),transparent 60%),radial-gradient(700px 480px at -5% 105%,rgba(11,79,147,.28),transparent 60%),var(--bg)}
+.card,.stat,.srv,.qa,.chart,.banner{border:1px solid var(--line);background:linear-gradient(160deg,rgba(31,200,255,.07),rgba(5,15,32,.92));box-shadow:inset 0 1px 0 rgba(138,244,255,.12)}
+.stat{position:relative;overflow:hidden}
+.stat::after{content:"";position:absolute;left:0;top:0;width:34px;height:2px;background:#8af4ff;box-shadow:0 0 10px #8af4ff}
+.hd,.hello,.pgh{font-family:var(--hud);letter-spacing:.05em}
+.nav a,.nav button{transition:background .2s,color .2s}
+.btn{border-radius:12px}
+:focus-visible{outline:2px solid #8af4ff;outline-offset:2px}
+::-webkit-scrollbar{width:6px;height:6px}::-webkit-scrollbar-thumb{background:rgba(31,200,255,.4);border-radius:6px}
 </style>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
 </head>
 <body>
 <div id="login" hidden>

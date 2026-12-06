@@ -22,6 +22,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400&family=Outfit:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Source+Serif+4:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <noscript><link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400&family=Outfit:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Source+Serif+4:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet"></noscript>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
 <script>
   (function () {
     try {
@@ -1465,6 +1466,94 @@ html:not([data-accent="ironman"]) .prose ol li::marker,html:not([data-accent="ir
 @keyframes jvPulse{0%,100%{opacity:1}50%{opacity:.35}}
 @keyframes jvSpin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.send.voice-cta::after{animation:none!important}}
+
+  /* =====================================================================
+     JARVIS UI v10 — "Stark Lab" polish layer (overrides only, no logic touched)
+     Deep void, hairline glass, arc-reactor cyan, notched HUD corners.
+     ===================================================================== */
+  :root {
+    --bg: #01040b;
+    --surface: #050f20;
+    --surface-2: #0a1a35;
+    --line: #0f2c55;
+    --accent: #1fc8ff;
+    --accent-2: #8af4ff;
+    --user-bg: #0b4f93;
+    --edge: color-mix(in srgb, var(--accent) 34%, transparent);
+    --display: "Orbitron", "Outfit", "Plus Jakarta Sans", system-ui, sans-serif;
+    --hud: "Rajdhani", "Plus Jakarta Sans", system-ui, sans-serif;
+    --notch: 12px;
+    --ease: cubic-bezier(.2, .8, .2, 1);
+  }
+  html { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--accent) 45%, transparent) transparent; }
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--accent) 40%, transparent); border-radius: 6px; }
+  ::selection { background: color-mix(in srgb, var(--accent) 45%, transparent); color: #fff; }
+  :focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; }
+
+  /* brand */
+  .wordmark { font-family: var(--display); font-weight: 700; font-size: 1.02rem; letter-spacing: .32em; color: var(--text); text-shadow: 0 0 14px var(--glow); }
+  .chat-title { font-family: var(--hud); font-weight: 600; font-size: 1.2rem; letter-spacing: .06em; }
+  .sec-title, .pk-title, .pm-hero h2, .ap-name { font-family: var(--display); letter-spacing: .12em; }
+  .brand .avatar, .avatar.lg { box-shadow: 0 0 0 1px var(--accent), 0 0 0 5px color-mix(in srgb, var(--accent) 14%, transparent), 0 0 26px var(--glow); }
+
+  /* glass panels with notched corners */
+  .sidebar { background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 6%, var(--surface)), color-mix(in srgb, var(--bg) 94%, #000)); border-right: 1px solid var(--edge); }
+  .topbar { background: color-mix(in srgb, var(--surface) 70%, transparent); border: 1px solid var(--edge); border-radius: 16px; -webkit-backdrop-filter: blur(14px) saturate(140%); backdrop-filter: blur(14px) saturate(140%); box-shadow: inset 0 1px 0 color-mix(in srgb, var(--accent-2) 22%, transparent), 0 10px 30px rgba(0, 0, 0, .35); }
+  .s-card, .set-card, .pm-item, .st-block, .rm-card, .ap-steps-card { border: 1px solid var(--edge); border-radius: 16px; background: linear-gradient(160deg, color-mix(in srgb, var(--accent) 8%, var(--surface)), color-mix(in srgb, var(--bg) 90%, var(--surface))); box-shadow: inset 0 1px 0 color-mix(in srgb, var(--accent-2) 14%, transparent); }
+  .prompt, .tool-mode {
+    border-radius: 6px; border: 1px solid var(--edge);
+    clip-path: polygon(var(--notch) 0, 100% 0, 100% calc(100% - var(--notch)), calc(100% - var(--notch)) 100%, 0 100%, 0 var(--notch));
+    background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 12%, var(--surface)), color-mix(in srgb, var(--bg) 88%, var(--surface)));
+    transition: transform .2s var(--ease), border-color .2s, background .2s;
+  }
+  @media (hover: hover) {
+    .prompt:hover, .tool-mode:hover { border-color: var(--accent-2); transform: translateY(-2px); background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 22%, var(--surface)), color-mix(in srgb, var(--bg) 85%, var(--surface))); }
+  }
+
+  /* chat bubbles */
+  .msg-user .bubble { background: linear-gradient(135deg, color-mix(in srgb, var(--user-bg) 92%, var(--accent)), var(--user-bg)); border: 1px solid color-mix(in srgb, var(--accent-2) 40%, transparent); border-radius: 18px 18px 4px 18px; box-shadow: 0 8px 24px rgba(0, 40, 90, .45), inset 0 1px 0 rgba(255, 255, 255, .14); }
+  .msg-bot .msg-col { position: relative; padding-left: 14px; }
+  .msg-bot .msg-col::before { content: ""; position: absolute; left: 0; top: 4px; bottom: 4px; width: 2px; border-radius: 2px; background: linear-gradient(180deg, var(--accent-2), transparent); opacity: .7; }
+  .msg-bot .avatar { box-shadow: 0 0 0 1px var(--accent), 0 0 16px var(--glow); }
+
+  /* composer */
+  .field { border-radius: 24px; border: 1px solid var(--edge); background: color-mix(in srgb, var(--surface) 78%, transparent); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); box-shadow: 0 14px 40px rgba(0, 0, 0, .5), inset 0 1px 0 color-mix(in srgb, var(--accent-2) 18%, transparent); transition: border-color .2s, box-shadow .25s; }
+  .field:focus-within { border-color: var(--accent-2); box-shadow: 0 0 0 3px var(--focus), 0 0 40px var(--glow), 0 14px 40px rgba(0, 0, 0, .5); }
+  .send { background: radial-gradient(circle at 35% 28%, var(--accent-2), var(--accent) 62%, color-mix(in srgb, var(--accent) 60%, #000)); color: var(--on-accent); box-shadow: 0 0 0 1px var(--accent-2), 0 0 24px var(--glow-strong); }
+  .send.voice-cta { animation: reactor 3.2s ease-in-out infinite; }
+  @keyframes reactor { 0%, 100% { box-shadow: 0 0 0 1px var(--accent-2), 0 0 18px var(--glow); } 50% { box-shadow: 0 0 0 1px var(--accent-2), 0 0 34px var(--glow-strong), 0 0 0 7px color-mix(in srgb, var(--accent) 12%, transparent); } }
+
+  /* navigation rail */
+  .rail-btn { position: relative; border-radius: 14px; transition: background .2s, color .2s; }
+  .rail-btn.active { color: var(--accent-2); background: color-mix(in srgb, var(--accent) 14%, transparent); }
+  .rail-btn.active::before { content: ""; position: absolute; left: -6px; top: 22%; bottom: 22%; width: 3px; border-radius: 3px; background: var(--accent-2); box-shadow: 0 0 12px var(--accent-2); }
+
+  /* buttons */
+  .btn-primary { font-family: var(--hud); font-weight: 700; font-size: 1.02rem; letter-spacing: .08em; border-radius: 12px; background: linear-gradient(135deg, var(--accent-2), var(--accent)); color: var(--on-accent); box-shadow: 0 0 0 1px var(--accent-2), 0 10px 28px var(--glow); }
+  .btn.ok { background: linear-gradient(135deg, var(--accent-2), var(--accent)); color: var(--on-accent); border-color: transparent; }
+  .icon-btn, .text-btn, .tool, .rail-btn, .btn, .btn-primary, .prompt, .tool-mode { min-height: 44px; }
+  .icon-btn { min-width: 44px; }
+
+  /* voice screen */
+  .voice { background: radial-gradient(ellipse at 50% 38%, color-mix(in srgb, var(--accent) 16%, #01040b) 0%, #01040b 70%); }
+
+  /* sheets and dialogs */
+  .pk-sheet, .att-sheet, .msg-sheet, dialog { border: 1px solid var(--edge); border-radius: 20px; background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 7%, var(--surface)), var(--bg)); box-shadow: 0 -10px 50px rgba(0, 0, 0, .6), 0 0 40px var(--glow-soft); }
+  dialog::backdrop { background: rgba(0, 4, 12, .72); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+
+  /* one orchestrated moment: the first screen assembles itself */
+  @media (prefers-reduced-motion: no-preference) {
+    .topbar { animation: hudIn .55s var(--ease) both; }
+    .composer { animation: hudIn .55s .12s var(--ease) both; }
+    @keyframes hudIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+  }
+  @media (prefers-reduced-motion: reduce) { .send.voice-cta { animation: none; } }
+  @media (max-width: 640px) {
+    .topbar { margin: calc(6px + env(safe-area-inset-top)) 8px 0; }
+    .column { padding: 14px 12px 20px; }
+    .wordmark { letter-spacing: .24em; }
+  }
 </style>
 </head>
 <body>
