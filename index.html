@@ -1554,11 +1554,84 @@ html:not([data-accent="ironman"]) .prose ol li::marker,html:not([data-accent="ir
     .column { padding: 14px 12px 20px; }
     .wordmark { letter-spacing: .24em; }
   }
+  /* =====================================================================
+     JARVIS UI v11 — "Command Deck". Overrides only; no logic touched.
+     Boot sequence, live HUD readout, gold Mark-III accent, tidy command tiles.
+     ===================================================================== */
+  :root { --gold: #ffc65c; --gold-soft: color-mix(in srgb, #ffc65c 28%, transparent); }
+
+  /* --- 1. Boot splash: reactor assembles, bar fills, status flips to online --- */
+  .splash { gap: 14px; background: radial-gradient(ellipse at 50% 42%, color-mix(in srgb, var(--accent) 18%, #01040b), #01040b 68%); }
+  .boot-reactor { position: relative; display: grid; place-items: center; width: min(46vw, 200px); height: min(46vw, 200px); margin-bottom: 14px; }
+  .boot-reactor::before, .boot-reactor::after { content: ""; position: absolute; border-radius: 50%; pointer-events: none; }
+  .boot-reactor::before { inset: -22px; border: 1px dashed color-mix(in srgb, var(--accent) 50%, transparent); animation: spin 14s linear infinite; }
+  .boot-reactor::after { inset: -11px; border: 2px solid transparent; border-top-color: var(--accent-2); border-right-color: var(--gold); filter: drop-shadow(0 0 8px var(--accent)); animation: spin 1.6s linear infinite; }
+  .splash img { width: 100%; height: 100%; }
+  .splash .boot-bar { display: block; width: min(52vw, 170px); height: 2px; border-radius: 2px; background: color-mix(in srgb, var(--accent) 18%, transparent); overflow: hidden; }
+  .splash .boot-bar::after { content: ""; display: block; height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); box-shadow: 0 0 10px var(--accent-2); transform-origin: left; animation: bootFill 1.15s cubic-bezier(.3, .7, .2, 1) both; }
+  @keyframes bootFill { from { transform: scaleX(0); } }
+  .splash small { font: 600 .72rem/1 var(--hud); letter-spacing: .32em; padding-left: .32em; text-transform: uppercase; color: var(--accent-2); transition: color .25s; }
+  .splash small.on { color: var(--ok); }
+
+  /* --- 2. Home hero: bigger reactor, gold arc, live readout --- */
+  .hud-c { inset: -35px; border: 2px solid transparent; border-top-color: var(--gold); border-left-color: var(--gold-soft); opacity: .8; filter: drop-shadow(0 0 6px var(--gold-soft)); animation: spin 24s linear infinite reverse; will-change: transform; }
+  .empty .hero-status { display: inline-flex; align-items: center; gap: 10px; margin: -10px 0 4px; padding: 7px 15px 7px 13px; font: 600 .74rem/1 var(--hud); letter-spacing: .22em; text-transform: uppercase; color: var(--accent-2); border: 1px solid var(--edge); border-radius: 999px; background: color-mix(in srgb, var(--surface) 72%, transparent); box-shadow: 0 0 22px var(--glow-soft), inset 0 0 14px var(--glow-soft); }
+  .hero-status b { padding-left: 10px; border-left: 1px solid var(--edge); font-weight: 700; letter-spacing: .14em; color: var(--gold); font-variant-numeric: tabular-nums; }
+  .status-dot { animation: vblink 2.2s ease-in-out infinite; }
+  .empty h2 { margin-top: 4px; filter: drop-shadow(0 0 18px var(--glow-soft)); }
+  .empty p { color: color-mix(in srgb, var(--accent-2) 38%, var(--muted)); }
+
+  /* --- 3. Quick Start: label sits in the flow, tiles do the talking --- */
+  .qs { margin-top: clamp(10px, 2.4vh, 20px); padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+  .qs::before, .qs::after { display: none; }
+  .qs .prompt-label { position: static; transform: none; height: auto; margin: 0 0 10px; padding: 0 2px; border: 0; border-radius: 0; background: none; box-shadow: none; justify-content: flex-start; gap: 8px; font: 600 .78rem/1 var(--hud); letter-spacing: .26em; text-transform: uppercase; color: var(--muted); }
+  .qs .prompt-label::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, var(--edge), transparent); }
+  .qs .prompt-label .ic { width: 16px; height: 16px; color: var(--gold); fill: none; filter: drop-shadow(0 0 5px var(--gold-soft)); }
+  .qs .prompt { position: relative; text-align: left; box-shadow: inset 3px 0 0 color-mix(in srgb, var(--accent-2) 70%, transparent), 0 8px 26px -14px rgba(0, 0, 0, .8); }
+  .qs .prompt .p-tx { font-weight: 600; color: var(--text); }
+  .qs .prompt:active, .qs .prompt:focus-visible { box-shadow: inset 3px 0 0 var(--gold), 0 0 26px var(--glow), inset 0 0 22px var(--glow-soft); }
+  @media (hover: hover) { .qs .prompt:hover { box-shadow: inset 3px 0 0 var(--gold), 0 0 26px var(--glow), inset 0 0 22px var(--glow-soft); } }
+  .qs .prompt .p-go { opacity: .55; transition: transform .2s var(--ease), opacity .2s; }
+  .qs .prompt:hover .p-go, .qs .prompt:focus-visible .p-go { opacity: 1; transform: translateX(3px); }
+
+  /* --- 4. Command bar: bracket ticks + live scan line while you type --- */
+  .field { overflow: hidden; }
+  .field::before { content: ""; position: absolute; left: 22px; right: 22px; bottom: 0; height: 2px; border-radius: 2px; background: linear-gradient(90deg, transparent, var(--accent-2), var(--gold), var(--accent-2), transparent); opacity: .35; transform: scaleX(.4); transition: opacity .3s, transform .45s var(--ease); pointer-events: none; }
+  .field:focus-within::before { opacity: 1; transform: scaleX(1); }
+  .field textarea::placeholder { font-family: var(--hud); font-size: 1.05rem; letter-spacing: .03em; }
+  .foot-note { font-family: var(--hud); font-size: .78rem; letter-spacing: .06em; opacity: .75; }
+
+  /* --- 5. Conversation: bot gets a name tag, user bubble gets a sharper tail --- */
+  .msg-bot .msg-col::before { width: 2px; background: linear-gradient(180deg, var(--accent-2), var(--gold) 60%, transparent); opacity: .85; box-shadow: 0 0 10px var(--glow-soft); }
+  .msg-user .bubble { border-radius: 18px 18px 3px 18px; box-shadow: 0 8px 28px -8px var(--glow), inset 0 1px 0 rgba(255, 255, 255, .14); }
+  .typing .dots i { box-shadow: 0 0 10px var(--accent-2); }
+
+  /* --- 6. Navigation: gold marker on the active rail item, calmer idle state --- */
+  .rail-btn { color: color-mix(in srgb, var(--muted) 82%, var(--text)); }
+  .rail-btn.active::before { background: linear-gradient(180deg, var(--gold), var(--accent-2)); box-shadow: 0 0 12px var(--gold-soft); }
+  .rail-btn.active .ic { filter: drop-shadow(0 0 7px var(--accent)); }
+  .sec-title::before { background: var(--gold); box-shadow: 0 0 10px var(--gold-soft); }
+
+  /* --- 7. Primary actions: one shine pass on hover/press, not constant motion --- */
+  .btn-primary, .btn.ok { position: relative; overflow: hidden; }
+  .btn-primary::after, .btn.ok::after { content: ""; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, .35) 50%, transparent 65%); transform: translateX(-120%); pointer-events: none; }
+  @media (hover: hover) { .btn-primary:hover::after, .btn.ok:hover::after { transform: translateX(120%); transition: transform .7s var(--ease); } }
+
+  /* --- 8. Light theme keeps the same bones, quieter glow --- */
+  html[data-theme="light"] { --gold: #b7791f; }
+  html[data-theme="light"] .empty .hero-status { background: #fff; box-shadow: 0 6px 18px -10px rgba(10, 60, 120, .4); }
+  html[data-theme="light"] .splash { background: #eef4fb; }
+  html[data-theme="light"] .splash small { color: var(--accent); }
+
+  /* --- 9. Short phones: keep home on one screen --- */
+  @media (max-width: 899px) and (max-height: 760px) { .empty .hero-status { display: none; } .hud-c { inset: -30px; } }
+  @media (prefers-reduced-motion: reduce) { .hud-c, .boot-reactor::before, .boot-reactor::after, .status-dot { animation: none; } .splash .boot-bar::after { animation: none; } }
+
 </style>
 </head>
 <body>
-<div class="splash" id="splash" aria-hidden="true"><img src="logo.png" alt=""><span>JARVIS</span></div>
-<script>(function(){var s=document.getElementById('splash');try{if(sessionStorage.getItem('jv_splash')||matchMedia('(prefers-reduced-motion: reduce)').matches){s.remove();return;}sessionStorage.setItem('jv_splash','1');}catch(e){}setTimeout(function(){s.classList.add('out');},600);setTimeout(function(){s.remove();},1000);})();</script>
+<div class="splash" id="splash" aria-hidden="true"><div class="boot-reactor"><img src="logo.png" alt=""></div><span>JARVIS</span><i class="boot-bar"></i><small id="boot-msg">Starting up</small></div>
+<script>(function(){var s=document.getElementById('splash');try{if(sessionStorage.getItem('jv_splash')||matchMedia('(prefers-reduced-motion: reduce)').matches){s.remove();return;}sessionStorage.setItem('jv_splash','1');}catch(e){}setTimeout(function(){var m=document.getElementById('boot-msg');if(m){m.textContent='Online';m.classList.add('on');}},950);setTimeout(function(){s.classList.add('out');},1250);setTimeout(function(){s.remove();},1650);})();</script>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
   <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
@@ -2435,20 +2508,22 @@ function getRandomPrompts(count = 4) {
     if (/focus|concentration|motivation|idea/.test(s)) return 'bulb';
     return 'spark';
   }
+  function hudTime() { return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); }
+  setInterval(() => { document.querySelectorAll('.hs-clock').forEach(e => { e.textContent = hudTime(); }); }, 15000);
   function buildEmpty() {
     const wrap = document.createElement('div');
     wrap.className = 'empty';
     const status = document.createElement('div');
     status.className = 'hero-status';
-    status.innerHTML = '<span class="status-dot"></span><span>Personal AI assistant</span><b>Online</b>';
+    status.innerHTML = '<span class="status-dot"></span><span>Online</span><b class="hs-clock">' + hudTime() + '</b>';
     const hero = document.createElement('div'); hero.className = 'hero';
     const orb = document.createElement('div'); orb.className = 'orb hero-orb';
-    ['hud-a', 'hud-b'].forEach(c => { const u = document.createElement('span'); u.className = 'hud ' + c; u.setAttribute('aria-hidden', 'true'); orb.appendChild(u); });
+    ['hud-a', 'hud-b', 'hud-c'].forEach(c => { const u = document.createElement('span'); u.className = 'hud ' + c; u.setAttribute('aria-hidden', 'true'); orb.appendChild(u); });
     orb.append(makeRing(), makeAvatar('lg'));
     hero.appendChild(orb);
     const h = document.createElement('h2'); h.textContent = greetTitle();
     const p = document.createElement('p'); p.textContent = S.name ? 'I’m JARVIS. What shall we build, learn or explore today?' : 'How can I help you today?';
-    const label = document.createElement('div'); label.className = 'prompt-label'; label.innerHTML = icon('bolt') + '<span>Quick Start</span>';
+    const label = document.createElement('div'); label.className = 'prompt-label'; label.innerHTML = icon('bolt') + '<span>Try asking</span>';
     const grid = document.createElement('div'); grid.className = 'prompts';
     getRandomPrompts(3).forEach((t, i) => {
       const btn = document.createElement('button');
@@ -2458,7 +2533,7 @@ function getRandomPrompts(count = 4) {
       grid.appendChild(btn);
     });
     const qs = document.createElement('div'); qs.className = 'qs'; qs.append(label, grid);
-    wrap.append(status, hero, h, p, qs);
+    wrap.append(hero, status, h, p, qs);
     return wrap;
   }
 
