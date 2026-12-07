@@ -207,7 +207,15 @@ LIVE_HINT = re.compile(
     r"who is|who's|who won|kaun hai|kaun jeeta|kaun jita|election|chunav|president|prime minister|chief minister|"
     r"ceo|champion|champions|trailer|box office|collection|earthquake|bhukamp|"
     r"time in|what time|time is it|time now|kya time|kitne baje|current time|date today|aaj ki date|today's date|tareekh|tarikh|"
+    r"kon|koun|jita|jeeta|jeet|jeete|jitega|season|seasons|history|winners|final|finals|trophy|record|records|"
     r"20(?:2[4-9]|3\d))\b",
+    re.I,
+)
+# "24-25", "2024-25", "23/24" jaise season ranges (\b ke saath nahi chalte, isliye alag)
+_RX_SEASON = re.compile(r"(?<!\d)(?:20)?\d{2}\s*[-/]\s*(?:20)?\d{2}(?!\d)")
+# Aam GK / factual sawaal: model ki purani yaad par bharosa nahi, pehle web dekho
+_RX_FACTQ = re.compile(
+    r"\b(who|whom|whose|what|which|when|where|how many|how much|kaun|kon|koun|kya|kab|kahan|kaha|kitna|kitni|kitne|kis|kisne|kiska|kiski)\b",
     re.I,
 )
 
@@ -218,7 +226,10 @@ def needs_live(text: str, has_images: bool = False) -> bool:
     t = text.strip()
     if len(t) < 4:
         return False
-    return bool(LIVE_HINT.search(t))
+    if LIVE_HINT.search(t) or _RX_SEASON.search(t):
+        return True
+    # Factual sawaal (kaun/kya/kab/who/what...) = router (AI) decide karega ki search chahiye ya nahi
+    return len(t) >= 10 and bool(_RX_FACTQ.search(t)) and not _RX_CHITCHAT.search(t)
 
 
 # ---------------------------------------------------------------------------
@@ -230,7 +241,8 @@ ROUTER_SYSTEM = (
     "You are the search router for JARVIS, a chat assistant used mostly in India. Today is __NOW__. "
     "Decide if the user's LATEST message needs LIVE internet data to be answered correctly: news, today's events, "
     "scores, weather, prices, exchange rates, current office-holders, recent releases or results, schedules, or anything "
-    "that may have changed after 2024. Casual chat, greetings, jokes, maths, coding help, definitions, history, "
+    "that may have changed after 2024. ALSO search for any question about a specific season, year, winner, record or event from 2024 onwards "
+    "(for example 'IPL 2024-25 winner', 'who won the 2025 final'): your own memory of those is unreliable. Casual chat, greetings, jokes, maths, coding help, definitions, history, "
     "advice, opinions and creative writing need NO search. "
     "Messages may be Hindi, Hinglish or English with typos. Use the recent chat to resolve follow-ups "
     "(for example 'aur kal ka?' after a weather question).\n"
@@ -272,6 +284,28 @@ _PLATFORM_EXCH = {"tradingview": "binance", "binance": "binance", "coinbase": "c
 
 _COIN_WORDS = {"bitcoin": "bitcoin", "btc": "bitcoin", "ethereum": "ethereum", "eth": "ethereum", "dogecoin": "dogecoin",
                "doge": "dogecoin", "solana": "solana", "xrp": "ripple", "shiba": "shiba-inu", "bnb": "binancecoin"}
+
+
+_RX_CHITCHAT = re.compile(r"\b(kya haal|kaise ho|kya kar raha|kya kar rahi|how are you|what'?s up|kya scene|kya chal raha)\b", re.I)
+_RX_PAST = re.compile(
+    r"(winner|winners|won|jita|jeeta|jeet|jeete|champion|champions|final|finals|trophy|runner|season|history|record|"
+    r"most|highest|lowest|orange cap|purple cap|mvp|player of the)", re.I)
+
+
+def _clean_query(msg):
+    """'24-25 ipl kon jita' -> '2024 2025 ipl who won winner'. Hinglish filler hata kar search ke layak query."""
+    def yrs(m):
+        a, b = m.group(1), m.group(2)
+        a = a if len(a) == 4 else "20" + a
+        b = b if len(b) == 4 else "20" + b
+        return f"{a} {b}"
+    msg = re.sub(r"([A-Za-z])\1{2,}", r"\1", msg or "")          # haiiiii -> hai
+    q = re.sub(r"(?<!\d)((?:20)?\d{2})\s*[-/]\s*((?:20)?\d{2})(?!\d)", yrs, msg)
+    q = re.sub(r"\b(kon|koun|kaun|kaunsi|kaunsa|kisne|kis ne)\b", "who", q, flags=re.I)
+    q = re.sub(r"\b(jita|jeeta|jeet|jeete|jiti|jitaa)\b", "won winner", q, flags=re.I)
+    q = re.sub(r"\b(hai|hain|tha|thi|the|ne|ka|ki|ke|ko|bhai|yaar|bc|bro|bata|batao|bataiye|bta|yai|ye|yeh|nhi|nahi|para|raha|rha|rhi|mujhe|mere|tak|bhi|to|toh|aur|ya|me|mein|kya|pata|\?+)\b", " ", q, flags=re.I)
+    q = re.sub(r"[?!.,]+", " ", q)
+    return re.sub(r"\s+", " ", q).strip()[:120]
 
 
 def _items_from_text(text):
@@ -355,9 +389,19 @@ def _augment(message, out):
     if _RX_TIME.search(msg):
         add("time")
         out["place"] = out.get("place") or place_guess
+    sporty = bool(set(kinds) & {"cricket", "sports"}) or _RX_CRICKET.search(msg) or _RX_SPORTS.search(msg)
+    if (sporty and (_RX_PAST.search(msg) or _RX_SEASON.search(msg) or re.search(r"\b20\d{2}\b", msg))):
+        add("web")                                   # purane season ka winner/record: sirf web se milta hai
+        out["query"] = _clean_query(msg) + (" winner" if re.search(r"jita|jeeta|won|winner|champion", msg, re.I) and "winner" not in _clean_query(msg).lower() else "")
+        if not re.search(r"\b(aaj|abhi|today|live|score|now|tonight|kal|tomorrow)\b", msg, re.I):
+            kinds = [k for k in kinds if k not in ("cricket", "sports")] or ["web"]   # live score ki zarurat nahi
+        if "news" in kinds and "web" in kinds:
+            kinds.remove("news")
     if not kinds:
         kinds = ["web"]
     out["kinds"] = kinds[:4]
+    if "web" in kinds and not out.get("query"):
+        out["query"] = _clean_query(msg) or msg[:120]
     out.setdefault("query", re.sub(r"\s+", " ", msg).strip()[:120])
     for k, v in (("place", ""), ("team", ""), ("stock", ""), ("coins", []), ("pair", []), ("amount", 1.0), ("item", []), ("fuel", ""), ("exch", "")):
         out.setdefault(k, v)
@@ -401,6 +445,9 @@ def heuristic_plan(message, history=None):
     if _RX_NEWS.search(msg) and not kinds:
         kinds.append("news")
         out["query"] = ""
+    if not kinds:
+        kinds.append("web")
+        out["query"] = _clean_query(msg) or msg[:120]
     out["kinds"] = kinds
     return _platform_followup(msg, history, _augment(msg, out))
 
@@ -420,6 +467,9 @@ def plan(message: str, history: list, llm) -> dict:
         log.warning("router failed (%s), keyword plan", type(e).__name__)
         return heuristic_plan(message, history)
     if not data.get("search"):
+        if _RX_SEASON.search(message or "") or (_RX_FACTQ.search(message or "") and (_RX_PAST.search(message or "") or re.search(r"\b20\d{2}\b", message or ""))) \
+                or ((_RX_CRICKET.search(message or "") or _RX_SPORTS.search(message or "")) and _RX_PAST.search(message or "")):
+            return heuristic_plan(message, history)
         return {"search": False}
     kinds = [k for k in (data.get("kinds") or []) if k in KINDS][:4]
     out = {"search": True, "kinds": kinds or ["web"]}
@@ -1653,6 +1703,8 @@ RULES = (
     "LIVE DATA RULES:\n"
     "- The LIVE DATA block below was fetched from the internet a few seconds ago. It is newer and more reliable than your own "
     "memory, so use it for every fact, number, score, date and name.\n"
+    "- For past seasons, finals, winners and records: name the winner clearly and confidently when two or more sources agree, "
+    "with the year (for example: IPL 2024 KKR ne jeeta, IPL 2025 RCB ne jeeta). Do not say you cannot find it if the data contains it.\n"
     "- Answer the user's actual question directly and briefly, in your normal style and language. Do not dump the whole block. "
     "When useful, say where it comes from or how fresh it is (for example: Google News ke mutabik, abhi ke hisaab se).\n"
     "- If a number is marked ESTIMATE or PARITY (gold, silver), say clearly that it is an estimate and real shop rates differ a bit by city.\n"

@@ -102,6 +102,13 @@ GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
 PRIMARY_URL = os.getenv("PRIMARY_URL", "")
 PRIMARY_KEY = os.getenv("PRIMARY_KEY", "")
 PRIMARY_MODEL = os.getenv("PRIMARY_MODEL", "")
+# EASY MODE: sirf Render > Environment mein GEMINI_API_KEY daalo (free: aistudio.google.com/apikey).
+# 'gemini-flash-latest' hamesha Google ka sabse naya free Flash model hota hai, model naam badalna nahi padta.
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
+if GEMINI_API_KEY and not (PRIMARY_URL and PRIMARY_KEY and PRIMARY_MODEL):
+    PRIMARY_URL = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
+    PRIMARY_KEY = GEMINI_API_KEY
+    PRIMARY_MODEL = os.getenv("GEMINI_MODEL", "gemini-flash-latest")
 PRIMARY_ENABLED = bool(PRIMARY_URL and PRIMARY_KEY and PRIMARY_MODEL)
 _primary_bad_until = 0.0
 
@@ -818,7 +825,9 @@ def build_payload(req: ChatRequest):
     if req.voice:
         system += "\n" + VOICE_NOTE
     system += (f"\nCurrent date and time in India: {now_ist().strftime('%A, %d %B %Y, %I:%M %p')} IST. "
-               "Your own knowledge is old. For news, scores, weather, prices or anything that changes, only trust a LIVE DATA block if one is given; never guess such facts.")
+               "Your own memory can be outdated. If a LIVE DATA block is given, trust it over memory for every fact. "
+               "If no LIVE DATA is given, answer from your knowledge when you are sure; if the question is about recent events "
+               "(2024 or later) and you are not sure, say so in one line and suggest asking again so the web can be checked. Never guess scores, prices or results.")
     messages = [{"role": "system", "content": system}]
 
     history = []
@@ -869,7 +878,7 @@ def build_payload(req: ChatRequest):
 LIVE_ENABLED = live is not None and os.getenv("LIVE_SEARCH", "1") != "0"
 _live_hits = {}
 
-def live_rate_ok(ip: str, limit: int = 40) -> bool:
+def live_rate_ok(ip: str, limit: int = 60) -> bool:
     """Ek IP se 10 minute mein limit se zyada live search nahi (free sources ko bachane ke liye)."""
     now = time.time()
     recent = [t for t in _live_hits.get(ip, []) if now - t < 600]
@@ -2185,7 +2194,7 @@ async def tts_check():
         res["google"] = f"FAIL {type(e).__name__}: {str(e)[:150]}"
     return res
 
-INTENT_MODEL = os.getenv("INTENT_MODEL", "llama-3.1-8b-instant")
+INTENT_MODEL = os.getenv("INTENT_MODEL", "llama-3.3-70b-versatile")   # pehle 8B tha: search ka faisla galat kar deta tha
 INTENT_SYSTEM = (
     "You are the router for JARVIS, a chat app that can also create images. "
     "Decide if the user's LATEST message is a request to CREATE, GENERATE, DRAW or EDIT a picture right now "
