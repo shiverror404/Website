@@ -922,8 +922,9 @@ def live_attach(payload: dict, p: dict, voice: bool):
 _check_cache = {"t": 0, "v": None}
 
 @app.get("/search/check")
-def search_check():
-    """Browser mein kholo: https://<render-url>/search/check -> har free source chal raha hai ya nahi."""
+def search_check(request: Request, x_admin_key: str = Header(default="")):
+    """Ab sirf admin: har free source chal raha hai ya nahi."""
+    require_admin(request, x_admin_key)
     if not LIVE_ENABLED:
         return {"live_search": "OFF (live.py missing ya LIVE_SEARCH=0)"}
     if time.time() - _check_cache["t"] > 30:
@@ -936,7 +937,7 @@ def sse(obj) -> str:
 @app.post("/chat")
 def chat(req: ChatRequest, request: Request):
     if not (GROQ_API_KEY or PRIMARY_ENABLED):
-        return fail("Server setup is incomplete: GROQ_API_KEY is not set.", 500)
+        return fail("Server setup is incomplete. Please try again later.", 500)
     blocked = gate(req, request)
     if blocked:
         return blocked
@@ -971,7 +972,7 @@ def chat(req: ChatRequest, request: Request):
 def chat_stream(req: ChatRequest, request: Request):
     """Server-Sent Events: har chunk 'data: {"t": "..."}' ke roop mein aata hai."""
     if not (GROQ_API_KEY or PRIMARY_ENABLED):
-        return fail("Server setup is incomplete: GROQ_API_KEY is not set.", 500)
+        return fail("Server setup is incomplete. Please try again later.", 500)
     blocked = gate(req, request)
     if blocked:
         return blocked
@@ -995,6 +996,7 @@ def chat_stream(req: ChatRequest, request: Request):
         got = False
         thought, last_ping = False, 0.0
         think = ThinkFilter()
+        guard = ident.StreamGuard(req.message, OWNER_NAME)   # dusre model ka naam stream me bhi nahi nikalna chahiye
         yield ": " + " " * 2048 + "\n\n"  # proxy buffer ko kholne ke liye
         lp = live_plan(req, request)
         if lp:
@@ -1030,14 +1032,25 @@ def chat_stream(req: ChatRequest, request: Request):
                         continue
                     piece = think.feed(piece) if piece else ""
                     if piece:
-                        got = True
                         if req.voice:
                             piece = piece.replace("*", "").replace("_", "")
-                        yield sse({"t": piece})
-                tail = think.flush()
-                if tail.strip():
-                    got = True
-                    yield sse({"t": tail.replace("*", "").replace("_", "") if req.voice else tail})
+                        out = guard.feed(piece)
+                        if out:
+                            got = True
+                            yield sse({"t": out})
+                        if guard.dead:
+                            break
+                if not guard.dead:
+                    tail = think.flush()
+                    if tail.strip():
+                        out = guard.feed(tail.replace("*", "").replace("_", "") if req.voice else tail)
+                        if out:
+                            got = True
+                            yield sse({"t": out})
+                    out = guard.flush()
+                    if out.strip():
+                        got = True
+                        yield sse({"t": out})
             finally:
                 r.close()
             if not got:
@@ -1852,7 +1865,7 @@ def _stt_sync(data: bytes, mime: str, lang: str) -> str:
 async def speech_to_text(request: Request, lang: str = "hi", x_client_id: str = Header(default="")):
     """Body = raw audio (wav/webm/mp4). Jawab: {"text": "..."}"""
     if not GROQ_API_KEY:
-        return fail("Server setup is incomplete: GROQ_API_KEY is not set.", 500)
+        return fail("Server setup is incomplete. Please try again later.", 500)
     blocked = voice_gate(request, x_client_id)
     if blocked:
         return blocked
@@ -1872,9 +1885,10 @@ async def speech_to_text(request: Request, lang: str = "hi", x_client_id: str = 
         code = e.response.status_code if e.response is not None else 0
         log.warning("stt http error %s: %s", code, (e.response.text[:200] if e.response is not None else ""))
         if code in (401, 403):
-            return fail(f"GROQ_API_KEY is invalid or expired (code {code}). Add a new key in Render > Environment.", 502)
+            log.error("stt key rejected (code %s): check the API key in Render > Environment", code)
+            return fail("The speech recognition server is not available right now. Please try again later.", 502)
         if code == 429:
-            return fail("The Groq free-tier limit has been reached (code 429). Please try again shortly.", 502)
+            return fail("The speech recognition server is busy right now. Please try again shortly.", 502)
         return fail(f"The speech recognition server is busy (code {code}). Please try again shortly.", 502)
     except Exception:
         log.exception("stt failed")
@@ -1882,8 +1896,9 @@ async def speech_to_text(request: Request, lang: str = "hi", x_client_id: str = 
 
 
 @app.get("/stt/check")
-def stt_check():
-    """Browser mein kholo: https://<render-url>/stt/check -> Groq ka asli jawab (chat aur awaaz dono ka) dikhata hai."""
+def stt_check(request: Request, x_admin_key: str = Header(default="")):
+    """Ab sirf admin (X-Admin-Key header): chat aur awaaz dono ka asli provider-status."""
+    require_admin(request, x_admin_key)   # public tha: provider ka asli jawab dikhata tha
     import io, wave
     k = GROQ_API_KEY
     res = {"key_set": bool(k), "key_len": len(k), "key_starts_gsk": k.startswith("gsk_"),
@@ -3074,7 +3089,7 @@ def research_stream(req: ResearchRequest, request: Request):
     if not RESEARCH_ENABLED:
         return fail("Deep Research is not available right now.", 503)
     if not (GROQ_API_KEY or PRIMARY_ENABLED):
-        return fail("Server setup is incomplete: GROQ_API_KEY is not set.", 500)
+        return fail("Server setup is incomplete. Please try again later.", 500)
     question = re.sub(r"\s+", " ", str(req.message or "")).strip()[:1200]
     if len(question) < 4:
         return fail("Please write what you want me to research.", 400)
@@ -3174,10 +3189,17 @@ def research_stream(req: ResearchRequest, request: Request):
                 payload = {"messages": _report_messages(question, plan, sources, req.custom, ctx_chars),
                            "temperature": 0.4, "max_tokens": tokens, "stream": True}
                 retry = False
-                for ev in _llm_stream(payload, models, variants):
+                guard = ident.StreamGuard(question, OWNER_NAME)
+                llm_gen = _llm_stream(payload, models, variants)
+                for ev in llm_gen:
                     if ev[0] == "t":
-                        report.append(ev[1])
-                        yield sse({"t": ev[1]})
+                        out = guard.feed(ev[1])
+                        if out:
+                            report.append(out)
+                            yield sse({"t": out})
+                        if guard.dead:
+                            llm_gen.close()
+                            break
                     elif ev[0] == "think":
                         yield sse({"s": "think"})
                     elif ev[0] == "http":
@@ -3189,6 +3211,10 @@ def research_stream(req: ResearchRequest, request: Request):
                             last_err = f"The AI server did not respond (code {ev[1]}). Please try again shortly."
                     elif ev[0] == "err":
                         last_err = ev[1]
+                tail = guard.flush()
+                if tail.strip():
+                    report.append(tail)
+                    yield sse({"t": tail})
                 if report or not retry:
                     break
             if not report:

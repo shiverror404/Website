@@ -49,3 +49,29 @@ class A(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main(verbosity=1)
+
+
+class P(unittest.TestCase):
+    def test_check_endpoints_admin_only(self):
+        for path in ("/stt/check", "/search/check"):
+            fn = dict(routes())[path]
+            calls = [c.func.id for c in ast.walk(fn) if isinstance(c, ast.Call) and isinstance(c.func, ast.Name)]
+            self.assertIn("require_admin", calls, path)
+
+    def test_no_provider_name_in_user_errors(self):
+        bad = re.compile(r"groq|openai|gemini|llama|gpt|claude|whisper|GROQ_API_KEY", re.I)
+        for n in ast.walk(TREE):
+            if isinstance(n, ast.Call):
+                name = getattr(n.func, "id", "")
+                if name == "fail" or name == "sse":
+                    for s in ast.walk(n):
+                        if isinstance(s, ast.Constant) and isinstance(s.value, str):
+                            self.assertIsNone(bad.search(s.value), s.value)
+
+    def test_stream_paths_use_guard(self):
+        self.assertGreaterEqual(SRC.count("ident.StreamGuard("), 2)   # /chat/stream + /research/stream
+
+    def test_frontend_source_clean(self):
+        h = open("index.html", encoding="utf-8").read()
+        h = re.sub(r"data:[a-z/+\-]+;base64,[A-Za-z0-9+/=]+", "", h)
+        self.assertIsNone(re.search(r"groq|whisper", h, re.I))

@@ -4528,7 +4528,7 @@ function getRandomPrompts(count = 4) {
 
   // ======================================================================
   // VOICE ENGINE
-  //   Mic  -> VAD (khud pata lagata hai ki bolna kab khatam hua) -> /stt (Groq Whisper)
+  //   Mic  -> VAD (khud pata lagata hai ki bolna kab khatam hua) -> /stt (speech-to-text)
   //   Jawab-> sentence by sentence /tts (natural neural awaaz), pehla vakya aate hi bolna shuru
   // Browser ka SpeechRecognition use nahi hota, isliye har baar Google wali "ting" nahi bajti.
   // ======================================================================
@@ -6074,7 +6074,7 @@ function getRandomPrompts(count = 4) {
     if (prev) requestReply(chat.id, prev.content);
   }
 
-  // ---- Composer mic (bol kar likhna): wahi recorder + Whisper, koi Google "ting" nahi
+  // ---- Composer mic (bol kar likhna): wahi recorder, koi Google "ting" nahi
   const micBtn = $('mic-btn');
   if (!HAS_MIC) micBtn.hidden = true;
   else {
