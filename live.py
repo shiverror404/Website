@@ -19,6 +19,12 @@ v3 (accuracy fix):
   * AI ko jane wale live data ki limit 3800 -> 9000 chars (lambi list ek baar mein aa jaye).
   * Rules: "season yet to be played" jaisi memory wali galti band; sirf aaj ki date se compare hota hai.
 
+v4 (follow-up + knowledge fix):
+  * FOLLOW-UP SAMAJH: sirf "2026" / "aur 2025?" / "uska captain kaun tha" jaise chhote message ab pichli chat ke topic se jode jate hain.
+  * Tavily ab sahi se chalta hai: key saaf hoti hai, error ab chhupta nahi (log + /search/check), Tavily ka seedha answer bhi AI ko jata hai.
+  * VERIFIED REFERENCE mein IPL winning captains, RCB captains aur Virat Kohli ki captaincy ka poora timeline.
+  * Wikipedia se sawal se milte-julte paragraphs bhi (sirf tables nahi), har factual sawal (kaun/kab/kitna) par.
+
 Optional keys (Render Environment mein, free tier):
   TAVILY_API_KEY  -> web search sabse behtar
   BRAVE_API_KEY   -> web search ka doosra backup
@@ -52,10 +58,20 @@ HEADERS = {
     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36",
     "Accept-Language": "en-IN,en;q=0.9,hi;q=0.8",
 }
-TAVILY_API_KEY = os.getenv("TAVILY_API_KEY", "")
-BRAVE_API_KEY = os.getenv("BRAVE_API_KEY", "")
+def _env_key(name):
+    """Render mein key paste karte waqt aksar space / quotes / 'Bearer ' saath chipak jata hai. Yahan saaf kar dete hain."""
+    v = os.getenv(name, "") or ""
+    v = v.strip().strip("\"'").strip()
+    if v.lower().startswith("bearer "):
+        v = v[7:].strip()
+    return v
+
+
+TAVILY_API_KEY = _env_key("TAVILY_API_KEY")
+BRAVE_API_KEY = _env_key("BRAVE_API_KEY")
+TAVILY_DEPTH = os.getenv("TAVILY_DEPTH", "basic").strip().lower()   # "advanced" = zyada gehra (2 credit); history sawal par apne aap advanced
 LIVE_MAX_CHARS = int(os.getenv("LIVE_MAX_CHARS", "9000"))      # AI ko jane wale live data ki limit
-LIVE_BUDGET = float(os.getenv("LIVE_BUDGET", "9"))              # sab sources ke liye kul seconds
+LIVE_BUDGET = float(os.getenv("LIVE_BUDGET", "12"))             # sab sources ke liye kul seconds (pehle 9: web + wiki dono ke liye kam padta tha)
 LIVE_VOICE_BUDGET = float(os.getenv("LIVE_VOICE_BUDGET", "5"))
 LIVE_FETCH_PAGES = os.getenv("LIVE_FETCH_PAGES", "1") != "0"    # top results ka page text bhi padho
 GOLD_DUTY_PCT = float(os.getenv("GOLD_DUTY_PCT", "6"))          # India import duty (gold/silver) estimate ke liye
@@ -214,6 +230,7 @@ LIVE_HINT = re.compile(
     r"ceo|champion|champions|trailer|box office|collection|earthquake|bhukamp|"
     r"time in|what time|time is it|time now|kya time|kitne baje|current time|date today|aaj ki date|today's date|tareekh|tarikh|"
     r"kon|koun|jita|jeeta|jeet|jeete|jitega|season|seasons|history|winners|final|finals|trophy|record|records|"
+    r"captain|captains|captaincy|kaptan|skipper|virat|kohli|kholi|dhoni|rohit sharma|"
     r"20(?:2[4-9]|3\d))\b",
     re.I,
 )
@@ -226,13 +243,16 @@ _RX_FACTQ = re.compile(
 )
 
 
+_RX_BAREYEAR = re.compile(r"^\s*(?:19|20)\d{2}\s*[?.!]*\s*$")
+
+
 def needs_live(text: str, has_images: bool = False) -> bool:
     if has_images or not text:
         return False
     t = text.strip()
     if len(t) < 4:
         return False
-    if LIVE_HINT.search(t) or _RX_SEASON.search(t):
+    if LIVE_HINT.search(t) or _RX_SEASON.search(t) or _RX_BAREYEAR.search(t):
         return True
     # Factual sawaal (kaun/kya/kab/who/what...) = router (AI) decide karega ki search chahiye ya nahi
     return len(t) >= 10 and bool(_RX_FACTQ.search(t)) and not _RX_CHITCHAT.search(t)
@@ -251,7 +271,9 @@ ROUTER_SYSTEM = (
     "(for example 'IPL 2024-25 winner', 'who won the 2025 final'): your own memory of those is unreliable. Casual chat, greetings, jokes, maths, coding help, definitions, history, "
     "advice, opinions and creative writing need NO search. "
     "Messages may be Hindi, Hinglish or English with typos. Use the recent chat to resolve follow-ups "
-    "(for example 'aur kal ka?' after a weather question).\n"
+    "(for example 'aur kal ka?' after a weather question). A very short message like just a year ('2026') or 'aur 2025?' "
+    "is ALWAYS a follow-up: take the topic from the recent chat (for example IPL winners) and write the query for that full topic. "
+    "If a RESOLVED line is given, it is the full meaning of the latest message.\n"
     "Reply with ONLY one JSON object, no other text:\n"
     '{"search": true or false, "kinds": [..], "query": "..", "place": "..", "team": "..", "coins": [..], '
     '"pair": ["USD","INR"], "amount": 1, "stock": "..", "item": [..], "fuel": ".."}\n'
@@ -279,7 +301,8 @@ _RX_TIME = re.compile(r"(what time|time is it|what(?:'s| is)? the time|current t
 _RX_WEATHER = re.compile(r"\b(weather|mausam|temperature|tapman|barish|baarish|rain|forecast|aqi|pollution|humidity|garmi|sardi|sunrise|sunset)\b", re.I)
 _RX_CRYPTO = re.compile(r"\b(bitcoin|btc|ethereum|eth|crypto|dogecoin|doge|solana|xrp|shiba|bnb)\b", re.I)
 _RX_FX = re.compile(r"\b(dollar|usd|inr|euro|pound|gbp|aed|dirham|yen|rupee|rupaye)\b", re.I)
-_RX_CRICKET = re.compile(r"\b(cricket|ipl|t20i?|odi|test match|wpl|bcci|icc|asia cup|playing 11)\b", re.I)
+_RX_CRICKET = re.compile(r"\b(cricket|ipl|t20i?|odi|test match|wpl|bcci|icc|asia cup|playing 11|virat|kohli|kholi|kohali|dhoni|rohit sharma|"
+                         r"rcb|csk|kkr|srh|lsg|pbks|royal challengers|chennai super kings|mumbai indians)\b", re.I)
 _RX_SPORTS = re.compile(r"\b(football|soccer|epl|premier league|la liga|serie a|bundesliga|ucl|champions league|mls|isl|nba|nfl|mlb|nhl|f1|formula 1|grand prix|ufc|tennis|wimbledon)\b", re.I)
 _RX_STOCK = re.compile(r"\b(sensex|nifty|bank nifty|share price|stock price|stock market|nasdaq|dow jones)\b", re.I)
 _RX_NEWS = re.compile(r"\b(news|khabar|khabrein|samachar|headlines?|breaking)\b", re.I)
@@ -295,7 +318,8 @@ _COIN_WORDS = {"bitcoin": "bitcoin", "btc": "bitcoin", "ethereum": "ethereum", "
 _RX_CHITCHAT = re.compile(r"\b(kya haal|kaise ho|kya kar raha|kya kar rahi|how are you|what'?s up|kya scene|kya chal raha)\b", re.I)
 _RX_PAST = re.compile(
     r"(winner|winners|won|jita|jeeta|jeet|jeete|champion|champions|final|finals|trophy|runner|season|history|record|"
-    r"most|highest|lowest|orange cap|purple cap|mvp|player of the)", re.I)
+    r"most|highest|lowest|orange cap|purple cap|mvp|player of the|captain|captaincy|kaptan|skipper|debut|retire|career|born)", re.I)
+_RX_DEFN = re.compile(r"(what is|what are|meaning|matlab|explain|samjha|kya hota|kaise kaam|definition|difference between)", re.I)
 
 
 def _clean_query(msg):
@@ -308,8 +332,11 @@ def _clean_query(msg):
     msg = re.sub(r"([A-Za-z])\1{2,}", r"\1", msg or "")          # haiiiii -> hai
     q = re.sub(r"(?<!\d)((?:20)?\d{2})\s*[-/]\s*((?:20)?\d{2})(?!\d)", yrs, msg)
     q = re.sub(r"\b(kon|koun|kaun|kaunsi|kaunsa|kisne|kis ne)\b", "who", q, flags=re.I)
+    q = re.sub(r"\b(kab|kabse|kab se)\b", "when", q, flags=re.I)
+    q = re.sub(r"\b(kholi|kohali|koli|virat kholi)\b", "Kohli", q, flags=re.I)
+    q = re.sub(r"\b(kaptan|captaincy)\b", "captain", q, flags=re.I)
     q = re.sub(r"\b(jita|jeeta|jeet|jeete|jiti|jitaa)\b", "won winner", q, flags=re.I)
-    q = re.sub(r"\b(hai|hain|tha|thi|the|ne|ka|ki|ke|ko|bhai|yaar|bc|bro|bata|batao|bataiye|bta|yai|ye|yeh|nhi|nahi|para|raha|rha|rhi|mujhe|mere|tak|bhi|to|toh|aur|ya|me|mein|kya|pata|\?+)\b", " ", q, flags=re.I)
+    q = re.sub(r"\b(hai|hain|tha|thi|the|ne|ka|ki|ke|ko|bhai|yaar|bc|bro|bata|batao|bataiye|bta|yai|ye|yeh|nhi|nahi|para|raha|rha|rhi|mujhe|mere|tak|bhi|to|toh|aur|ya|me|mein|kya|pata|uska|uski|uske|iska|iski|iske|woh|wo|vo|phir|fir|ab|\?+)\b", " ", q, flags=re.I)
     q = re.sub(r"[?!.,]+", " ", q)
     return re.sub(r"\s+", " ", q).strip()[:120]
 
@@ -459,28 +486,83 @@ def heuristic_plan(message, history=None):
     return _platform_followup(msg, history, _augment(msg, out))
 
 
+_RX_FOLLOW = re.compile(
+    r"^\s*(aur|and|also|phir|fir|ab|uska|uski|uske|iska|iski|iske|unka|unki|unke|wo|woh|vo|us|usme|isme|then|"
+    r"what about|how about|ye|yeh|isko|usko|aur kya)\b", re.I)
+_RX_YEARISH = re.compile(r"^(?:19|20)\d{2}(?:\s*[-/]\s*(?:19|20)?\d{2})?$")
+
+
+def _has_topic(text):
+    return any(rx.search(text) for rx in (_RX_WEATHER, _RX_METAL, _RX_FUEL, _RX_TIME, _RX_CRYPTO, _RX_FX,
+                                          _RX_CRICKET, _RX_SPORTS, _RX_STOCK, _RX_NEWS))
+
+
+def _is_thin(msg):
+    """Message akela kuch nahi bolta (jaise '2026', 'aur 2025?', 'uska captain kaun tha'): pichli baat se jodna padega."""
+    t = re.sub(r"[?!.\s]+$", "", (msg or "").strip())
+    toks = re.findall(r"[^\W_]+", t)
+    if not toks:
+        return False
+    if _RX_YEARISH.match(t):
+        return True
+    if len(toks) <= 2 and not _has_topic(t):
+        return True
+    return len(toks) <= 8 and bool(_RX_FOLLOW.search(t))
+
+
+def resolve_followup(message, history):
+    """'2026' + pichli chat 'IPL winners list' -> 'IPL winners list 2026'. Thin na ho to message waisa hi."""
+    msg = re.sub(r"\s+", " ", message or "").strip()
+    if not _is_thin(msg):
+        return msg
+    for m in reversed((history or [])[-10:]):
+        if not isinstance(m, dict) or m.get("role") != "user":
+            continue
+        prev = re.sub(r"\s+", " ", str(m.get("content", ""))).strip()
+        if len(prev) >= 4 and prev.lower() != msg.lower() and not _is_thin(prev):
+            return (prev[:200] + " " + msg)[:300]
+    return msg
+
+
 def plan(message: str, history: list, llm) -> dict:
+    """main.py yahi call karta hai. Chhota follow-up tha to uska poora matlab plan mein '_resolved' ke naam se jata hai."""
+    p = _plan(message, history, llm)
+    if p.get("search"):
+        eff = resolve_followup(message, history)
+        if eff != re.sub(r"\s+", " ", message or "").strip():
+            p["_resolved"] = eff[:300]
+    return p
+
+
+def _plan(message: str, history: list, llm) -> dict:
     """llm(system, user) -> text. Router fail ho to keyword plan (kuch na kuch sahi source chalega)."""
+    eff = resolve_followup(message, history)          # chhota follow-up ho to pichli baat ke saath
+    thin = eff != re.sub(r"\s+", " ", message or "").strip()
     ctx = []
     for m in (history or [])[-4:]:
         if isinstance(m, dict):
             who = "user" if m.get("role") == "user" else "assistant"
             ctx.append(f"{who}: {str(m.get('content', ''))[:160]}")
     user = "Recent chat:\n" + ("\n".join(ctx) or "(none)") + "\n\nLatest user message:\n<<<" + (message or "")[:500] + ">>>"
+    if thin:
+        user += "\n\nRESOLVED (full meaning of the latest message): " + eff[:300]
     try:
         raw = llm(ROUTER_SYSTEM.replace("__NOW__", stamp()), user)
         data = json.loads(re.search(r"\{.*\}", raw, re.S).group(0))
     except Exception as e:  # noqa: BLE001
         log.warning("router failed (%s), keyword plan", type(e).__name__)
-        return heuristic_plan(message, history)
+        return heuristic_plan(eff, history)
     if not data.get("search"):
-        if _RX_SEASON.search(message or "") or (_RX_FACTQ.search(message or "") and (_RX_PAST.search(message or "") or re.search(r"\b20\d{2}\b", message or ""))) \
-                or ((_RX_CRICKET.search(message or "") or _RX_SPORTS.search(message or "")) and _RX_PAST.search(message or "")):
-            return heuristic_plan(message, history)
+        if thin or _RX_SEASON.search(eff) or (_RX_FACTQ.search(eff) and (_RX_PAST.search(eff) or re.search(r"\b20\d{2}\b", eff))) \
+                or ((_RX_CRICKET.search(eff) or _RX_SPORTS.search(eff)) and _RX_PAST.search(eff)) \
+                or (_has_topic(eff) and not _RX_CHITCHAT.search(eff) and (not _RX_DEFN.search(eff) or re.search(r"\b20\d{2}\b", eff))):
+            return heuristic_plan(eff, history)       # "2026" jaisa follow-up router ne chhod diya to bhi search chalega
         return {"search": False}
     kinds = [k for k in (data.get("kinds") or []) if k in KINDS][:4]
     out = {"search": True, "kinds": kinds or ["web"]}
     out["query"] = re.sub(r"\s+", " ", str(data.get("query") or "")).strip()[:140]
+    if thin and (len(out["query"].split()) < 2 or not re.search(r"[A-Za-z]{3}", out["query"])):
+        out["query"] = _clean_query(eff)              # router ne sirf "2026" jaisi bekaar query di
     out["place"] = re.sub(r"[^\w\s,.\-]", "", str(data.get("place") or "")).strip()[:60]
     out["team"] = re.sub(r"\s+", " ", str(data.get("team") or "")).strip()[:60]
     out["stock"] = re.sub(r"\s+", " ", str(data.get("stock") or "")).strip()[:60]
@@ -502,8 +584,8 @@ def plan(message: str, history: list, llm) -> dict:
     out["item"] = [re.sub(r"[^a-z]", "", str(i).lower()) for i in item if i][:3] if isinstance(item, list) else []
     out["fuel"] = re.sub(r"[^a-z]", "", str(data.get("fuel") or "").lower())[:10]
     if "web" in out["kinds"] and not out["query"]:
-        out["query"] = re.sub(r"\s+", " ", message or "").strip()[:120]
-    return _platform_followup(message, history, _augment(message, out))
+        out["query"] = re.sub(r"\s+", " ", eff or "").strip()[:120]
+    return _platform_followup(message, history, _augment(eff, out))
 
 
 # ---------------------------------------------------------------------------
@@ -1370,13 +1452,46 @@ def src_time(place):
 # ---------------------------------------------------------------------------
 # 3j) General web: Tavily -> Brave -> (ddgs | Bing | Mojeek | DDG-html, parallel race) -> Wikipedia
 # ---------------------------------------------------------------------------
-def _tavily(query, n):
-    r = http.post("https://api.tavily.com/search", headers={"Authorization": f"Bearer {TAVILY_API_KEY}"},
-                  json={"query": query, "max_results": n, "search_depth": "basic", "include_answer": False},
-                  timeout=(3, 7))
-    r.raise_for_status()
+_tav_state = {"bad_until": 0.0, "last": "abhi tak use nahi hua"}
+_tav_answers = {}
+_RX_FRESH = re.compile(r"\b(today|latest|live|score|now|breaking|aaj|abhi|news|tonight|yesterday)\b", re.I)
+
+
+def _tavily(query, n, deep=False):
+    """Tavily search. Key galat / quota khatam ho to ab chupchap nahi, warning log + /search/check mein dikhega."""
+    if not TAVILY_API_KEY:
+        return []
+    if _tav_state["bad_until"] > time.time():
+        raise Cooling(f"tavily pause {int(_tav_state['bad_until'] - time.time())}s ({_tav_state['last']})")
+    depth = "advanced" if (deep or TAVILY_DEPTH == "advanced") else "basic"
+    fresh = bool(_RX_FRESH.search(query))
+    body = {"query": query[:380], "max_results": max(1, min(int(n), 10)), "search_depth": depth, "include_answer": "basic",
+            "topic": "news" if fresh else "general"}
+    if fresh:
+        body["days"] = 3
+    hdr = {"Authorization": f"Bearer {TAVILY_API_KEY}", "Content-Type": "application/json"}
+    to = (3, 12 if depth == "advanced" else 8)
+    r = http.post("https://api.tavily.com/search", headers=hdr, json=body, timeout=to)
+    if r.status_code == 400:      # koi extra option is plan par na chale to sade body se dobara
+        r = http.post("https://api.tavily.com/search", headers=hdr,
+                      json={"query": query[:380], "max_results": body["max_results"]}, timeout=to)
+    if r.status_code != 200:
+        _tav_state["last"] = f"http {r.status_code}: {(r.text or '')[:100]}"
+        log.warning("TAVILY FAILED %s", _tav_state["last"])
+        if r.status_code in (401, 403):
+            _tav_state["bad_until"] = time.time() + 600          # key galat: Render Environment check karo
+        elif r.status_code in (429, 432, 433):
+            _tav_state["bad_until"] = time.time() + 300          # rate / quota
+        r.raise_for_status()
+    j = r.json()
+    _tav_state["last"] = "ok"
+    ans = _clean(j.get("answer"), 600)
+    if ans:
+        if len(_tav_answers) > 200:
+            _tav_answers.clear()
+        _tav_answers[query] = ans
     return [{"title": _clean(x.get("title"), 120), "body": _clean(x.get("content"), 500), "url": x.get("url", "")}
-            for x in (r.json().get("results") or [])]
+            for x in (j.get("results") or [])]
 
 
 def _brave(query, n):
@@ -1502,20 +1617,22 @@ def _race(steps, n, query, deadline=5.5):
     return []
 
 
-def web_results(query, n=6):
+def web_results(query, n=6, deep=False):
     keyed = []
     if TAVILY_API_KEY:
-        keyed.append(("tavily", _tavily))
+        keyed.append(("tavily", lambda: _tavily(query, n, deep)))
     if BRAVE_API_KEY:
-        keyed.append(("brave", _brave))
+        keyed.append(("brave", lambda: _brave(query, n)))
     for name, fn in keyed:
         try:
-            res = fn(query, n)
+            res = fn()
             if res:
                 _diag["web"] = {"via": name, "fail": []}
                 return res
+        except Cooling as e:
+            log.info("web search %s skipped: %s", name, str(e)[:100])
         except Exception as e:  # noqa: BLE001
-            log.info("web search %s failed: %s %s", name, type(e).__name__, str(e)[:100])
+            log.warning("web search %s failed: %s %s", name, type(e).__name__, str(e)[:100])
     res = _race([("ddgs", _ddgs), ("bing", _bing), ("mojeek", _mojeek), ("ddg_html", _ddg_html)], n, query)
     if res:
         return res
@@ -1612,10 +1729,15 @@ def src_web(query):
     if not query:
         return ""
     news_job = _page_pool.submit(gnews_items, query, 4, "7d")
-    deep = bool(_RX_PAST.search(query) or re.search(r"\b(19|20)\d{2}\b", query) or re.search(r"\b(list|all|history|records?)\b", query, re.I))
+    deep = bool(_RX_PAST.search(query) or re.search(r"\b(19|20)\d{2}\b", query)
+                or re.search(r"\b(list|all|history|records?|who|when|which|where|how many|captain|captains|born|age|first|last)\b", query, re.I))
     wiki_job = _page_pool.submit(_wiki_deep, query) if deep else None
-    res = web_results(query, 6)
+    _tav_answers.pop(query, None)
+    res = web_results(query, 6, deep)
     parts = []
+    tav = _tav_answers.get(query)
+    if tav:
+        parts.append("TAVILY DIRECT ANSWER (summary of live web results; if it clashes with a VERIFIED REFERENCE block, the reference wins): " + tav)
     if res:
         top = res[:3] if LIVE_FETCH_PAGES else []
         futs = {id(r): _page_pool.submit(page_excerpt, r["url"], 1200 if deep else 600) for r in top}
@@ -1678,11 +1800,35 @@ IPL_FINALS = {
     2025: ("Royal Challengers Bengaluru", "Punjab Kings", "6 runs"),
     2026: ("Royal Challengers Bengaluru", "Gujarat Titans", "5 wickets"),
 }
+# Title-winning captain of each season (checked). 2025 mein RCB ke captain Rajat Patidar the (Virat Kohli nahi), 2026 final mein bhi Patidar.
+IPL_WIN_CAPTAIN = {
+    2008: "Shane Warne", 2009: "Adam Gilchrist", 2010: "MS Dhoni", 2011: "MS Dhoni", 2012: "Gautam Gambhir",
+    2013: "Rohit Sharma", 2014: "Gautam Gambhir", 2015: "Rohit Sharma", 2016: "David Warner", 2017: "Rohit Sharma",
+    2018: "MS Dhoni", 2019: "Rohit Sharma", 2020: "Rohit Sharma", 2021: "MS Dhoni", 2022: "Hardik Pandya",
+    2023: "MS Dhoni", 2024: "Shreyas Iyer", 2025: "Rajat Patidar", 2026: "Rajat Patidar",
+}
+RCB_CAPTAINS = ("RCB (Royal Challengers Bangalore, renamed Bengaluru in 2024) captains: Rahul Dravid (2008), Kevin Pietersen (2009, early matches), "
+                "Anil Kumble (2009-2010), Daniel Vettori (2011-2012), VIRAT KOHLI (2013 to 2021, 9 seasons; stepped down after IPL 2021), "
+                "Faf du Plessis (2022-2024), Rajat Patidar (2025 onwards; led RCB to the 2025 and 2026 titles). "
+                "Kohli never won the IPL as RCB captain (his only final as captain was 2016, lost to SRH); RCB's first title came in 2025 under Patidar, "
+                "with Kohli playing as a batter.")
+KOHLI_FACTS = ("VERIFIED REFERENCE, VIRAT KOHLI CAPTAINCY (checked):\n"
+               "- RCB (IPL) captain: 2013 to 2021 (9 seasons). He announced in Sep 2021 that IPL 2021 would be his last as captain; Faf du Plessis took over in 2022.\n"
+               "- India Test captain: from Dec 2014 (took over from MS Dhoni on the Australia tour) until 15 Jan 2022, when he resigned after the 1-2 series loss in South Africa. "
+               "68 Tests as captain: 40 wins, 17 losses, 11 draws (India's most successful Test captain).\n"
+               "- India ODI and T20I captain: from 2017 (after Dhoni stepped down as limited-overs captain). He quit T20I captaincy after the T20 World Cup 2021 "
+               "(45 T20Is, 27 wins), and was replaced as ODI captain by Rohit Sharma in Dec 2021 (95 ODIs as captain, 65 wins).\n"
+               "- So he captained India across formats roughly 2014/2017 to Jan 2022, and RCB 2013 to 2021.\n"
+               "- IPL 2025: RCB won their first title under captain Rajat Patidar. IPL 2026: RCB won again (Patidar captain); Kohli was Player of the Final (75* off 42).\n"
+               "- Retirements: T20I (June 2024, after India won the T20 World Cup), Tests (May 2025). He still plays ODIs and the IPL.")
 IPL_2026_NOTES = ("IPL 2026: final 31 May 2026 at Narendra Modi Stadium, Ahmedabad: RCB beat GT by 5 wickets (GT 155/8, RCB 161/5), "
                   "RCB's second straight title. Player of the final: Virat Kohli (75* off 42). Orange Cap: Vaibhav Sooryavanshi (776 runs, RR). "
                   "Purple Cap: Kagiso Rabada (29 wkts). MVP of the season: Vaibhav Sooryavanshi. "
                   "IPL 2025: final RCB beat PBKS by 6 runs, Player of the Match Krunal Pandya (RCB's first title).")
 _RX_IPL = re.compile(r"\b(ipl|indian premier league)\b", re.I)
+_RX_CAPT = re.compile(r"(captain|captains|captaincy|kaptan|skipper|netritva)", re.I)
+_RX_KOHLI = re.compile(r"\b(virat|kohli|kholi|kohali|koli)\b", re.I)
+_RX_RCB = re.compile(r"\b(rcb|royal challengers|bangalore|bengaluru)\b", re.I)
 _RX_WINQ = re.compile(r"(winner|winners|won|jita|jeeta|jeet|jeete|champion|champions|final|finals|trophy|title|runner|list|history|"
                       r"season|seasons|kitni baar|kitne baar|how many times|sabse zyada|most)", re.I)
 _RX_ODIWC = re.compile(r"(odi world cup|cricket world cup|50[- ]over world cup|one day world cup)", re.I)
@@ -1697,14 +1843,18 @@ def local_facts(msg):
     """Past results jo pakke hain. Sirf tab jab sawal unhi ke baare mein ho. Internet ke bina bhi chalta hai."""
     msg = msg or ""
     out = []
-    if _RX_IPL.search(msg) and _RX_WINQ.search(msg + " winner" * bool(re.search(r"\b20\d{2}\b", msg))):
-        rows = [f"{y}: {w} beat {r}" + (f" by {m}" if m else "") for y, (w, r, m) in sorted(IPL_FINALS.items())]
+    if _RX_IPL.search(msg) and (_RX_WINQ.search(msg + " winner" * bool(re.search(r"\b20\d{2}\b", msg))) or _RX_CAPT.search(msg)):
+        rows = [f"{y}: {w} (captain {IPL_WIN_CAPTAIN.get(y, 'n/a')}) beat {r}" + (f" by {m}" if m else "") for y, (w, r, m) in sorted(IPL_FINALS.items())]
         tally = {}
         for w, _, _ in IPL_FINALS.values():
             tally[w] = tally.get(w, 0) + 1
         top = ", ".join(f"{k} {v}" for k, v in sorted(tally.items(), key=lambda kv: -kv[1]))
         out.append("VERIFIED REFERENCE, IPL FINALS (checked, complete 2008 to 2026; trust this over memory):\n" + "\n".join(rows)
                    + "\nTitles won: " + top + ".\n" + IPL_2026_NOTES)
+    if _RX_KOHLI.search(msg):
+        out.append(KOHLI_FACTS)
+    if _RX_RCB.search(msg) and _RX_CAPT.search(msg) or (_RX_KOHLI.search(msg) and _RX_IPL.search(msg)):
+        out.append("VERIFIED REFERENCE, " + RCB_CAPTAINS)
     if _RX_ODIWC.search(msg):
         out.append("VERIFIED REFERENCE, ODI WORLD CUP WINNERS (next edition 2027): " + "; ".join(f"{y} {w}" for y, w in sorted(ODI_WC.items())))
     if _RX_T20WC.search(msg):
@@ -1729,24 +1879,44 @@ def _html_tables_text(html, max_rows=60):
     return lines
 
 
-def _wiki_deep(query, limit=3200):
-    """Wikipedia ka sabse milta page: intro + tables (winners list, records). Free, key nahi chahiye."""
+_WIKI_STOP = set("the and for with who what when where which how many much list all was were has have had did does are is of in on at to "
+                 "from by an a it its this that kab kaun kya hai tha the ka ki ke ko me mein hota hoti yaar bhai batao bata".split())
+
+
+def _kw(query):
+    return [w for w in re.findall(r"[a-z0-9]+", (query or "").lower()) if (len(w) > 2 or w.isdigit()) and w not in _WIKI_STOP]
+
+
+def _wiki_deep(query, limit=4200):
+    """Wikipedia ka sabse milta page: intro + SAWAAL SE MILTE PARAGRAPHS (jaise captaincy ke saal) + tables. Free, key nahi chahiye."""
     j = _get("https://en.wikipedia.org/w/api.php", {"action": "query", "list": "search", "srsearch": query,
                                                     "srlimit": 3, "format": "json"}, timeout=4).json()
     hits = (j.get("query") or {}).get("search") or []
     if not hits:
         return ""
-    title = hits[0]["title"]
+    kws = _kw(query)
+    # barabari par chhota (yaani asli) title: "Virat Kohli" > "Virat Kohli in popular culture"
+    title = max(hits, key=lambda h: (sum(1 for k in kws if k in h["title"].lower()), -len(h["title"])))["title"] if kws else hits[0]["title"]
     pj = _get("https://en.wikipedia.org/w/api.php", {"action": "parse", "page": title, "prop": "text", "format": "json",
                                                      "redirects": 1, "disabletoc": 1}, timeout=6).json()
     html = ((pj.get("parse") or {}).get("text") or {}).get("*", "")
     if not html:
         return ""
+    html = re.sub(r"(?is)<(sup|style|script)[^>]*>.*?</\1>", "", html)
     paras = [_clean(p, 500) for p in re.findall(r"(?is)<p[^>]*>(.*?)</p>", html)]
     intro = " ".join(p for p in paras if len(p) > 60)[:700]
+    chunks = [_clean(x, 600) for x in re.findall(r"(?is)<(?:p|li)[^>]*>(.*?)</(?:p|li)>", html)]
+    chunks = [c for c in chunks if len(c) > 50]
+    need = 1                                           # score se rank hota hai, top 5 hi jate hain
+    scored = [(sum(1 for k in kws if k in c.lower()), i, c) for i, c in enumerate(chunks)]
+    top = sorted([x for x in scored if x[0] >= need], key=lambda x: (-x[0], x[1]))[:5]
+    top.sort(key=lambda x: x[1])
+    passages = "\n".join("- " + c[:420] for _, _, c in top)
     rows = _html_tables_text(html)
-    body = ("\n".join(rows))[: max(0, limit - len(intro))]
-    return f"WIKIPEDIA page '{title}' (good for lists, history, records; may lag behind the newest events):\n{intro}\n{body}".strip()
+    room = max(0, limit - len(intro) - len(passages))
+    body = ("\n".join(rows))[:room]
+    return (f"WIKIPEDIA page '{title}' (good for lists, history, records, who-was-when; may lag behind the newest events):\n{intro}"
+            + (f"\nRELEVANT PASSAGES:\n{passages}" if passages else "") + f"\n{body}").strip()
 
 
 # ---------------------------------------------------------------------------
@@ -1815,7 +1985,7 @@ def fetch(p: dict, voice: bool = False) -> dict:
         if txt:
             blocks.append(txt.strip())
             got.append(k)
-    return {"blocks": blocks, "kinds": got}
+    return {"blocks": blocks, "kinds": got, "resolved": p.get("_resolved", "")}
 
 
 # ---------------------------------------------------------------------------
@@ -1840,7 +2010,14 @@ RULES = (
     "- If the block says it is older data (NOTE), mention that it may be slightly old.\n"
     "- If the data does not contain the answer, say honestly that you could not find it right now. NEVER invent scores, prices, "
     "dates or news. If sources disagree, say so.\n"
-    "- Never print URLs or markdown. Plain text only. Convert units and dates naturally (IST for India).\n"
+    "- Never print URLs. Answer in short plain sentences; use a small table or list only when the user asked for a list, history or comparison. "
+    "Convert units and dates naturally (IST for India).\n"
+    "- If the data says the user's latest message was a SHORT FOLLOW-UP, answer for its full meaning (for example just '2026' after an IPL winners "
+    "question means: who won IPL 2026). Never answer 'which year?' or 'I am not sure' when the data contains the answer.\n"
+    "- CAPTAIN questions: give the years exactly as in the VERIFIED REFERENCE. The title-winning captain of a season is not the same thing as a person's "
+    "captaincy years: do not mix them up, and never call someone captain in a year the data does not say (for example Rajat Patidar, not Virat Kohli, "
+    "captained RCB in 2025 and 2026).\n"
+    "- If a TAVILY DIRECT ANSWER or a web snippet contradicts a VERIFIED REFERENCE, trust the VERIFIED REFERENCE.\n"
     "- VERIFIED REFERENCE blocks are checked facts. If they cover the question, answer from them. For a full list (like every IPL winner) "
     "give the complete list from the data, year by year, with the runner-up. Never fill gaps or fix years from memory.\n"
     "- Use the current date at the top. Any season, tournament or event dated before today has ALREADY happened. Never say it is "
@@ -1857,6 +2034,8 @@ FAIL_NOTE = (
 
 def prompt_block(res: dict) -> str:
     head = f"\nCurrent date and time in India: {stamp()}.\n"
+    if res and res.get("resolved"):
+        head += "The user's latest message was a SHORT FOLLOW-UP. Its full meaning: " + res["resolved"] + "\n"
     if not res or not res.get("blocks"):
         return head + FAIL_NOTE
     blocks = list(res["blocks"])
@@ -1874,8 +2053,18 @@ def prompt_block(res: dict) -> str:
 # ---------------------------------------------------------------------------
 # Health check (main.py ke /search/check ke liye)
 # ---------------------------------------------------------------------------
+def _tavily_test():
+    if not TAVILY_API_KEY:
+        raise RuntimeError("NO KEY: TAVILY_API_KEY khali hai. Key BACKEND (Render) service ke Environment mein daalo, "
+                           "Vercel mein nahi, phir Manual Deploy / Restart karo.")
+    _tav_state["bad_until"] = 0.0
+    res = _tavily("who won IPL 2026 final", 3)
+    return f"ok: {len(res)} results, direct answer: {bool(_tav_answers.get('who won IPL 2026 final'))}"
+
+
 def self_test() -> dict:
     tests = {
+        "tavily": _tavily_test,
         "weather": lambda: src_weather("Delhi"),
         "news": lambda: src_news(""),
         "cricket": lambda: src_cricket(""),
@@ -1892,7 +2081,8 @@ def self_test() -> dict:
     }
     futs = {k: _pool.submit(fn) for k, fn in tests.items()}
     wait(list(futs.values()), timeout=18)
-    out = {"ddgs_installed": bool(_ddgs_available()), "tavily_key": bool(TAVILY_API_KEY), "brave_key": bool(BRAVE_API_KEY)}
+    out = {"ddgs_installed": bool(_ddgs_available()), "tavily_key": bool(TAVILY_API_KEY), "tavily_key_len": len(TAVILY_API_KEY),
+           "tavily_last": _tav_state["last"], "brave_key": bool(BRAVE_API_KEY)}
     for k, f in futs.items():
         if not f.done():
             out[k] = "TIMEOUT"
