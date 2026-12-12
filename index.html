@@ -1766,7 +1766,12 @@ html:not([data-accent="ironman"]) .prose ol li::marker,html:not([data-accent="ir
 .prose .katex-error { color: var(--co-danger, #ff6b81); font-family: var(--mono); font-size: .85em; }
 @media (prefers-reduced-motion: reduce) { .prose .mx-pend { animation: none; } }
 </style>
-</head>
+<style id="fade-css">
+/* ===== Word-by-word fade-in (streaming) ===== */
+.prose .wf { display: inline-block; animation: wfIn .38s cubic-bezier(.22,.8,.3,1) both; will-change: opacity, transform; }
+@keyframes wfIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .prose .wf { animation: none; } }
+</style></head>
 <body>
 <div class="splash" id="splash" aria-hidden="true"><div class="boot-reactor"><img src="logo.png" alt=""></div><span>JARVIS</span><i class="boot-bar"></i><small id="boot-msg">Starting up</small></div>
 <script>(function(){var s=document.getElementById('splash');try{if(sessionStorage.getItem('jv_splash')||matchMedia('(prefers-reduced-motion: reduce)').matches){s.remove();return;}sessionStorage.setItem('jv_splash','1');}catch(e){}setTimeout(function(){var m=document.getElementById('boot-msg');if(m){m.textContent='Online';m.classList.add('on');}},950);setTimeout(function(){s.classList.add('out');},1250);setTimeout(function(){s.remove();},1650);})();</script>
@@ -4423,6 +4428,45 @@ function getRandomPrompts(count = 4) {
     let stableLen = 0, stableFences = 0, stableNodes = 0;
     const countFences = (t) => { let n = 0, i = -1; while ((i = t.indexOf('```', i + 1)) !== -1) { n++; i += 2; } return n; };
     const dropTail = () => { while (body.childNodes.length > stableNodes) body.lastChild.remove(); };
+    // Word-by-word fade: har naya shabd halka sa neeche se upar fade hokar aata hai.
+    // Tail har 50ms dobara banta hai, isliye har shabd ka "pehli baar dikha" time yaad rakhte hain
+    // aur animation ko negative delay se wahin se jaari rakhte hain (flicker/restart nahi hota).
+    const FADE_MS = 380, wts = [];
+    let stableWords = 0;
+    const fadePass = (start, base) => {
+      if (!start) return base;
+      const now = performance.now(), tns = [];
+      const ok = { acceptNode: (t) => t.parentElement && t.parentElement.closest('pre,code,.mx,.mx-pend,.codeblock,.katex') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT };
+      for (let n = start; n; n = n.nextSibling) {
+        if (n.nodeType === 3) { if (!(n.parentElement && n.parentElement.closest('pre,code,.mx,.mx-pend,.codeblock,.katex'))) tns.push(n); }
+        else if (n.nodeType === 1 && !n.matches('pre,code,.mx,.mx-pend,.codeblock')) {
+          const w = document.createTreeWalker(n, NodeFilter.SHOW_TEXT, ok);
+          for (let t; (t = w.nextNode());) tns.push(t);
+        }
+      }
+      let idx = base, fresh = 0;
+      for (const t of tns) {
+        const s = t.nodeValue;
+        if (!/\S/.test(s)) continue;
+        const frag = document.createDocumentFragment(); let plain = '', spans = 0;
+        for (const part of s.split(/(\s+)/)) {
+          if (!part) continue;
+          if (/^\s+$/.test(part)) { plain += part; continue; }
+          const i = idx++;
+          if (wts[i] === undefined) { wts[i] = now + Math.min(fresh, 20) * 14; fresh++; }
+          const delay = wts[i] - now;                       // + = abhi shuru hoga, - = beech me hai
+          if (-delay >= FADE_MS) { plain += part; continue; }
+          if (plain) { frag.appendChild(document.createTextNode(plain)); plain = ''; }
+          const sp = document.createElement('span'); sp.className = 'wf'; sp.textContent = part;
+          sp.style.animationDelay = Math.round(delay) + 'ms';
+          frag.appendChild(sp); spans++;
+        }
+        if (!spans) continue;
+        if (plain) frag.appendChild(document.createTextNode(plain));
+        t.parentNode.replaceChild(frag, t);
+      }
+      return idx;
+    };
     const draw = (full) => {
       timer = 0;
       if (!body) return;
@@ -4431,6 +4475,7 @@ function getRandomPrompts(count = 4) {
         const open = countFences(acc) % 2;
         body.innerHTML = renderMarkdown(open ? acc + '\n```' : acc);
         stableLen = 0; stableFences = 0; stableNodes = 0;
+        fadePass(body.firstChild, 0);
       } else {
         let cut = acc.lastIndexOf('\n\n'), f = 0;
         while (cut > stableLen) {
@@ -4441,11 +4486,13 @@ function getRandomPrompts(count = 4) {
         if (cut > stableLen) {
           dropTail();
           body.insertAdjacentHTML('beforeend', renderMarkdown(acc.slice(stableLen, cut)));
+          stableWords = fadePass(body.childNodes[stableNodes], stableWords);
           stableNodes = body.childNodes.length; stableLen = cut + 2; stableFences = f;
         }
         const tail = acc.slice(stableLen);
         dropTail();
         body.insertAdjacentHTML('beforeend', renderMarkdown(countFences(tail) % 2 ? tail + '\n```' : tail, true));
+        fadePass(body.childNodes[stableNodes], stableWords);
       }
       if (stick) messagesEl.scrollTop = messagesEl.scrollHeight;
     };
