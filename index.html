@@ -1993,6 +1993,50 @@ html:not([data-accent="ironman"]) .prose ol li::marker,html:not([data-accent="ir
   .rail-bottom{border-top:1px solid rgba(255,255,255,.14)}
   .app > .rail .rail-pro{background:rgba(255,255,255,.09);box-shadow:inset 0 0 0 1px rgba(255,255,255,.13)}
   @media (min-width:900px) and (max-width:1499px){.rail-word span{display:none}.rail-head{justify-content:center;padding:0;margin-bottom:16px}.rail-word{font-size:1.9rem}}
+  
+  /* ===== sidebar v14: true clear glass, compact, iOS motion ===== */
+  .rail-scrim{background:rgba(0,0,0,.07);-webkit-backdrop-filter:none;backdrop-filter:none}
+  .app > .rail,.app.rail-open > .rail{background:linear-gradient(160deg,rgba(255,255,255,.13),rgba(255,255,255,.03) 40%,rgba(255,255,255,.06)),rgba(10,14,26,.10);
+    -webkit-backdrop-filter:blur(34px) saturate(185%);backdrop-filter:blur(34px) saturate(185%);
+    border:1px solid rgba(255,255,255,.2);box-shadow:0 26px 70px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.38),inset 0 0 0 .5px rgba(255,255,255,.1)}
+  html[data-theme="light"] .app > .rail,html[data-theme="light"] .app.rail-open > .rail{background:linear-gradient(160deg,rgba(255,255,255,.55),rgba(255,255,255,.2)),rgba(255,255,255,.12);border-color:rgba(255,255,255,.9);box-shadow:0 22px 56px rgba(40,60,100,.18),inset 0 1px 0 #fff}
+  .app > .rail .rail-btn{color:color-mix(in srgb,var(--text) 74%,transparent)}
+  .app > .rail .rail-btn.active,.app > .rail .rail-pro{color:var(--text)}
+  .rail-search,.rail-label{color:color-mix(in srgb,var(--text) 62%,transparent)}
+  .rail-pro .rail-arrow{margin-left:auto;width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;opacity:.85;font-size:0}
+  @media (max-width:899px){
+    .app > .rail{top:calc(12px + env(safe-area-inset-top));bottom:auto;left:12px;height:auto;max-height:calc(100dvh - 24px - env(safe-area-inset-top));width:min(272px,76vw);padding:16px 10px 10px;border-radius:26px;transform:translate3d(-112%,0,0) scale(.97);transform-origin:left top;opacity:0;
+      transition:transform .5s cubic-bezier(.32,.72,0,1),opacity .28s ease,visibility 0s linear .5s}
+    .app.rail-open > .rail{transform:none;opacity:1;transition:transform .5s cubic-bezier(.32,.72,0,1),opacity .28s ease,visibility 0s}
+    .rail-head{margin-bottom:16px}.rail-word{font-size:1.55rem}
+    .rail-search{height:44px;margin-bottom:16px}
+    .app > .rail .rail-btn{height:44px;min-height:44px;font-size:.97rem}
+    .rail-gap{min-height:14px;flex:none}
+    .app > .rail .rail-foot{display:none}
+    .rail-bottom{margin-bottom:0}
+  }
+  
+  /* ===== sidebar v15: liquid glass, full length, slimmer ===== */
+  .app > .rail,.app.rail-open > .rail{
+    background:radial-gradient(130% 55% at 0% 0%,rgba(255,255,255,.30),rgba(255,255,255,0) 58%),radial-gradient(110% 50% at 100% 100%,rgba(255,255,255,.16),rgba(255,255,255,0) 62%),linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.03)),rgba(8,12,24,.08);
+    -webkit-backdrop-filter:blur(16px) saturate(210%) brightness(1.12) contrast(1.04);backdrop-filter:blur(16px) saturate(210%) brightness(1.12) contrast(1.04);
+    border:1px solid rgba(255,255,255,.14);
+    box-shadow:inset 1.5px 1.5px 0 rgba(255,255,255,.6),inset -1px -1px 0 rgba(255,255,255,.22),inset 0 0 30px rgba(255,255,255,.1),inset 0 -16px 30px -16px rgba(255,255,255,.16),0 26px 64px rgba(0,0,0,.34),0 2px 10px rgba(0,0,0,.18)}
+  html[data-theme="light"] .app > .rail,html[data-theme="light"] .app.rail-open > .rail{
+    background:radial-gradient(130% 55% at 0% 0%,rgba(255,255,255,.8),rgba(255,255,255,0) 58%),linear-gradient(180deg,rgba(255,255,255,.4),rgba(255,255,255,.16)),rgba(255,255,255,.08);
+    border-color:rgba(255,255,255,.8);box-shadow:inset 1.5px 1.5px 0 #fff,inset -1px -1px 0 rgba(255,255,255,.7),inset 0 0 30px rgba(255,255,255,.5),0 22px 56px rgba(40,60,100,.2)}
+  .rail-search{border-radius:18px;background:rgba(0,0,0,.14);border:1px solid rgba(255,255,255,.12);box-shadow:inset 0 2px 5px rgba(0,0,0,.28),inset 0 -1px 0 rgba(255,255,255,.24)}
+  .app > .rail .rail-btn{border-radius:18px;transition:background .25s,color .25s,transform .25s cubic-bezier(.32,.72,0,1),box-shadow .25s}
+  .app > .rail .rail-btn:active{transform:scale(.97)}
+  .app > .rail .rail-btn.active{background:linear-gradient(180deg,rgba(255,255,255,.3),rgba(255,255,255,.12));box-shadow:inset 1.5px 1.5px 0 rgba(255,255,255,.6),inset -1px -1px 0 rgba(255,255,255,.2),inset 0 0 14px rgba(255,255,255,.12),0 8px 20px rgba(0,0,0,.22)}
+  .app > .rail .rail-pro{border-radius:18px;background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,.06));box-shadow:inset 1px 1px 0 rgba(255,255,255,.42),inset -1px -1px 0 rgba(255,255,255,.14),0 6px 16px rgba(0,0,0,.16)}
+  .rail-badge{background:linear-gradient(180deg,rgba(255,255,255,.34),rgba(255,255,255,.16));box-shadow:inset 1px 1px 0 rgba(255,255,255,.5)}
+  .rail-bottom{border-top:1px solid rgba(255,255,255,.16);box-shadow:0 -1px 0 rgba(0,0,0,.12)}
+  @media (max-width:899px){
+    .app > .rail{top:calc(10px + env(safe-area-inset-top));bottom:10px;height:auto;max-height:none;width:min(256px,70vw);border-radius:30px;padding:18px 10px 12px}
+    .rail-gap{flex:1;min-height:18px}
+    .rail-word{font-size:1.5rem}
+  }
   </style></head>
 <body>
 <div class="splash" id="splash" aria-hidden="true"><div class="boot-reactor"><img src="logo.png" alt=""></div><span>JARVIS</span><i class="boot-bar"></i><small id="boot-msg">Starting up</small></div>
@@ -2068,7 +2112,7 @@ html:not([data-accent="ironman"]) .prose ol li::marker,html:not([data-accent="ir
     </div>
     <div class="rail-gap"></div>
     <div class="rail-group rail-bottom">
-      <button class="rail-btn rail-pro" type="button" data-view="premium" title="Upgrade to Premium"><svg class="ic" aria-hidden="true"><use href="#i-crown"/></svg><span>Upgrade to Premium</span><i class="rail-arrow" aria-hidden="true">→</i></button>
+      <button class="rail-btn rail-pro" type="button" data-view="premium" title="Upgrade to Premium"><svg class="ic" aria-hidden="true"><use href="#i-crown"/></svg><span>Upgrade to Premium</span><svg class="rail-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
       <button class="rail-btn" type="button" data-view="app" title="Get the App"><svg class="ic" aria-hidden="true"><use href="#i-phone"/></svg><span>Get the App</span></button>
     </div>
     <div class="rail-foot" aria-hidden="true"><span class="rf-dot"></span><span id="rf-name">JARVIS</span></div>
