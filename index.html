@@ -351,6 +351,30 @@
     -webkit-user-select: none; user-select: none; pointer-events: none; }
   @media (max-width: 480px) { .codeact [data-dl-code] > span { display: none; } .codeact [data-dl-code] { min-width: 34px; } }
 
+
+  /* ---- Run preview (sandbox) ---- */
+  dialog.run-dlg { width: min(100vw - 16px, 1000px); height: min(92dvh, 900px); max-height: 92dvh; padding: 0; overflow: hidden; border-radius: 20px;
+    border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line)); box-shadow: 0 0 40px var(--glow-soft), 0 30px 80px -20px rgba(0,0,0,.8); }
+  dialog.run-dlg[open] { display: flex; flex-direction: column; }
+  .run-bar { display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 14px; flex: none; font-family: var(--mono); font-size: .72rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted);
+    background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 16%, var(--surface-2)), var(--surface-2)); border-bottom: 1px solid color-mix(in srgb, var(--accent) 28%, var(--line)); }
+  .run-bar .run-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 10px var(--accent); animation: runPulse 1.4s ease-in-out infinite; }
+  .run-bar .run-ttl { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
+  .run-bar .run-ttl i { font-style: normal; color: var(--accent); }
+  .run-frame { flex: 1; width: 100%; border: 0; background: #fff; }
+  .run-note { flex: none; padding: 5px 14px; font-size: .68rem; color: var(--muted); border-top: 1px solid var(--line); background: var(--surface-2); }
+  @keyframes runPulse { 50% { opacity: .35; } }
+  .codeact [data-run-code] { color: var(--accent); }
+
+  /* ---- boot-up tag (Iron Man accent) ---- */
+  .boot-tag { display: block; overflow: hidden; max-height: 1.6em; margin: 0 0 6px; font-family: var(--mono); font-size: .68rem; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: var(--accent);
+    text-shadow: 0 0 10px var(--glow-soft); transition: opacity .6s ease, max-height .5s ease .1s, margin .5s ease .1s; }
+  .boot-tag::after { content: "\2588"; margin-left: 3px; animation: bootCaret .7s steps(1) infinite; }
+  .boot-tag.done::after { content: ""; }
+  .boot-tag.gone { opacity: 0; max-height: 0; margin: 0; }
+  @keyframes bootCaret { 50% { opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .run-bar .run-dot, .boot-tag::after { animation: none !important; } }
+
   .msg-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 2px; margin-top: 6px; opacity: .7; transition: opacity .15s; }
   .msg:hover .msg-actions, .msg-actions:focus-within { opacity: 1; }
   .streaming .msg-actions { display: none; }
@@ -1810,6 +1834,7 @@ html:not([data-accent="ironman"]) .prose ol li::marker,html:not([data-accent="ir
   <symbol id="i-edit" viewBox="0 0 24 24"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></symbol>
   <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M10 5H3M12 19H3M14 3v4M16 17v4M21 12h-9M21 19h-5M21 5h-7M8 10v4M8 12H3"/></symbol>
   <symbol id="i-spark" viewBox="0 0 24 24"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4M22 5h-4M4 17v2M5 18H3"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z"/></symbol>
   <symbol id="i-code" viewBox="0 0 24 24"><path d="m16 18 6-6-6-6M8 6l-6 6 6 6"/></symbol>
   <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5M9 18h6M10 22h4"/></symbol>
   <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20M2 12h20"/></symbol>
@@ -2136,6 +2161,13 @@ html:not([data-accent="ironman"]) .prose ol li::marker,html:not([data-accent="ir
       <button class="btn danger" value="ok" id="dialog-ok">Delete</button>
     </div>
   </form>
+</dialog>
+<dialog id="run-dlg" class="run-dlg" aria-label="Code preview">
+  <div class="run-bar"><span class="run-dot" aria-hidden="true"></span><span class="run-ttl" id="run-ttl"></span>
+    <button class="chip-btn" type="button" id="run-reload" aria-label="Reload preview" title="Reload"><svg class="ic" aria-hidden="true"><use href="#i-retry"/></svg></button>
+    <button class="chip-btn" type="button" id="run-close" aria-label="Close preview" title="Close"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+  <iframe class="run-frame" id="run-frame" title="Preview" sandbox="allow-scripts allow-modals allow-forms"></iframe>
+  <div class="run-note">Sandbox: ye code app se alag chalta hai, aapka chat data nahi dekh sakta.</div>
 </dialog>
 <dialog id="lightbox" class="lightbox" aria-label="Image preview">
   <img id="lb-img" alt="">
@@ -2482,10 +2514,47 @@ function getRandomPrompts(count = 4) {
   const CODE_EXT = { python: 'py', py: 'py', javascript: 'js', js: 'js', jsx: 'jsx', typescript: 'ts', ts: 'ts', tsx: 'tsx', html: 'html', markup: 'html', xml: 'xml', svg: 'svg', css: 'css', json: 'json',
     bash: 'sh', sh: 'sh', shell: 'sh', zsh: 'sh', yaml: 'yaml', yml: 'yml', toml: 'toml', sql: 'sql', java: 'java', c: 'c', cpp: 'cpp', 'c++': 'cpp', cs: 'cs', csharp: 'cs', go: 'go', rust: 'rs', rs: 'rs',
     php: 'php', ruby: 'rb', rb: 'rb', kotlin: 'kt', swift: 'swift', dart: 'dart', md: 'md', markdown: 'md', csv: 'csv', txt: 'txt', text: 'txt', r: 'r', lua: 'lua', ini: 'ini', dockerfile: 'Dockerfile' };
+  function runKind(lang, code) {
+    if (/^(html|htm)$/.test(lang)) return 'html';
+    if (lang === 'svg') return 'svg';
+    if (/^(js|javascript)$/.test(lang)) return 'js';
+    if (!lang && /^\s*(<!doctype html|<html[\s>])/i.test(code)) return 'html';
+    return '';
+  }
+  function runDoc(kind, code) {
+    if (kind === 'svg') return '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><body style="margin:0;display:grid;place-items:center;min-height:100vh;background:#fff">' + code + '</body>';
+    if (kind === 'html') return /<meta[^>]+viewport/i.test(code) ? code : '<meta name="viewport" content="width=device-width,initial-scale=1">' + code;
+    const src = JSON.stringify(code).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
+    return '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
+      '<style>body{margin:0;padding:14px;background:#0b1118;color:#d6e6f2;font:14px/1.6 ui-monospace,Menlo,Consolas,monospace}.h{opacity:.55;margin-bottom:8px;letter-spacing:.14em;font-size:11px}' +
+      '.l{white-space:pre-wrap;word-break:break-word;border-bottom:1px solid #ffffff14;padding:3px 0}.e{color:#ff7b72}.w{color:#e3b341}.ok{opacity:.5}</style>' +
+      '<div class="h">CONSOLE</div><div id="o"></div><script>(function(){var o=document.getElementById("o");' +
+      'function f(v){if(typeof v==="string")return v;if(v instanceof Error)return v.stack||String(v);try{return JSON.stringify(v,null,2)}catch(e){return String(v)}}' +
+      'function p(c,a){var d=document.createElement("div");d.className="l "+c;d.textContent=Array.prototype.map.call(a,f).join(" ");o.appendChild(d)}' +
+      '["log","info","debug"].forEach(function(k){console[k]=function(){p("",arguments)}});console.warn=function(){p("w",arguments)};console.error=function(){p("e",arguments)};' +
+      'window.onerror=function(m){p("e",[m]);return true};window.addEventListener("unhandledrejection",function(e){p("e",["Unhandled: "+f(e.reason)])});' +
+      'try{var r=(0,eval)(' + src + ');if(r!==undefined&&!o.children.length)p("ok",["\u2192 "+f(r)])}catch(e){p("e",[e])}' +
+      'if(!o.children.length)p("ok",["(no output \u2014 console.log() use karo)"])})()<\/script>';
+  }
+  const runDlg = $('run-dlg'), runFrame = $('run-frame');
+  let runCur = null;
+  function openRun(cb) {
+    const kind = cb.dataset.run, code = cb.querySelector('code').textContent;
+    if (!kind || !runDlg.showModal) return;
+    runCur = { kind, code };
+    $('run-ttl').innerHTML = 'Live preview <i>\u25B8 ' + kind.toUpperCase() + '</i>';
+    runFrame.srcdoc = runDoc(kind, code);
+    if (!runDlg.open) runDlg.showModal();
+  }
+  $('run-reload').addEventListener('click', () => { if (runCur) { runFrame.srcdoc = ''; requestAnimationFrame(() => { runFrame.srcdoc = runDoc(runCur.kind, runCur.code); }); } });
+  $('run-close').addEventListener('click', () => runDlg.close());
+  runDlg.addEventListener('close', () => { runFrame.srcdoc = ''; runCur = null; });
+  runDlg.addEventListener('click', (e) => { if (e.target === runDlg) runDlg.close(); });
+
   function downloadCode(cb) {
     const code = cb.querySelector('code').textContent;
     const lang = (cb.dataset.lang || '').toLowerCase();
-    const ext = CODE_EXT[lang] || 'txt';
+    const ext = CODE_EXT[lang] || (cb.dataset.run === 'html' ? 'html' : 'txt');
     let name = ext === 'html' ? 'index.html' : ext === 'Dockerfile' ? 'Dockerfile' : 'code.' + ext;
     if (ext === 'py') { const m = code.match(/^\s*(?:class|def)\s+([A-Za-z_]\w*)/m); if (m && /^(main|app|live)$/i.test(m[1])) name = m[1].toLowerCase() + '.py'; }
     const url = URL.createObjectURL(new Blob([code], { type: 'text/plain;charset=utf-8' }));
@@ -2844,8 +2913,9 @@ function getRandomPrompts(count = 4) {
       const b = blocks[+i];
       const nLn = b.code.replace(/\n$/, '').split('\n').length;
       const gutter = nLn >= 3 ? `<span class="cl-gutter" aria-hidden="true">${Array.from({ length: nLn }, (_, k) => k + 1).join('\n')}</span>` : '';
-      return `<div class="codeblock" data-lang="${escapeHtml((b.lang || '').toLowerCase())}"><div class="codehead"><span>${escapeHtml(b.lang || 'code')}</span>` +
-             `<span class="codeact"><button class="chip-btn" type="button" data-dl-code aria-label="Download as file" title="Download file">${icon('download')}<span>Download</span></button>` +
+      const runK = runKind((b.lang || '').toLowerCase(), b.code);
+      return `<div class="codeblock" data-lang="${escapeHtml((b.lang || '').toLowerCase())}"${runK ? ` data-run="${runK}"` : ''}><div class="codehead"><span>${escapeHtml(b.lang || 'code')}</span>` +
+             `<span class="codeact">${runK ? `<button class="chip-btn" type="button" data-run-code aria-label="Run preview" title="Run">${icon('play')}<span>Run</span></button>` : ''}<button class="chip-btn" type="button" data-dl-code aria-label="Download as file" title="Download file">${icon('download')}<span>Download</span></button>` +
              `<button class="chip-btn" type="button" data-copy-code aria-label="Copy code">${icon('copy')}<span>Copy</span></button></span></div>` +
              `<pre${gutter ? ' class="has-ln"' : ''}>${gutter}<code>${highlight(b.code, (b.lang || '').toLowerCase())}</code></pre></div>`;
     });
@@ -2880,6 +2950,15 @@ function getRandomPrompts(count = 4) {
       const col = document.createElement('div'); col.className = 'msg-col';
       const body = document.createElement('div'); body.className = 'prose';
       body.innerHTML = renderMarkdown(msg.content);
+      if (animate && !msg.imgPrompt && !reduceMotion && document.documentElement.dataset.accent === 'ironman') {
+        const tag = document.createElement('span'); tag.className = 'boot-tag'; tag.setAttribute('aria-hidden', 'true');
+        col.appendChild(tag);
+        const full = 'J.A.R.V.I.S. \u25B8 ONLINE'; let bi = 0;
+        const bt = setInterval(() => {
+          tag.textContent = full.slice(0, ++bi);
+          if (bi >= full.length) { clearInterval(bt); tag.classList.add('done'); setTimeout(() => { tag.classList.add('gone'); setTimeout(() => tag.remove(), 900); }, 1800); }
+        }, 34);
+      }
       const actions = document.createElement('div'); actions.className = 'msg-actions';
       actions.innerHTML =
         `<button class="chip-btn" type="button" data-copy-msg aria-label="Copy reply" title="Copy">${icon('copy')}</button>` +
@@ -4097,6 +4176,8 @@ function getRandomPrompts(count = 4) {
   clearBtn.addEventListener('click', clearCurrentChat);
 
   thread.addEventListener('click', async (e) => {
+    const codeRun = e.target.closest('[data-run-code]');
+    if (codeRun) { openRun(codeRun.closest('.codeblock')); return; }
     const codeDl = e.target.closest('[data-dl-code]');
     if (codeDl) {
       const fname = downloadCode(codeDl.closest('.codeblock'));
