@@ -2647,6 +2647,33 @@ html[data-perf="lite"] .qs .prompt::after { display: none; }
 }
 </style>
 
+<style id="apple-motion">
+/* ===== APPLE MOTION LAYER: spring physics, sheets, stagger, haptic-style press ===== */
+button,a,[role=button],summary{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+@media (prefers-reduced-motion:no-preference){
+:root{--spring:cubic-bezier(.32,.72,0,1);--pop:cubic-bezier(.34,1.56,.64,1)}
+@keyframes amRise{from{opacity:0;transform:translateY(18px) scale(.97)}}
+@keyframes amPop{from{opacity:0;transform:scale(.8) translateY(8px)}}
+@keyframes amDlg{from{opacity:0;transform:translateY(26px) scale(.93)}}
+@keyframes amFade{from{opacity:0}}
+.am-st{animation:amRise .65s var(--spring) backwards;animation-delay:calc(var(--i,0)*55ms + 90ms)}
+.msg-user.enter .bubble{transform-origin:100% 100%;animation:amPop .55s var(--pop) both}
+.msg-bot.enter .msg-col,.msg-bot.enter .avatar{transform-origin:0 100%;animation:amRise .6s var(--spring) both}
+html dialog[open]{animation:amDlg .55s var(--spring) both}
+html dialog[open]::backdrop{animation:amFade .4s ease both}
+html .app.rail-open .rail{transition:transform .55s var(--spring),visibility 0s}
+html .app.rail-open .rail-scrim{transition:opacity .45s ease,visibility 0s}
+.att-sheet,.pk-sheet{transition-timing-function:var(--spring)}
+.toast{transition-timing-function:var(--pop)}
+.sw i{transition:transform .4s var(--pop),width .22s var(--spring)}
+.s-row:active .sw i{width:32px}
+.s-row[aria-checked="true"]:active .sw i,.s-row[aria-pressed="true"]:active .sw i{transform:translateX(14px)}
+.topbar::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;pointer-events:none;background:linear-gradient(90deg,transparent,rgba(255,255,255,.24),transparent);opacity:0;transition:opacity .35s}
+.topbar[data-am-scrolled]::after{opacity:1}
+:focus-visible{outline-offset:3px;transition:outline-offset .2s var(--spring)}
+html.am-theme *,html.am-theme *::before,html.am-theme *::after{transition:background-color .5s,color .5s,border-color .5s,box-shadow .5s,fill .5s,stroke .5s!important}
+}
+</style>
 </head>
 
 <body>
@@ -8285,6 +8312,57 @@ function getRandomPrompts(count = 1) {
   setInterval(tickClock, 1000);
   setInterval(function () { refresh(); }, 15000);
   tickClock(); refresh(); rail();
+})();
+</script>
+<script id="apple-motion-js">
+(function(){
+var RM=matchMedia('(prefers-reduced-motion: reduce)'),E='cubic-bezier(.2,.8,.2,1)';
+var SEL='button,.btn,.icon-btn,.rail-btn,.s-row,.pm-item,.tool-mode,.dk-card,.st-chip,.chip-btn,.prompt,.send,.tool,.cam-btn,.p-go,[role=button],summary';
+var cur=null;
+function rel(bounce){
+  if(!cur)return; var c=cur; cur=null; c.a.cancel();
+  try{c.el.animate(bounce?[{transform:'scale('+c.s+')'},{transform:'scale(1.035)',offset:.5},{transform:'scale(1)'}]:[{transform:'scale('+c.s+')'},{transform:'scale(1)'}],{duration:bounce?520:220,easing:E});}catch(e){}
+}
+addEventListener('pointerdown',function(e){
+  if(RM.matches||e.button>0||!e.target.closest)return;
+  var el=e.target.closest(SEL);
+  if(!el||el.disabled||el.matches('textarea,input,select,[aria-disabled="true"]'))return;
+  rel(false);
+  var r=el.getBoundingClientRect(),s=Math.max(.9,1-14/Math.max(24,r.width,r.height));
+  try{cur={el:el,s:s,a:el.animate([{transform:'scale(1)'},{transform:'scale('+s+')'}],{duration:140,easing:E,fill:'forwards'})};}catch(x){}
+},{passive:true,capture:true});
+addEventListener('pointerup',function(){rel(true)},{passive:true,capture:true});
+addEventListener('pointercancel',function(){rel(false)},{passive:true,capture:true});
+/* staggered entrance for cards and list items inside every view */
+var ST='.s-card,.dk-card,.pm-item,.tool-mode,.st-block,.about,.ap-list>*,.mem-list>*';
+function stag(){
+  document.querySelectorAll('.view').forEach(function(v){var i=0;
+    v.querySelectorAll(ST).forEach(function(el){
+      if(el.classList.contains('am-st'))return;
+      el.classList.add('am-st');el.style.setProperty('--i',Math.min(i++,10));
+    });
+  });
+}
+/* nav bar hairline appears when content scrolls under it */
+addEventListener('scroll',function(e){
+  var t=e.target; if(!t||t===document||!t.closest)return;
+  var v=t.closest('.view'),b=v&&v.querySelector('.topbar'); if(!b)return;
+  if(getComputedStyle(b).position==='static')b.style.position='relative';
+  b.toggleAttribute('data-am-scrolled',t.scrollTop>6);
+},{passive:true,capture:true});
+/* smooth cross-fade when theme / accent changes */
+var tm;
+new MutationObserver(function(){
+  if(RM.matches||document.documentElement.getAttribute('data-perf')==='lite')return;
+  var h=document.documentElement;h.classList.add('am-theme');clearTimeout(tm);tm=setTimeout(function(){h.classList.remove('am-theme')},700);
+}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme','data-accent']});
+function boot(){
+  stag();
+  var app=document.querySelector('.app');
+  if(app)new MutationObserver(stag).observe(app,{attributes:true,attributeFilter:['data-view']});
+  setTimeout(stag,700);
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
 })();
 </script>
 </body>
