@@ -206,8 +206,10 @@ FORMAT_RULE = (
     "  6. CALLOUT BOXES for things the reader must not miss. Every line of the box starts with '> '. First line is '> [!TYPE] Short title', next lines are '> text'. "
     "Types: NOTE (extra info), IMPORTANT (key takeaway), WARNING (risk or common mistake), DANGER (serious risk), SUCCESS (final answer or result), "
     "EXAMPLE (worked example), TIP (a useful trick, only if the user asked for advice). Use at most 2 callouts per answer.\n"
-    "  7. Maths and logic: show the steps as a numbered list, then give the final result in a SUCCESS callout, like '> [!SUCCESS] Answer' then '> x = 4'.\n"
-    "  8. '---' on its own line only to separate big parts of a very long answer.\n"
+    "  7. Maths, physics, chemistry, statistics: write EVERY formula and equation in LaTeX. Inline math goes between single dollar signs, like $x^2 + 3x$ or $v = \\frac{d}{t}$. "
+    "Important equations go on their OWN line between double dollar signs, like $$x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}$$, with no blank line inside. "
+    "Show the steps as a numbered list with the key equation of each step in display math, then give the final result in a SUCCESS callout, like '> [!SUCCESS] Answer' then '> $$x = 4$$'. "
+    "Chemistry: $\\ce{2H2 + O2 -> 2H2O}$. Never put LaTeX inside code blocks, never use \\( \\) or \\[ \\], and never use the $ sign for money (write Rs 500). Plain numbers and normal words stay outside the dollar signs.\n"    "  8. '---' on its own line only to separate big parts of a very long answer.\n"
     "- Callout rules: no blank line inside a callout, and no headings or tables inside a callout. Bullets and **bold** inside a callout are fine.\n"
     "- Never write the word 'Tip :-' yourself unless the TIP FORMAT RULES below allow it. Do not wrap the whole answer in a callout.\n"
 )

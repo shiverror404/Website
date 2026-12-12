@@ -1745,6 +1745,27 @@ html:not([data-accent="ironman"]) .prose ol li::marker,html:not([data-accent="ir
   }
 
 </style>
+
+<style id="math-css">
+/* ===== Math (KaTeX) ===== */
+.prose .mx { color: inherit; }
+.prose .mx:not([data-ok]) { font-family: 'Source Serif 4', Georgia, serif; font-style: italic; }
+.prose .mx .katex { font-size: 1.07em; }
+.prose .mx-d { display: block; margin: .75em 0 .95em; padding: .6em .9em; overflow-x: auto; overflow-y: hidden; text-align: center;
+  border-radius: 14px; background: color-mix(in srgb, var(--accent) 7%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 20%, transparent);
+  cursor: copy; -webkit-overflow-scrolling: touch; scrollbar-width: thin; transition: background .2s, border-color .2s; }
+.prose .mx-d .katex { font-size: 1.2em; }
+.prose .mx-d .katex-display { margin: 0; width: max-content; min-width: 100%; }
+.prose .mx-d .katex-display > .katex { display: inline-block; white-space: nowrap; max-width: none; }
+.prose .mx-d.copied { background: color-mix(in srgb, var(--accent) 18%, transparent); border-color: var(--accent); }
+.prose .co-b .mx-d { background: color-mix(in srgb, var(--co, var(--accent)) 9%, transparent); border-color: color-mix(in srgb, var(--co, var(--accent)) 26%, transparent); }
+.prose .mx-d:not([data-ok]) { font-size: 1.1em; }
+.prose .mx-pend { display: block; margin: .7em 0; padding: .55em .85em; border-radius: 12px; border: 1px dashed color-mix(in srgb, var(--accent) 45%, transparent);
+  font-family: var(--mono); font-size: .8em; line-height: 1.5; white-space: pre-wrap; overflow: hidden; max-height: 7.5em; opacity: .65; animation: mxPend 1.1s ease-in-out infinite alternate; }
+@keyframes mxPend { from { opacity: .45; } to { opacity: .8; } }
+.prose .katex-error { color: var(--co-danger, #ff6b81); font-family: var(--mono); font-size: .85em; }
+@media (prefers-reduced-motion: reduce) { .prose .mx-pend { animation: none; } }
+</style>
 </head>
 <body>
 <div class="splash" id="splash" aria-hidden="true"><div class="boot-reactor"><img src="logo.png" alt=""></div><span>JARVIS</span><i class="boot-bar"></i><small id="boot-msg">Starting up</small></div>
@@ -2502,6 +2523,127 @@ function getRandomPrompts(count = 4) {
     return out + escapeHtml(code.slice(last));
   }
 
+
+  // ---- Math: KaTeX (self-hosted, lazy) + parser + plain/speech fallback ----
+  // Delimiters: $..$  $$..$$  \(..\)  \[..\]  \begin{align}..\end{align}.  \ce{..} (chemistry) bhi chalta hai.
+  const TEX_SYM = [
+    ['\\times','\u00d7',' times '],['\\cdot','\u00b7',' times '],['\\div','\u00f7',' divided by '],['\\pm','\u00b1',' plus or minus '],['\\mp','\u2213',' minus or plus '],
+    ['\\leq','\u2264',' less than or equal to '],['\\le','\u2264',' less than or equal to '],['\\geq','\u2265',' greater than or equal to '],['\\ge','\u2265',' greater than or equal to '],
+    ['\\neq','\u2260',' not equal to '],['\\ne','\u2260',' not equal to '],['\\approx','\u2248',' approximately '],['\\equiv','\u2261',' is equivalent to '],['\\propto','\u221d',' proportional to '],
+    ['\\infty','\u221e',' infinity '],['\\rightarrow','\u2192',' goes to '],['\\to','\u2192',' goes to '],['\\Rightarrow','\u21d2',' implies '],['\\implies','\u21d2',' implies '],
+    ['\\leftrightarrow','\u2194',' if and only if '],['\\Leftrightarrow','\u21d4',' if and only if '],['\\sum','\u2211',' sum of '],['\\prod','\u220f',' product of '],['\\int','\u222b',' integral of '],
+    ['\\partial','\u2202',' partial '],['\\nabla','\u2207',' nabla '],['\\circ','\u00b0',' degrees '],['\\degree','\u00b0',' degrees '],['\\ldots','\u2026',' dot dot dot '],['\\cdots','\u22ef',' dot dot dot '],
+    ['\\in','\u2208',' belongs to '],['\\notin','\u2209',' does not belong to '],['\\subset','\u2282',' subset of '],['\\cup','\u222a',' union '],['\\cap','\u2229',' intersection '],
+    ['\\forall','\u2200',' for all '],['\\exists','\u2203',' there exists '],['\\therefore','\u2234',' therefore '],['\\angle','\u2220',' angle '],['\\perp','\u22a5',' perpendicular to '],['\\parallel','\u2225',' parallel to '],
+    ['\\alpha','\u03b1',' alpha '],['\\beta','\u03b2',' beta '],['\\gamma','\u03b3',' gamma '],['\\delta','\u03b4',' delta '],['\\epsilon','\u03b5',' epsilon '],['\\varepsilon','\u03b5',' epsilon '],
+    ['\\theta','\u03b8',' theta '],['\\lambda','\u03bb',' lambda '],['\\mu','\u03bc',' mu '],['\\pi','\u03c0',' pi '],['\\rho','\u03c1',' rho '],['\\sigma','\u03c3',' sigma '],['\\tau','\u03c4',' tau '],
+    ['\\phi','\u03c6',' phi '],['\\varphi','\u03c6',' phi '],['\\omega','\u03c9',' omega '],['\\Delta','\u0394',' delta '],['\\Sigma','\u03a3',' sigma '],['\\Omega','\u03a9',' omega '],['\\Pi','\u03a0',' pi '],['\\Phi','\u03a6',' phi ']
+  ].sort((a, b) => b[0].length - a[0].length);
+  const MX_SUP = { '0':'\u2070','1':'\u00b9','2':'\u00b2','3':'\u00b3','4':'\u2074','5':'\u2075','6':'\u2076','7':'\u2077','8':'\u2078','9':'\u2079','+':'\u207a','-':'\u207b','n':'\u207f' };
+  const MX_SUB = { '0':'\u2080','1':'\u2081','2':'\u2082','3':'\u2083','4':'\u2084','5':'\u2085','6':'\u2086','7':'\u2087','8':'\u2088','9':'\u2089' };
+  function texPlain(tex, speech) {
+    let s = String(tex).replace(/\\ce\{([^{}]*)\}/g, '$1').replace(/\\(?:left|right|big|Big|bigg|Bigg|displaystyle|,|;|:|!|quad|qquad)\b\s*/g, ' ').replace(/\\[,;:!]/g, ' ')
+      .replace(/\\(?:text|mathrm|mathbf|mathit|operatorname|textbf|boldsymbol|mathbb|mathcal|vec|hat|bar|overline)\{([^{}]*)\}/g, '$1');
+    for (let i = 0; i < 6; i++) {
+      s = s.replace(/\\[dt]?frac\{([^{}]*)\}\{([^{}]*)\}/g, (_, a, b) => speech ? `, ${a} over ${b}, ` : `${a.length > 1 ? '(' + a + ')' : a}/${b.length > 1 ? '(' + b + ')' : b}`)
+        .replace(/\\sqrt\[([^\]]*)\]\{([^{}]*)\}/g, (_, n, x) => speech ? ` ${n} th root of ${x} ` : `${n}\u221a(${x})`)
+        .replace(/\\sqrt\{([^{}]*)\}/g, (_, x) => speech ? ` square root of ${x} ` : `\u221a(${x})`)
+        .replace(/\\sqrt\s*(\w)/g, (_, x) => speech ? ` square root of ${x} ` : `\u221a${x}`);
+    }
+    s = s.replace(/\^\\circ/g, speech ? ' degrees ' : '\u00b0');
+    s = s.replace(/\^\{?([^{}\s]+?)\}?(?=[\s)+\-=,.*/^_]|$)/g, (_, x) => {
+      if (speech) return x === '2' ? ' squared ' : x === '3' ? ' cubed ' : ` to the power ${x} `;
+      return [...x].every(c => MX_SUP[c]) ? [...x].map(c => MX_SUP[c]).join('') : '^(' + x + ')';
+    });
+    s = s.replace(/_\{?([^{}\s]+?)\}?(?=[\s)+\-=,.*/^_]|$)/g, (_, x) => speech ? ` sub ${x} ` : ([...x].every(c => MX_SUB[c]) ? [...x].map(c => MX_SUB[c]).join('') : '_' + x));
+    for (const [k, sym, sp] of TEX_SYM) s = s.split(k).join(speech ? sp : sym);
+    s = s.replace(/\\(sin|cos|tan|cot|sec|csc|log|ln|lim|min|max|exp|det)\b/g, ' $1 ').replace(/\\[a-zA-Z]+/g, ' ').replace(/[{}]/g, '').replace(/\\\\/g, ' ');
+    if (speech) s = s.replace(/=/g, ' equals ').replace(/\+/g, ' plus ').replace(/(\w)\s*-\s*(\w)/g, '$1 minus $2').replace(/\*/g, ' times ').replace(/\//g, ' by ').replace(/[<>]/g, (c) => c === '<' ? ' less than ' : ' greater than ');
+    return s.replace(/\s+/g, ' ').trim();
+  }
+
+  const MX_MACROS = { '\\R': '\\mathbb{R}', '\\N': '\\mathbb{N}', '\\Z': '\\mathbb{Z}', '\\Q': '\\mathbb{Q}', '\\C': '\\mathbb{C}', '\\abs': '\\left|#1\\right|', '\\dd': '\\mathrm{d}', '\\degree': '^{\\circ}' };
+  const MX_CACHE = new Map();
+  let mxState = 0, mxFailAt = 0;           // 0 = load nahi hua, 1 = load ho raha, 2 = ready
+  function mxNeed() {
+    if (mxState || Date.now() - mxFailAt < 30000) return;
+    mxState = 1;
+    const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'katex.min.css'; document.head.appendChild(css);
+    const js = document.createElement('script'); js.src = 'katex.min.js'; js.async = true;
+    js.onload = () => {
+      const chem = document.createElement('script'); chem.src = 'mhchem.min.js';
+      const done = () => { mxState = 2; mxUpgrade(document); };
+      chem.onload = done; chem.onerror = done; document.head.appendChild(chem);
+    };
+    js.onerror = () => { mxState = 0; mxFailAt = Date.now(); css.remove(); js.remove(); };
+    document.head.appendChild(js);
+  }
+  function mxRender(tex, display) {
+    const key = (display ? 'D' : 'I') + tex;
+    let out = MX_CACHE.get(key);
+    if (out) return out;
+    try {
+      out = window.katex.renderToString(tex, { displayMode: !!display, throwOnError: false, strict: 'ignore', trust: false, output: 'htmlAndMathml', maxExpand: 1000, macros: Object.assign({}, MX_MACROS) });
+    } catch (e) { out = '<span class="katex-error">' + escapeHtml(tex) + '</span>'; }
+    if (MX_CACHE.size > 400) MX_CACHE.clear();
+    MX_CACHE.set(key, out);
+    return out;
+  }
+  function mxUpgrade(root) {
+    if (!window.katex) return;
+    root.querySelectorAll('.mx:not([data-ok])').forEach((el) => {
+      el.innerHTML = mxRender(el.dataset.tex || '', el.classList.contains('mx-d'));
+      el.dataset.ok = '1';
+    });
+  }
+  function mxHtml(m) {
+    if (m.pend) return `<span class="mx-pend">${escapeHtml(m.tex.trim()) || '\u2026'}</span>`;
+    const cls = m.d ? 'mx mx-d' : 'mx', attr = escapeHtml(m.tex);
+    if (window.katex) return `<span class="${cls}" data-tex="${attr}" data-ok="1"${m.d ? ' title="Tap to copy LaTeX"' : ''}>${mxRender(m.tex, m.d)}</span>`;
+    mxNeed();
+    return `<span class="${cls}" data-tex="${attr}">${escapeHtml(texPlain(m.tex))}</span>`;
+  }
+
+  // text se math nikalta hai, jagah par \u0000M<n>\u0000 chhodta hai. live=true: adhura $$ ... "likh raha hu" box me dikhe.
+  function extractMath(text, live) {
+    const maths = [];
+    const put = (tex, d, pend) => {
+      tex = tex.split('\n').map((l) => l.replace(/^\s*>\s?/, '')).join('\n').trim();
+      maths.push({ tex, d, pend: !!pend });
+      return `\u0000M${maths.length - 1}\u0000`;
+    };
+    if (text.indexOf('$') < 0 && text.indexOf('\\') < 0) return { text, maths };
+    text = text
+      .replace(/\$\$([\s\S]+?)\$\$/g, (_, t) => put(t, true))
+      .replace(/\\\[([\s\S]+?)\\\]/g, (_, t) => put(t, true))
+      .replace(/\\begin\{(equation\*?|align\*?|aligned|gather\*?|gathered|cases|eqnarray\*?|[pbvBV]?matrix|array)\}[\s\S]*?\\end\{\1\}/g, (m) => put(m, true))
+      .replace(/\\\(([\s\S]+?)\\\)/g, (_, t) => put(t, false))
+      .replace(/(^|[^\\\w$])\$(?=[^\s$])((?:\\.|[^$\\\n])*?[^\s$\\])\$(?![\w$])/g, (_, pre, t) => {
+        if (/^[\d.,\s]+$/.test(t)) return _;                       // "$5$" jaisa paisa
+        return pre + put(t, false);
+      });
+    if (live) {
+      let k = text.indexOf('$$'); if (k < 0) k = text.indexOf('\\[');
+      if (k >= 0) text = text.slice(0, k) + put(text.slice(k + 2), true, true);
+    }
+    return { text: text.replace(/\\\$/g, '$'), maths };
+  }
+  const mathOpen = (seg) => {
+    seg = seg.replace(/```[\s\S]*?```/g, '');
+    const c = (re) => (seg.match(re) || []).length;
+    return c(/\$\$/g) % 2 === 1 || c(/\\\[/g) !== c(/\\\]/g) || c(/\\begin\{/g) !== c(/\\end\{/g);
+  };
+  const MATH_ALL_RE = /\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]|\\\(([\s\S]+?)\\\)|(^|[^\\\w$])\$(?=[^\s$])((?:\\.|[^$\\\n])*?[^\s$\\])\$(?![\w$])/g;
+  const mathToSpeech = (t) => String(t).replace(MATH_ALL_RE, (m, a, b, c, pre, e) => (e !== undefined ? pre : '') + ' ' + texPlain(a || b || c || e || '', true) + ' ');
+
+  // equation par tap = LaTeX copy
+  document.addEventListener('click', (e) => {
+    const el = e.target.closest && e.target.closest('.mx-d[data-tex]');
+    if (!el || window.getSelection().toString()) return;
+    copyText(el.dataset.tex).then((ok) => { if (!ok) return; el.classList.add('copied'); setTimeout(() => el.classList.remove('copied'), 700); toast('LaTeX copied'); });
+  });
+  if ('requestIdleCallback' in window) requestIdleCallback(() => { if (!window.katex) mxNeed(); }, { timeout: 6000 });
+
   // ---- Premium answer rendering: callout boxes, nested lists, headings, tables, code ----
   const CO_ICON = {
     info:   '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
@@ -2536,15 +2678,16 @@ function getRandomPrompts(count = 4) {
     return `<div class="callout c-${d.c}" role="note"><div class="co-h">${coSvg(d.i)}<span>${title || d.t}</span></div><div class="co-b">${inner}</div></div>`;
   };
 
-  function renderMarkdown(src) {
+  function renderMarkdown(src, live) {
     const blocks = [], inl = [];
     let text = String(src).replace(/\u0000/g, '');
     text = text.replace(/```([\w+#.-]*)[^\S\n]*\n?([\s\S]*?)```/g, (_, lang, code) => {
       blocks.push({ lang, code: code.replace(/\n$/, '') });
       return `\u0000B${blocks.length - 1}\u0000`;
     });
+    text = text.replace(/`([^`\n]+)`/g, (_, c) => { inl.push(escapeHtml(c)); return `\u0000I${inl.length - 1}\u0000`; });   // code pehle: `$HOME` math na ban jaye
+    const mx = extractMath(text, live); text = mx.text; const maths = mx.maths;
     text = escapeHtml(text);
-    text = text.replace(/`([^`\n]+)`/g, (_, c) => { inl.push(c); return `\u0000I${inl.length - 1}\u0000`; });
 
     const LIST_RE = /^(\s*)(?:([-*\u2022])|(\d+)[.)])\s+(.*)$/;
     const HR_RE = /^\s*([-*_])(?:\s*\1){2,}\s*$/;
@@ -2629,6 +2772,7 @@ function getRandomPrompts(count = 4) {
         if ((m = line.match(QUOTE_RE))) { flushPara(); flushList(); quote.push(m[1]); continue; }
         if (quote.length) flushQuote();
         if (/^\u0000B\d+\u0000$/.test(line.trim())) { flushPara(); flushList(); out += line.trim(); continue; }
+        if ((m = line.trim().match(/^\u0000M(\d+)\u0000$/)) && maths[+m[1]].d && !(items.length && /^\s{2,}\S/.test(line))) { flushPara(); flushList(); out += line.trim(); continue; }
         if (/^\s*\|.+\|\s*$/.test(line)) { if (!tbl.length) { flushPara(); flushList(); } tbl.push(line); continue; }
         if (HR_RE.test(line)) { flushPara(); flushList(); out += '<hr>'; continue; }
         if ((m = line.match(LIST_RE))) {
@@ -2656,6 +2800,7 @@ function getRandomPrompts(count = 4) {
 
     let out = parse(text.split('\n'));
 
+    out = out.replace(/\u0000M(\d+)\u0000/g, (_, i) => mxHtml(maths[+i]));
     out = out.replace(/\u0000I(\d+)\u0000/g, (_, i) => `<code>${inl[+i]}</code>`);
     out = out.replace(/\u0000B(\d+)\u0000/g, (_, i) => {
       const b = blocks[+i];
@@ -4290,7 +4435,7 @@ function getRandomPrompts(count = 4) {
         let cut = acc.lastIndexOf('\n\n'), f = 0;
         while (cut > stableLen) {
           f = stableFences + countFences(acc.slice(stableLen, cut));
-          if (f % 2 === 0) break;
+          if (f % 2 === 0 && !mathOpen(acc.slice(stableLen, cut))) break;
           cut = acc.lastIndexOf('\n\n', cut - 1);
         }
         if (cut > stableLen) {
@@ -4300,7 +4445,7 @@ function getRandomPrompts(count = 4) {
         }
         const tail = acc.slice(stableLen);
         dropTail();
-        body.insertAdjacentHTML('beforeend', renderMarkdown(countFences(tail) % 2 ? tail + '\n```' : tail));
+        body.insertAdjacentHTML('beforeend', renderMarkdown(countFences(tail) % 2 ? tail + '\n```' : tail, true));
       }
       if (stick) messagesEl.scrollTop = messagesEl.scrollHeight;
     };
@@ -4871,7 +5016,7 @@ function getRandomPrompts(count = 4) {
   // ---- bolne wala: text ko vakyon mein todta hai, har vakya /tts se laata hai, ek ke baad ek bajata hai
   const dbg = () => {}; // debug panel hata diya
   const EMOJI_RE = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu;
-  const speakable = (t) => String(t || '')
+  const speakable = (t) => mathToSpeech(String(t || '').replace(/```[\s\S]*?```/g, ' The code is shown in the chat. '))
     .replace(/```[\s\S]*?```/g, ' The code is shown in the chat. ').replace(/https?:\/\/\S+/g, ' ').replace(EMOJI_RE, '')
     .replace(/^\s*Tip\s*:-?\s*/gim, 'Tip. ').replace(/[*_`#>~|]/g, ' ').replace(/\s+/g, ' ').trim();
 
