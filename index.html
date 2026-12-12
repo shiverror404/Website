@@ -2080,7 +2080,6 @@ html:not([data-accent="ironman"]) .prose ol li::marker,html:not([data-accent="ir
   * { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--text) 24%, transparent) transparent; }
 
   /* ---------- ambient backdrop: soft colour fields, no circuit lines ---------- */
-  body::after { display: none; }
   body::before {
     background:
       radial-gradient(55% 42% at 12% -4%, color-mix(in srgb, var(--accent) 26%, transparent), transparent 72%),
@@ -2131,9 +2130,6 @@ html:not([data-accent="ironman"]) .prose ol li::marker,html:not([data-accent="ir
   .side-foot { border-top: 1px solid var(--hair); }
 
   /* ---------- welcome screen ---------- */
-  .hero::before, .hero::after, .ring, .hud, .hud-a, .hud-b, .hud-c, .orb::after { display: none !important; }
-  .orb::before { inset: -45%; opacity: .5; background: radial-gradient(circle, var(--glow-strong) 0%, transparent 62%); animation-duration: 6s; }
-  .avatar.lg { box-shadow: 0 0 0 1px var(--hair), 0 18px 44px color-mix(in srgb, var(--accent) 30%, transparent); }
   .empty h2 { font-weight: 700; letter-spacing: -.035em; line-height: 1.08; filter: none;
     background: linear-gradient(180deg, #fff 0%, rgba(255,255,255,.64) 100%); -webkit-background-clip: text; background-clip: text; }
   html[data-theme="light"] .empty h2 { background: linear-gradient(180deg, #1d1d1f 0%, #5c5c63 100%); -webkit-background-clip: text; background-clip: text; }
