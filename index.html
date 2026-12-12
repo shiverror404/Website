@@ -2635,6 +2635,141 @@ html[data-perf="lite"] .qs .prompt::after { display: none; }
 }
 </style>
 
+<style id="apple-premium">
+/* =====================================================================
+   APPLE PREMIUM LAYER — loaded last. Restyles only; no markup/JS changes.
+   Frosted glass, hairline borders, SF-style type, spring easing.
+   Iron Man = crimson + champagne gold over a darkened armour wallpaper.
+   ===================================================================== */
+html:root:root{--ap-ease:cubic-bezier(.32,.72,0,1);--ap-blur:saturate(180%) blur(26px);
+--font:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display",Inter,"Segoe UI",system-ui,Roboto,sans-serif;
+--display:-apple-system,BlinkMacSystemFont,"SF Pro Display",Inter,system-ui,sans-serif;
+--glow-soft:color-mix(in srgb,var(--accent) 7%,transparent);--glow:color-mix(in srgb,var(--accent) 20%,transparent);--glow-strong:color-mix(in srgb,var(--accent) 34%,transparent)}
+
+/* ---- tokens: dark ---- */
+html:root:root[data-theme=dark]{--bg:#000;--surface:#1c1c1e;--surface-2:#2c2c2e;--line:rgba(255,255,255,.1);--text:#f5f5f7;--muted:#a1a1a6;--edge:rgba(255,255,255,.1);--shadow:0 20px 60px rgba(0,0,0,.6);--panel:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.03));--ap-glass:rgba(34,34,38,.58);--ap-fill:rgba(255,255,255,.06);--ap-fill-2:rgba(255,255,255,.11);--ap-hair:rgba(255,255,255,.1);--ap-shadow:0 12px 44px rgba(0,0,0,.5)}
+html:root:root:not([data-accent])[data-theme=dark]{--accent:#0a84ff;--accent-2:#64d2ff;--user-bg:#0a6fe0;--focus:rgba(10,132,255,.35);--on-accent:#fff}
+html:root:root[data-theme=dark][data-accent=ironman]{--surface:#1a1011;--surface-2:#2a1a1b;--accent:#e5303a;--accent-2:#e8c777;--user-bg:#b3141d;--focus:rgba(232,199,119,.35);--on-accent:#fff;--text:#f7f1ea;--muted:#ab9d98}
+/* ---- tokens: light ---- */
+html:root:root[data-theme=light]{--bg:#f5f5f7;--surface:#fff;--surface-2:#ededf0;--line:rgba(0,0,0,.09);--text:#1d1d1f;--muted:#6e6e73;--edge:rgba(0,0,0,.09);--shadow:0 20px 50px rgba(20,20,40,.12);--panel:linear-gradient(180deg,rgba(255,255,255,.85),rgba(255,255,255,.7));--ap-glass:rgba(255,255,255,.72);--ap-fill:rgba(0,0,0,.045);--ap-fill-2:rgba(0,0,0,.08);--ap-hair:rgba(0,0,0,.09);--ap-shadow:0 10px 36px rgba(20,20,40,.12)}
+html:root:root:not([data-accent])[data-theme=light]{--accent:#0071e3;--accent-2:#0a84ff;--user-bg:#0071e3;--focus:rgba(0,113,227,.25);--on-accent:#fff}
+html:root:root[data-theme=light][data-accent=ironman]{--bg:#faf6f1;--surface:#fff;--surface-2:#f3ebe4;--accent:#c8161f;--accent-2:#a87b1c;--user-bg:#c8161f;--text:#1d1517;--muted:#7a6a66;--focus:rgba(200,22,31,.22);--on-accent:#fff}
+
+/* ---- background ---- */
+html:root:root body{background-color:var(--bg)}
+html:root:root body::after{display:none}
+html:root:root body::before{background:radial-gradient(70% 40% at 50% 0%,color-mix(in srgb,var(--accent) 14%,transparent),transparent 70%)}
+html:root:root[data-theme=light] body::before{background:radial-gradient(70% 40% at 50% 0%,color-mix(in srgb,var(--accent) 8%,transparent),transparent 70%)}
+html:root:root[data-theme=dark][data-accent=ironman] body::before{background:linear-gradient(180deg,rgba(0,0,0,.62) 0%,rgba(0,0,0,.3) 26%,rgba(0,0,0,.5) 58%,rgba(0,0,0,.92) 100%)}
+html:root:root[data-theme=dark][data-accent=ironman] .msg-bot .prose{text-shadow:0 1px 14px rgba(0,0,0,.65)}
+html:root *{scrollbar-width:thin;scrollbar-color:var(--ap-fill-2) transparent}
+html:root:root ::selection{background:color-mix(in srgb,var(--accent) 35%,transparent)}
+html:root:root :focus-visible{outline:2px solid color-mix(in srgb,var(--accent-2) 85%,transparent);outline-offset:2px}
+
+/* ---- top bar ---- */
+html:root:root .topbar{background:var(--ap-glass);-webkit-backdrop-filter:var(--ap-blur);backdrop-filter:var(--ap-blur);border:1px solid var(--ap-hair);border-radius:22px;box-shadow:var(--ap-shadow),inset 0 1px 0 rgba(255,255,255,.08)}
+html:root:root .topbar::before,html:root:root .topbar::after{display:none}
+html:root:root[data-accent=ironman] .topbar::after{display:block;left:20%;right:20%;height:1px;background:linear-gradient(90deg,transparent,var(--accent-2),transparent);box-shadow:none;opacity:.5}
+html:root:root .topbar .icon-btn,html:root:root .topbar .text-btn,html:root:root #clear-btn,html:root:root #settings-btn,html:root:root #export-btn,html:root:root #theme-btn{width:38px;height:38px;min-width:38px;margin:0 0 0 2px;padding:0;border-radius:50%;background:var(--ap-fill);box-shadow:none;color:var(--text);transition:background .25s var(--ap-ease),transform .25s var(--ap-ease)}
+html:root:root #clear-btn{margin-left:auto}
+html:root:root .topbar .text-btn span{display:none}
+html:root:root .topbar .icon-btn:hover,html:root:root .topbar .text-btn:hover{background:var(--ap-fill-2)}
+html:root:root .topbar .icon-btn:active,html:root:root .topbar .text-btn:active{transform:scale(.92)}
+html:root:root .topbar .icon-btn .ic,html:root:root .topbar .text-btn .ic{width:19px;height:19px;stroke-width:1.8}
+html:root:root .chat-title{font-family:var(--font);font-size:1rem;font-weight:600;letter-spacing:-.012em;text-transform:none;padding:0 8px}
+
+/* ---- messages ---- */
+html:root:root .messages{background-image:none}
+html:root:root .bubble{background:linear-gradient(180deg,color-mix(in srgb,var(--user-bg) 84%,#fff),var(--user-bg));color:#fff;border:0;border-radius:22px 22px 6px 22px;padding:10px 16px;font-size:.95rem;line-height:1.45;box-shadow:0 8px 22px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.2)}
+html:root:root .prose{font-size:.97rem;line-height:1.62;letter-spacing:-.003em;color:var(--text)}
+html:root:root .prose h1,html:root:root .prose h2,html:root:root .prose h3,html:root:root .prose h4{font-size:1.04rem;font-weight:600;letter-spacing:-.012em;text-transform:none;color:var(--text)}
+html:root:root .prose a{color:var(--accent-2)}
+html:root:root .prose code{background:var(--ap-fill-2);border-radius:7px}
+html:root:root .prose p.tip{border:0;border-radius:14px;background:var(--ap-fill)}
+html:root:root .prose ol li::marker,html:root:root .prose ul li::marker{color:var(--accent-2)}
+html:root:root .codeblock{border:1px solid var(--ap-hair);border-radius:16px;box-shadow:none}
+html:root:root .typing .dots i{box-shadow:none}
+html:root:root .boot-tag{font-family:var(--mono);font-size:.68rem;letter-spacing:.06em;color:var(--accent-2);text-shadow:none}
+
+/* ---- composer ---- */
+html:root:root .field{background:var(--ap-glass);-webkit-backdrop-filter:var(--ap-blur);backdrop-filter:var(--ap-blur);border:1px solid var(--ap-hair);border-radius:30px;box-shadow:var(--ap-shadow),inset 0 1px 0 rgba(255,255,255,.07);transition:box-shadow .3s var(--ap-ease),border-color .3s}
+html:root:root .field:focus-within{border-color:color-mix(in srgb,var(--text) 24%,transparent);box-shadow:var(--ap-shadow),0 0 0 4px var(--focus)}
+html:root:root[data-accent=ironman] .field:focus-within{border-color:color-mix(in srgb,var(--accent-2) 60%,transparent)}
+html:root:root .field .tool{width:40px;height:40px;background:transparent;box-shadow:none;color:var(--muted)}
+html:root:root .field .tool:hover{background:var(--ap-fill);color:var(--text)}
+html:root:root .field .tool.plus{background:var(--ap-fill-2);color:var(--text)}
+html:root:root .field .tool .ic{width:21px;height:21px;stroke-width:1.8}
+html:root:root .send{width:40px;height:40px;margin-left:2px;background:var(--ap-fill-2);color:var(--muted);box-shadow:none}
+html:root:root .send:not(:disabled){background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 80%,#fff),var(--accent));color:var(--on-accent);box-shadow:0 4px 14px color-mix(in srgb,var(--accent) 45%,transparent),inset 0 1px 0 rgba(255,255,255,.35);transition:transform .25s var(--ap-ease)}
+html:root:root .send:not(:disabled):active{transform:scale(.92)}
+html:root:root .send .ic{width:19px;height:19px;stroke-width:2}
+html:root:root .send.voice-cta::after{display:none}
+html:root:root .foot-note{color:var(--muted);opacity:.7}
+
+/* ---- home / empty state ---- */
+html:root:root .empty h2{font-weight:700;letter-spacing:-.03em;background:linear-gradient(180deg,#fff,#a1a1a6);-webkit-background-clip:text;background-clip:text;color:transparent;filter:none}
+html:root:root[data-accent=ironman] .empty h2{background:linear-gradient(180deg,#fff 10%,#ecd9a8);-webkit-background-clip:text;background-clip:text;color:transparent}
+html:root:root[data-theme=light] .empty h2{background:none;color:var(--text);-webkit-text-fill-color:currentColor}
+html:root:root .empty p{color:var(--muted)}
+html:root:root .hud-a,html:root:root .hud-b{display:none}
+html:root:root .ring{opacity:.3}
+html:root:root .orb::after{opacity:.6}
+html:root:root .avatar.lg{box-shadow:0 0 0 1px var(--ap-hair),0 18px 50px color-mix(in srgb,var(--accent) 38%,transparent)}
+html:root:root .qs{background:var(--ap-fill);border:1px solid var(--ap-hair);border-radius:26px;box-shadow:none;padding-top:46px}
+html:root:root .qs::before,html:root:root .qs::after,html:root:root .prompt-label::before,html:root:root .prompt-label::after{display:none}
+html:root:root .prompt-label{top:16px;left:18px;transform:none;height:auto;padding:0;background:none;border:0;box-shadow:none;clip-path:none;font-family:var(--font);font-size:.82rem;font-weight:600;color:var(--muted)}
+html:root:root .prompt-label .ic{width:18px;height:18px;filter:none}
+html:root:root .prompt{background:var(--ap-fill);border:1px solid transparent;border-radius:18px;box-shadow:none;transition:background .25s var(--ap-ease),transform .25s var(--ap-ease)}
+html:root:root .prompt:hover{background:var(--ap-fill-2)}
+html:root:root .prompt:active{transform:scale(.985)}
+html:root:root .p-ic{border-radius:12px;background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--accent-2);box-shadow:none}
+@media (prefers-reduced-motion:no-preference){@keyframes apIn{from{opacity:0;transform:translateY(14px) scale(.985)}}html:root:root .empty{animation:apIn .9s var(--ap-ease) both}}
+
+/* ---- nav rail, history ---- */
+html:root:root .rail{background:var(--ap-glass);-webkit-backdrop-filter:var(--ap-blur);backdrop-filter:var(--ap-blur);border-color:var(--ap-hair);box-shadow:var(--ap-shadow)}
+html:root:root .rail-btn{border-radius:12px;color:var(--muted);transition:background .25s var(--ap-ease),color .25s}
+html:root:root .rail-btn:hover{background:var(--ap-fill);color:var(--text)}
+html:root:root .rail-btn.active{background:var(--ap-fill-2);color:var(--text);box-shadow:none}
+html:root:root .rail-btn.active .ic{color:var(--accent-2)}
+html:root:root .sidebar{background:color-mix(in srgb,var(--surface) 84%,transparent);border-color:var(--ap-hair)}
+html:root:root .hist-item:hover{background:var(--ap-fill)}
+html:root:root .hist-item.active{background:var(--ap-fill-2);box-shadow:none}
+html:root:root .hist-item.active::before,html:root:root .pm-item::before{display:none}
+html:root:root .search{background:var(--ap-fill);border-color:transparent;border-radius:12px}
+
+/* ---- buttons, settings, chips ---- */
+html:root:root .btn-primary{border-radius:16px;font-weight:600;letter-spacing:-.01em;text-shadow:none;color:var(--on-accent);background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 82%,#fff),var(--accent));box-shadow:0 6px 20px color-mix(in srgb,var(--accent) 38%,transparent),inset 0 1px 0 rgba(255,255,255,.3);transition:transform .25s var(--ap-ease),filter .2s}
+html:root:root .s-card{background:var(--ap-glass);border:1px solid var(--ap-hair);border-radius:20px;box-shadow:none}
+html:root:root .s-row{border-color:var(--ap-hair)}
+html:root:root .s-input{background:var(--ap-fill);border:1px solid transparent;border-radius:12px;box-shadow:none}
+html:root:root .s-input:focus{border-color:var(--accent);box-shadow:0 0 0 4px var(--focus);outline:0}
+html:root:root .sec-title{font-family:var(--font);font-size:1.1rem;font-weight:600;letter-spacing:-.015em;text-transform:none}
+html:root:root .sec-title::before{display:none}
+html:root:root .sec-sub{color:var(--muted)}
+html:root:root .tool-mode,html:root:root .st-kind,html:root:root .st-chip,html:root:root .seg button{background:var(--ap-fill);border:1px solid transparent;border-radius:16px;box-shadow:none;transition:background .25s var(--ap-ease),border-color .25s,transform .25s var(--ap-ease)}
+html:root:root .st-chip{border-radius:999px}
+html:root:root .seg button{border-radius:10px}
+html:root:root .tool-mode[aria-pressed=true],html:root:root .st-kind[aria-pressed=true],html:root:root .st-chip[aria-pressed=true]{background:color-mix(in srgb,var(--accent) 18%,transparent);border-color:color-mix(in srgb,var(--accent) 55%,transparent)}
+html:root:root .seg button[aria-pressed=true]{background:var(--accent);color:var(--on-accent)}
+html:root:root [aria-checked=true]>.sw,html:root:root [aria-pressed=true]>.sw{background:var(--accent);color:var(--on-accent);box-shadow:none}
+
+/* ---- command deck ---- */
+html:root:root .dk-card{background:var(--ap-glass);-webkit-backdrop-filter:var(--ap-blur);backdrop-filter:var(--ap-blur);border:1px solid var(--ap-hair);border-radius:22px;box-shadow:var(--ap-shadow)}
+html:root:root .dk-card::before,html:root:root .dk-card::after{display:none}
+html:root:root .dk-time{font-weight:200;letter-spacing:-.04em;font-variant-numeric:tabular-nums;text-shadow:none}
+html:root:root .dk-h{font-size:.8rem;font-weight:600;letter-spacing:0;text-transform:none;color:var(--muted)}
+html:root:root .dk-act{background:var(--ap-fill);border:0;border-radius:14px;box-shadow:none;transition:background .25s var(--ap-ease)}
+html:root:root .dk-act:hover{background:var(--ap-fill-2)}
+html:root:root .dk-keys kbd{background:var(--ap-fill-2);border:0;border-radius:6px;box-shadow:none}
+html:root:root .splash{background:#000}
+
+/* ---- fallbacks: no backdrop-filter, or weak device (perf governor) ---- */
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){html:root:root[data-theme=dark]{--ap-glass:rgba(28,28,30,.96)}html:root:root[data-theme=light]{--ap-glass:rgba(255,255,255,.97)}}
+html[data-perf=lite]:root:root *{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html[data-perf=lite]:root:root[data-theme=dark]{--ap-glass:rgba(28,28,30,.94)}
+html[data-perf=lite]:root:root[data-theme=light]{--ap-glass:rgba(255,255,255,.95)}
+</style>
+
 </head>
 
 <body>
