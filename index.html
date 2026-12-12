@@ -1627,6 +1627,123 @@ html:not([data-accent="ironman"]) .prose ol li::marker,html:not([data-accent="ir
   @media (max-width: 899px) and (max-height: 760px) { .empty .hero-status { display: none; } .hud-c { inset: -30px; } }
   @media (prefers-reduced-motion: reduce) { .hud-c, .boot-reactor::before, .boot-reactor::after, .status-dot { animation: none; } .splash .boot-bar::after { animation: none; } }
 
+
+  /* =====================================================================
+     PREMIUM ANSWER LAYOUT (ChatGPT-style): headings, coloured bold,
+     highlights, callout boxes, rich tables, pill code, task lists.
+     Sirf bot ke jawab (.msg-bot .prose) par lagta hai.
+     ===================================================================== */
+  :root {
+    --co-info: #5db7ff; --co-tip: #34d399; --co-important: #c58bff; --co-warning: #ffbf47;
+    --co-danger: #ff6b81; --co-success: #3ee6a0; --co-example: #8fa2ff;
+    --hl: #ffc65c; --strong-c: var(--accent-2);
+  }
+  html[data-theme="light"] {
+    --co-info: #0b6fc2; --co-tip: #0a8f63; --co-important: #7c3aed; --co-warning: #b45309;
+    --co-danger: #c81e3c; --co-success: #0b8a55; --co-example: #4b5bd6;
+    --hl: #f5b301; --strong-c: var(--accent);
+  }
+
+  html body .msg-bot .prose { font-size: .98rem; line-height: 1.7; }
+  html body .msg-bot .prose p { margin: 0 0 .85em; }
+  html body .msg-bot .prose strong { font-weight: 700; color: var(--strong-c); }
+  html body .msg-bot .prose em { color: color-mix(in srgb, var(--text) 82%, var(--accent-2)); }
+  html body .msg-bot .prose del { opacity: .6; }
+  html body .msg-bot .prose a { color: var(--accent-2); font-weight: 600; text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--accent-2) 45%, transparent); text-underline-offset: 3px; text-decoration-thickness: 1.5px; }
+  html body .msg-bot .prose a:hover { text-decoration-color: var(--accent-2); }
+  html[data-theme="light"] body .msg-bot .prose a, html[data-theme="light"] .msg-bot .prose a { color: var(--accent); }
+
+  /* highlighter: ==important phrase== */
+  html body .msg-bot .prose mark { color: inherit; font-weight: 600; padding: 0 .14em; border-radius: 3px;
+    background: linear-gradient(transparent 56%, color-mix(in srgb, var(--hl) 52%, transparent) 56%); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+
+  /* headings */
+  html body .msg-bot .prose h2, html body .msg-bot .prose h3, html body .msg-bot .prose h4 {
+    font-family: var(--display); text-transform: none; letter-spacing: -.005em; line-height: 1.3; color: var(--text); }
+  html body .msg-bot .prose h2 { position: relative; font-size: 1.3rem; font-weight: 700; margin: 1.5em 0 .7em; padding-bottom: .45em; border-bottom: 1px solid color-mix(in srgb, var(--accent) 24%, var(--line)); }
+  html body .msg-bot .prose h2::after { content: ""; position: absolute; left: 0; bottom: -1px; width: 64px; height: 2px; border-radius: 2px; background: linear-gradient(90deg, var(--accent-2), var(--accent)); box-shadow: 0 0 10px var(--glow); }
+  html body .msg-bot .prose h3 { font-size: 1.1rem; font-weight: 650; margin: 1.35em 0 .5em; padding-left: .7em; border-left: 3px solid var(--accent-2); }
+  html body .msg-bot .prose h4 { font-size: .8rem; font-weight: 700; margin: 1.2em 0 .4em; color: var(--accent-2); text-transform: uppercase; letter-spacing: .09em; }
+  html body .msg-bot .prose > h2:first-child, html body .msg-bot .prose > h3:first-child, html body .msg-bot .prose > h4:first-child { margin-top: .2em; }
+  html body .msg-bot .prose hr { border: 0; height: 1px; margin: 1.4em 0; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--accent) 55%, transparent), transparent); }
+
+  /* lists */
+  html body .msg-bot .prose ul, html body .msg-bot .prose ol { margin: 0 0 .95em; padding-left: 1.4em; }
+  html body .msg-bot .prose li { margin: .38em 0; padding-left: .25em; }
+  html body .msg-bot .prose li > ul, html body .msg-bot .prose li > ol { margin: .3em 0 .15em; }
+  html body .msg-bot .prose ul > li::marker { color: var(--accent-2); }
+  html body .msg-bot .prose ol > li::marker { color: var(--accent-2); font-weight: 700; }
+  html body .msg-bot .prose ul ul { list-style: circle; }
+  html body .msg-bot .prose ul ul ul { list-style: square; }
+  html body .msg-bot .prose ul + ul, html body .msg-bot .prose ol + ol { margin-top: -.4em; }
+  html body .msg-bot .prose li.task { list-style: none; margin-left: -1.25em; }
+  .prose .chk { display: inline-block; position: relative; width: 1.05em; height: 1.05em; margin-right: .55em; vertical-align: -.18em; border: 1.5px solid var(--accent-2); border-radius: 6px; }
+  .prose li.task.done { opacity: .75; }
+  .prose li.task.done .chk { background: var(--accent-2); }
+  .prose li.task.done .chk::after { content: ""; position: absolute; left: 28%; top: 8%; width: 28%; height: 52%; border: solid var(--on-accent, #001); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+
+  /* quote */
+  html body .msg-bot .prose blockquote { margin: .7em 0 1em; padding: .55em 1em; border-left: 3px solid var(--accent); border-radius: 0 12px 12px 0; background: color-mix(in srgb, var(--accent) 7%, transparent); color: color-mix(in srgb, var(--text) 90%, var(--muted)); }
+  html body .msg-bot .prose blockquote > *:last-child { margin-bottom: 0; }
+
+  /* callout boxes */
+  .prose .callout { --co: var(--accent); margin: .95em 0 1.1em; border-radius: 14px; overflow: hidden;
+    border: 1px solid color-mix(in srgb, var(--co) 30%, transparent); border-left: 4px solid var(--co);
+    background: linear-gradient(135deg, color-mix(in srgb, var(--co) 14%, var(--surface)), color-mix(in srgb, var(--co) 5%, var(--surface)));
+    box-shadow: 0 8px 24px -14px color-mix(in srgb, var(--co) 70%, transparent); }
+  .prose .callout.c-info { --co: var(--co-info); }
+  .prose .callout.c-tip { --co: var(--co-tip); }
+  .prose .callout.c-important { --co: var(--co-important); }
+  .prose .callout.c-warning { --co: var(--co-warning); }
+  .prose .callout.c-danger { --co: var(--co-danger); }
+  .prose .callout.c-success { --co: var(--co-success); }
+  .prose .callout.c-example { --co: var(--co-example); }
+  .prose .co-h { display: flex; align-items: center; gap: .55em; padding: .7em 1em .1em; font-family: var(--font); font-size: .74rem; font-weight: 800; line-height: 1; letter-spacing: .1em; text-transform: uppercase; color: var(--co); }
+  .prose .co-ic { width: 17px; height: 17px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 6px color-mix(in srgb, var(--co) 55%, transparent)); }
+  .prose .co-b { padding: .25em 1em .8em; font-size: .96em; }
+  .prose .co-b > * { margin-top: .3em; margin-bottom: .3em; }
+  .prose .co-b > *:last-child { margin-bottom: 0; }
+  .prose .co-b strong { color: var(--co); }
+  .prose .co-b li::marker { color: var(--co); }
+  .prose .co-b code { background: color-mix(in srgb, var(--co) 16%, transparent); }
+
+  /* inline code = pill */
+  html body .msg-bot .prose code { font-size: .86em; padding: 2px 7px; border-radius: 7px; color: var(--strong-c);
+    background: color-mix(in srgb, var(--accent) 13%, var(--surface-2)); border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent); }
+  html body .msg-bot .prose .codeblock pre code { padding: 0; border: 0; background: none; color: inherit; border-radius: 0; }
+
+  /* code block */
+  html body .msg-bot .prose .codeblock { margin: .75em 0 1.15em; border-radius: 16px; border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--line));
+    background: color-mix(in srgb, var(--surface) 72%, #000); box-shadow: 0 14px 34px -18px rgba(0, 0, 0, .7), inset 0 1px 0 rgba(255, 255, 255, .03); }
+  html body .msg-bot .prose .codehead { padding: 7px 8px 7px 14px; font-size: .7rem; font-weight: 700; letter-spacing: .09em; text-transform: uppercase;
+    background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 14%, var(--surface-2)), var(--surface-2)); border-bottom: 1px solid color-mix(in srgb, var(--accent) 22%, var(--line)); }
+  html body .msg-bot .prose .codehead > span::before { content: ""; display: inline-block; width: 9px; height: 9px; margin-right: 38px; border-radius: 50%;
+    background: #ff5f57; box-shadow: 15px 0 0 #febc2e, 30px 0 0 #28c840; vertical-align: -1px; }
+  html body .msg-bot .prose .codeblock pre { padding: 14px 16px; line-height: 1.65; }
+  html[data-theme="light"] body .msg-bot .prose .codeblock, html[data-theme="light"] .msg-bot .prose .codeblock { background: color-mix(in srgb, var(--surface) 90%, var(--accent)); box-shadow: 0 10px 26px -18px rgba(10, 60, 120, .45); }
+
+  /* tables */
+  html body .msg-bot .prose .tblwrap { margin: .75em 0 1.15em; border-radius: 14px; border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--line));
+    box-shadow: 0 10px 28px -18px rgba(0, 0, 0, .6); -webkit-overflow-scrolling: touch; }
+  html body .msg-bot .prose table { font-size: .92rem; }
+  html body .msg-bot .prose th { white-space: nowrap; font-family: var(--font); font-size: .72rem; font-weight: 800; text-transform: uppercase; letter-spacing: .08em; color: var(--strong-c);
+    background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 22%, var(--surface-2)), color-mix(in srgb, var(--accent) 9%, var(--surface-2))); border-bottom: 1px solid color-mix(in srgb, var(--accent) 35%, var(--line)); }
+  html body .msg-bot .prose td { border-bottom: 1px solid color-mix(in srgb, var(--line) 70%, transparent); }
+  html body .msg-bot .prose td:first-child { font-weight: 600; }
+  html body .msg-bot .prose tbody tr:nth-child(even) td { background: color-mix(in srgb, var(--accent) 4%, transparent); }
+  html body .msg-bot .prose tbody tr:hover td { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+  .prose .ta-c { text-align: center !important; }
+  .prose .ta-r { text-align: right !important; }
+
+  /* deep-research report: sources list & citations */
+  html body .msg-bot .prose h4 + ol { font-size: .9em; }
+
+  @media (max-width: 520px) {
+    html body .msg-bot .prose { font-size: .97rem; }
+    html body .msg-bot .prose h2 { font-size: 1.2rem; }
+    .prose .co-b { padding: .2em .9em .75em; }
+  }
+
 </style>
 </head>
 <body>
@@ -2359,6 +2476,8 @@ function getRandomPrompts(count = 4) {
       .replace(/\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>')
       .replace(/(^|[\s(])(https?:\/\/[^\s<)]+)/g, '$1<a href="$2" target="_blank" rel="noopener noreferrer">$2</a>')
       .replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>')
+      .replace(/==([^=\n]+)==/g, '<mark>$1</mark>')
+      .replace(/~~([^~\n]+)~~/g, '<del>$1</del>')
       .replace(/(^|[^*\w])\*([^*\n]+)\*(?!\*)/g, '$1<em>$2</em>');
   }
 
@@ -2383,6 +2502,40 @@ function getRandomPrompts(count = 4) {
     return out + escapeHtml(code.slice(last));
   }
 
+  // ---- Premium answer rendering: callout boxes, nested lists, headings, tables, code ----
+  const CO_ICON = {
+    info:   '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
+    bulb:   '<path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5M9 18h6M10 22h4"/>',
+    star:   '<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
+    warn:   '<path d="m12 3 10 18H2z"/><path d="M12 10v5M12 18h.01"/>',
+    danger: '<circle cx="12" cy="12" r="9"/><path d="m15 9-6 6M9 9l6 6"/>',
+    ok:     '<circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.8 2.8L16 9.5"/>',
+    list:   '<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>',
+    quote:  '<path d="M7 7h4v4H7zM13 7h4v4h-4zM7 11c0 3-1 4-3 5M13 11c0 3-1 4-3 5"/>'
+  };
+  const CALLOUTS = {
+    note:      { c: 'info',      t: 'Note',       i: 'info' },
+    info:      { c: 'info',      t: 'Info',       i: 'info' },
+    tip:       { c: 'tip',       t: 'Tip',        i: 'bulb' },
+    hint:      { c: 'tip',       t: 'Hint',       i: 'bulb' },
+    important: { c: 'important', t: 'Important',  i: 'star' },
+    key:       { c: 'important', t: 'Key point',  i: 'star' },
+    summary:   { c: 'important', t: 'Summary',    i: 'list' },
+    warning:   { c: 'warning',   t: 'Warning',    i: 'warn' },
+    caution:   { c: 'warning',   t: 'Caution',    i: 'warn' },
+    danger:    { c: 'danger',    t: 'Danger',     i: 'danger' },
+    error:     { c: 'danger',    t: 'Error',      i: 'danger' },
+    success:   { c: 'success',   t: 'Answer',     i: 'ok' },
+    answer:    { c: 'success',   t: 'Answer',     i: 'ok' },
+    result:    { c: 'success',   t: 'Result',     i: 'ok' },
+    example:   { c: 'example',   t: 'Example',    i: 'quote' }
+  };
+  const coSvg = (k) => `<svg class="co-ic" viewBox="0 0 24 24" aria-hidden="true">${CO_ICON[k] || CO_ICON.info}</svg>`;
+  const calloutHtml = (kind, title, inner) => {
+    const d = CALLOUTS[kind];
+    return `<div class="callout c-${d.c}" role="note"><div class="co-h">${coSvg(d.i)}<span>${title || d.t}</span></div><div class="co-b">${inner}</div></div>`;
+  };
+
   function renderMarkdown(src) {
     const blocks = [], inl = [];
     let text = String(src).replace(/\u0000/g, '');
@@ -2393,40 +2546,115 @@ function getRandomPrompts(count = 4) {
     text = escapeHtml(text);
     text = text.replace(/`([^`\n]+)`/g, (_, c) => { inl.push(c); return `\u0000I${inl.length - 1}\u0000`; });
 
-    let out = '', para = [], list = null, tbl = [];
-    const flushTable = () => {
-      if (!tbl.length) return;
-      const cells = (r) => r.trim().replace(/^\||\|$/g, '').split('|').map(c => c.trim());
-      const rows = tbl.map(cells); tbl = [];
-      const isSep = (r) => r.every(c => /^:?-{2,}:?$/.test(c));
-      const head = rows.length > 1 && isSep(rows[1]) ? rows[0] : null;
-      const body = rows.filter((r, i) => !isSep(r) && !(head && i === 0));
-      out += '<div class="tblwrap"><table>' + (head ? '<thead><tr>' + head.map(c => `<th>${inlineFormat(c)}</th>`).join('') + '</tr></thead>' : '') +
-        '<tbody>' + body.map(r => '<tr>' + r.map(c => `<td>${inlineFormat(c)}</td>`).join('') + '</tr>').join('') + '</tbody></table></div>';
-    };
-    const flushPara = () => {
-      flushTable();
-      if (!para.length) return;
-      const tipRe = /^\s*Tip\s*:-?\s*/i;
-      if (tipRe.test(para[0])) {
-        para[0] = para[0].replace(tipRe, '');
-        out += '<p class="tip"><b>Tip</b><span>' + para.map(inlineFormat).join('<br>') + '</span></p>';
-      } else out += '<p>' + para.map(inlineFormat).join('<br>') + '</p>';
-      para = [];
-    };
-    const flushList = () => { flushTable(); if (list) { out += `<${list.t}>` + list.items.map(i => `<li>${inlineFormat(i)}</li>`).join('') + `</${list.t}>`; list = null; } };
+    const LIST_RE = /^(\s*)(?:([-*\u2022])|(\d+)[.)])\s+(.*)$/;
+    const HR_RE = /^\s*([-*_])(?:\s*\1){2,}\s*$/;
+    const QUOTE_RE = /^\s*&gt;\s?(.*)$/;
 
-    for (const line of text.split('\n')) {
-      let m;
-      if (/^\u0000B\d+\u0000$/.test(line.trim())) { flushPara(); flushList(); out += line.trim(); continue; }
-      if (/^\s*\|.+\|\s*$/.test(line)) { if (!tbl.length) { flushPara(); flushList(); } tbl.push(line); continue; }
-      if ((m = line.match(/^\s*[-*\u2022]\s+(.*)$/))) { flushPara(); if (!list || list.t !== 'ul') { flushList(); list = { t: 'ul', items: [] }; } list.items.push(m[1]); continue; }
-      if ((m = line.match(/^\s*\d+[.)]\s+(.*)$/)))   { flushPara(); if (!list || list.t !== 'ol') { flushList(); list = { t: 'ol', items: [] }; } list.items.push(m[1]); continue; }
-      if ((m = line.match(/^#{1,4}\s+(.*)$/)))       { flushPara(); flushList(); out += `<h4>${inlineFormat(m[1])}</h4>`; continue; }
-      if (!line.trim()) { flushPara(); flushList(); continue; }
-      flushList(); para.push(line);
+    // lines[] -> html. Callout body ke liye bhi yahi dobara chalta hai.
+    function parse(lines) {
+      let out = '', para = [], items = [], tbl = [], quote = [];
+
+      const flushTable = () => {
+        if (!tbl.length) return;
+        const cells = (r) => r.trim().replace(/^\||\|$/g, '').split('|').map(c => c.trim());
+        const rows = tbl.map(cells); tbl = [];
+        const isSep = (r) => r.every(c => /^:?-{2,}:?$/.test(c));
+        const head = rows.length > 1 && isSep(rows[1]) ? rows[0] : null;
+        const sepRow = head ? rows[1] : null;
+        const al = (i) => { const c = sepRow && sepRow[i]; return c ? (/^:-+:$/.test(c) ? ' class="ta-c"' : /-:$/.test(c) ? ' class="ta-r"' : '') : ''; };
+        const body = rows.filter((r, i) => !isSep(r) && !(head && i === 0));
+        out += '<div class="tblwrap"><table>' + (head ? '<thead><tr>' + head.map((c, i) => `<th${al(i)}>${inlineFormat(c)}</th>`).join('') + '</tr></thead>' : '') +
+          '<tbody>' + body.map(r => '<tr>' + r.map((c, i) => `<td${al(i)}>${inlineFormat(c)}</td>`).join('') + '</tr>').join('') + '</tbody></table></div>';
+      };
+
+      const flushQuote = () => {
+        if (!quote.length) return;
+        const q = quote; quote = [];
+        const m = q[0].match(/^\[!(\w+)\][^\S\n]*(.*)$/);
+        const kind = m && CALLOUTS[m[1].toLowerCase()] ? m[1].toLowerCase() : '';
+        if (kind) out += calloutHtml(kind, m[2] ? inlineFormat(m[2].replace(/\*\*/g, '')) : '', parse(q.slice(1)));
+        else out += '<blockquote>' + parse(q) + '</blockquote>';
+      };
+
+      const flushPara = () => {
+        flushTable();
+        if (!para.length) return;
+        const tipRe = /^\s*Tip\s*:-?\s*/i;
+        if (tipRe.test(para[0])) {
+          para[0] = para[0].replace(tipRe, '');
+          out += calloutHtml('tip', '', '<p>' + para.map(inlineFormat).join('<br>') + '</p>');
+        } else out += '<p>' + para.map(inlineFormat).join('<br>') + '</p>';
+        para = [];
+      };
+
+      const flushList = () => {
+        flushTable();
+        if (!items.length) return;
+        const its = items; items = [];
+        const ind = [];
+        its.forEach((it) => {
+          while (ind.length && it.ind < ind[ind.length - 1]) ind.pop();
+          if (!ind.length || it.ind > ind[ind.length - 1]) ind.push(it.ind);
+          it.lvl = ind.length - 1;
+        });
+        let html = '', st = [];
+        const open = (it) => `<${it.t}${it.t === 'ol' && it.n > 1 ? ` start="${it.n}"` : ''}>`;
+        its.forEach((it) => {
+          if (it.lvl > st.length - 1) { st.push(it.t); html += open(it); }
+          else {
+            while (st.length - 1 > it.lvl) html += `</li></${st.pop()}>`;
+            html += '</li>';
+            if (st[st.length - 1] !== it.t) { html += `</${st.pop()}>`; st.push(it.t); html += open(it); }
+          }
+          let body = it.text, cls = '';
+          const tk = body.match(/^\[( |x|X)\]\s+(.*)$/);
+          if (tk) { cls = ' class="task' + (tk[1] === ' ' ? '' : ' done') + '"'; body = `<span class="chk" aria-hidden="true"></span>` + tk[2]; }
+          html += `<li${cls}>` + inlineFormat(body).replace(/\n/g, '<br>');
+        });
+        while (st.length) html += `</li></${st.pop()}>`;
+        out += html;
+      };
+
+      const nextIsList = (from) => {
+        for (let j = from; j < lines.length; j++) {
+          if (!lines[j].trim()) continue;
+          return LIST_RE.test(lines[j]) && !HR_RE.test(lines[j]);
+        }
+        return false;
+      };
+
+      for (let li = 0; li < lines.length; li++) {
+        const line = lines[li];
+        let m;
+        if ((m = line.match(QUOTE_RE))) { flushPara(); flushList(); quote.push(m[1]); continue; }
+        if (quote.length) flushQuote();
+        if (/^\u0000B\d+\u0000$/.test(line.trim())) { flushPara(); flushList(); out += line.trim(); continue; }
+        if (/^\s*\|.+\|\s*$/.test(line)) { if (!tbl.length) { flushPara(); flushList(); } tbl.push(line); continue; }
+        if (HR_RE.test(line)) { flushPara(); flushList(); out += '<hr>'; continue; }
+        if ((m = line.match(LIST_RE))) {
+          flushPara();
+          items.push({ ind: m[1].replace(/\t/g, '    ').length, t: m[2] ? 'ul' : 'ol', n: m[3] ? parseInt(m[3], 10) : 0, text: m[4] });
+          continue;
+        }
+        if ((m = line.match(/^(#{1,6})\s+(.*)$/))) {
+          flushPara(); flushList();
+          const lv = m[1].length <= 2 ? 2 : (m[1].length === 3 ? 3 : 4);   // # / ## -> h2, ### -> h3, #### -> h4
+          out += `<h${lv}>${inlineFormat(m[2].replace(/\s*#+\s*$/, ''))}</h${lv}>`;
+          continue;
+        }
+        if (!line.trim()) {
+          flushPara();
+          if (items.length && nextIsList(li + 1)) continue;      // 1. a  (khali line)  2. b  ek hi list rahe
+          flushList(); continue;
+        }
+        if (items.length && /^\s{2,}\S/.test(line)) { items[items.length - 1].text += '\n' + line.trim(); continue; }
+        flushList(); para.push(line);
+      }
+      flushQuote(); flushPara(); flushList(); flushTable();
+      return out;
     }
-    flushPara(); flushList(); flushTable();
+
+    let out = parse(text.split('\n'));
 
     out = out.replace(/\u0000I(\d+)\u0000/g, (_, i) => `<code>${inl[+i]}</code>`);
     out = out.replace(/\u0000B(\d+)\u0000/g, (_, i) => {

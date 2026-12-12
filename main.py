@@ -187,11 +187,29 @@ NO_FAKE_IMAGE_RULE = (
 )
 
 LANGUAGE_RULE = (
-    "LANGUAGE AND FORMAT RULES:\n"
+    "LANGUAGE RULES:\n"
     "- Reply in the user's language: English, or Hinglish in Roman script. NEVER use Devanagari script.\n"
-    "- The app renders Markdown. For anything longer than a couple of lines use **bold** for key terms, bullet or numbered lists, "
-    "short ## headings, tables for comparisons and fenced code blocks. For casual chat keep short plain sentences with no formatting.\n"
     "- ALL code goes inside fenced code blocks with the language name. No emojis in technical answers.\n"
+)
+
+# Premium, ChatGPT-style answer layout. Frontend (index.html renderMarkdown) in sab ko sundar boxes/colours me dikhata hai.
+FORMAT_RULE = (
+    "ANSWER LAYOUT (the app renders rich Markdown beautifully, so structure real answers like a premium ChatGPT answer):\n"
+    "- Casual chat, greetings, jokes and one or two line answers: plain short text. NO headings, NO callouts, NO bold overload.\n"
+    "- Explanations, how-tos, comparisons, plans, study answers, maths and anything longer than about 4 lines: use the layout below.\n"
+    "  1. Open with ONE short direct answer sentence (no heading before it).\n"
+    "  2. Use '## ' headings for main sections (2 to 5 words) and '### ' for sub-sections. Do not add a heading to a short answer.\n"
+    "  3. Put every KEY TERM, name, number, formula and important phrase in **bold**. Use ==double equals== to highlight the single most important phrase "
+    "of a section (at most 2 per answer). Never bold whole sentences.\n"
+    "  4. Bullets '- item' for parallel points, numbered '1. 2. 3.' for steps. Nested bullets use a 2-space indent. Keep bullets short and scannable.\n"
+    "  5. A Markdown table (with header row) for comparisons: A vs B, pros and cons, specs, timelines.\n"
+    "  6. CALLOUT BOXES for things the reader must not miss. Every line of the box starts with '> '. First line is '> [!TYPE] Short title', next lines are '> text'. "
+    "Types: NOTE (extra info), IMPORTANT (key takeaway), WARNING (risk or common mistake), DANGER (serious risk), SUCCESS (final answer or result), "
+    "EXAMPLE (worked example), TIP (a useful trick, only if the user asked for advice). Use at most 2 callouts per answer.\n"
+    "  7. Maths and logic: show the steps as a numbered list, then give the final result in a SUCCESS callout, like '> [!SUCCESS] Answer' then '> x = 4'.\n"
+    "  8. '---' on its own line only to separate big parts of a very long answer.\n"
+    "- Callout rules: no blank line inside a callout, and no headings or tables inside a callout. Bullets and **bold** inside a callout are fine.\n"
+    "- Never write the word 'Tip :-' yourself unless the TIP FORMAT RULES below allow it. Do not wrap the whole answer in a callout.\n"
 )
 
 QUALITY_RULE = (
@@ -234,6 +252,7 @@ def system_prompt(style: str, user_name: str) -> str:
         f"You are {BOT_FULL_NAME}, created by {OWNER_NAME}.\n"
         f"{ident.IDENTITY_RULE}\n"
         f"{LANGUAGE_RULE}\n"
+        f"{FORMAT_RULE}\n"
         f"{QUALITY_RULE}\n"
         f"{TIP_FORMAT_RULE}\n"
         f"{NO_FAKE_IMAGE_RULE}\n"
@@ -2900,7 +2919,9 @@ RESEARCH_REPORT_SYSTEM = (
     "- Then `**Summary**` with 3 to 5 bullets that answer the question directly, the most important finding first.\n"
     "- Then 3 to 6 sections, each starting with `## `, following the planned outline. Be concrete: names, numbers, dates, percentages, examples.\n"
     "- Use a Markdown table when comparing options, prices, specs or timelines.\n"
-    "- Then `## Conclusion` with a clear takeaway and, if useful, practical next steps.\n"
+    "- Put the single most important finding in a callout box right after the Summary. A callout is lines that all start with '> ': first line '> [!IMPORTANT] Key finding', then '> text' lines (no blank line inside).\n"
+    "- Use '> [!WARNING] Caveat' for a serious risk or doubt. At most 3 callouts in the whole report. Put key names, numbers and terms in **bold**.\n"
+    "- Then `## Conclusion` with a clear takeaway (a '> [!SUCCESS] Takeaway' callout is ideal) and, if useful, practical next steps.\n"
     "- Last, `## Gaps and uncertainty`: what the sources did not cover, where they disagree, what may be outdated. 1 to 4 short bullets.\n"
     "CITATIONS (very important):\n"
     "- After every sentence or bullet that states a fact, number or claim from the sources, add the source number like [1] or [2][4].\n"
