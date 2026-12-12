@@ -1781,6 +1781,111 @@ html:not([data-accent="ironman"]) .prose ol li::marker,html:not([data-accent="ir
     .prose .co-b { padding: .2em .9em .75em; }
   }
 
+
+  /* =====================================================================
+     DESKTOP COMMAND DECK  (>= 900px). Phone layout is not touched.
+     900+  : rail always visible, wide pages
+     1100+ : chat list becomes a permanent left panel
+     1400+ : live status deck on the right
+     ===================================================================== */
+  .rail-brand, .rail-foot, .deck { display: none; }
+
+  @media (min-width: 900px) {
+    .app { --rail: 96px; grid-template-columns: var(--rail) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+    .app > .rail { position: relative; inset: auto; width: auto; height: 100%; padding: 16px 10px 14px; gap: 6px; z-index: 5; transform: none; visibility: visible; transition: none;
+      background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 7%, var(--surface)), color-mix(in srgb, var(--bg) 92%, var(--surface)));
+      border-right: 1px solid var(--edge); box-shadow: 8px 0 30px -18px var(--glow); }
+    .app.rail-open > .rail { box-shadow: 8px 0 30px -18px var(--glow); }
+    .rail-scrim { display: none; }
+    #menu-btn, .rail-open-btn { display: none !important; }
+    .app > .rail .rail-btn { padding: 12px 2px 10px; border-radius: 16px; }
+
+    .rail-brand { display: grid; place-items: center; width: 52px; height: 52px; margin: 2px auto 16px; border-radius: 50%; overflow: hidden; font: 700 1.2rem var(--display); color: var(--accent-2); background: var(--surface-2);
+      box-shadow: 0 0 0 1px var(--accent), 0 0 0 5px color-mix(in srgb, var(--accent) 14%, transparent), 0 0 24px var(--glow); }
+    .rail-brand img { display: block; width: 100%; height: 100%; object-fit: cover; }
+    .rail-foot { display: flex; flex-direction: column; align-items: center; gap: 7px; width: 100%; margin-top: auto; padding-top: 14px; font: 600 .8rem/1.2 var(--hud); letter-spacing: .04em; color: var(--muted); text-align: center; }
+    .rail-foot span:last-child { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .rf-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 10px var(--ok); animation: vblink 2.2s ease-in-out infinite; }
+
+    .stage { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+    .stage > .view { grid-column: 1 / -1; grid-row: 1; width: 100%; min-width: 0; max-width: 1040px; }
+    .stage > #settings { max-width: 780px; }
+    .stage > #study { max-width: 820px; }
+    .stage > #premium, .stage > #app-view { max-width: 900px; }
+    .stage > .main { max-width: none; }
+    .page-scroll { padding: 22px 28px 34px; }
+    .topbar { margin: 14px 22px 0; }
+
+    /* welcome screen: bigger reactor, command tiles instead of a thin list */
+    .empty { max-width: 900px; gap: 14px; }
+    .hero { padding: clamp(26px, 5vh, 58px) 0 clamp(22px, 4vh, 46px); }
+    .hero-orb, .hero-orb .avatar.lg { width: clamp(96px, 15vh, 132px); height: clamp(96px, 15vh, 132px); }
+    .empty h2 { font-size: clamp(2.3rem, 3.2vw, 3.3rem); }
+    .empty p { max-width: 46ch; font-size: 1.1rem; }
+    .qs { margin-top: clamp(14px, 3vh, 30px); }
+    .qs .prompts { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+    .qs .prompt { position: relative; flex-direction: column; align-items: flex-start; gap: 14px; min-height: 140px; padding: 18px 16px 16px; font-size: .98rem; line-height: 1.4; }
+    .qs .prompt .p-ic { width: 46px; height: 46px; }
+    .qs .prompt .p-go { position: absolute; top: 14px; right: 14px; }
+    .qs .prompt .p-tx { flex: 1 1 auto; width: 100%; }
+  }
+  @media (min-width: 900px) and (max-height: 780px) { .empty p { display: none; } .qs .prompt { min-height: 116px; } }
+
+  @media (min-width: 1100px) {
+    .stage { grid-template-columns: 312px minmax(0, 1fr); }
+    .rail-btn[data-view="history"] { display: none; }
+    .app[data-view="home"] > .stage > .sidebar { display: flex; grid-column: 1; grid-row: 1; max-width: none; margin: 0; animation: none;
+      border-right: 1px solid var(--edge); background: color-mix(in srgb, var(--surface) 60%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+    .app[data-view="home"] > .stage > .main { grid-column: 2; }
+    #close-sidebar { display: none; }
+    .sidebar .topbar { margin: 14px 14px 0; }
+    .sidebar .pbody { padding: 12px 14px 16px; }
+    .column, .composer-inner { max-width: 860px; }
+    .column { padding-inline: 28px; }
+  }
+
+  @media (min-width: 1400px) {
+    .stage { grid-template-columns: 312px minmax(0, 1fr) 344px; }
+    .app[data-view="home"] > .stage > .deck { display: flex; grid-column: 3; grid-row: 1; }
+  }
+
+  /* status deck */
+  .deck { flex-direction: column; gap: 14px; min-height: 0; overflow-y: auto; padding: 14px 16px 18px 14px; border-left: 1px solid var(--edge); scrollbar-width: none;
+    background: color-mix(in srgb, var(--surface) 50%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+  .deck::-webkit-scrollbar { display: none; }
+  .dk-card { position: relative; flex: none; padding: 16px; border: 1px solid var(--edge); border-radius: 16px; overflow: hidden;
+    background: linear-gradient(160deg, color-mix(in srgb, var(--accent) 8%, var(--surface)), color-mix(in srgb, var(--bg) 88%, var(--surface)));
+    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--accent-2) 14%, transparent); }
+  .dk-h { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; font: 600 .82rem/1 var(--hud); letter-spacing: .18em; text-transform: uppercase; color: var(--muted); }
+  .dk-h::before { content: ""; width: 14px; height: 2px; border-radius: 2px; background: var(--gold); box-shadow: 0 0 8px var(--gold-soft); }
+  .dk-clock { padding: 22px 18px 18px; }
+  .dk-time { font: 700 2.7rem/1 var(--display); letter-spacing: .04em; font-variant-numeric: tabular-nums; color: var(--text); text-shadow: 0 0 22px var(--glow); }
+  .dk-time i { font-style: normal; color: var(--gold); animation: vblink 1s ease-in-out infinite; }
+  .dk-date { margin-top: 10px; font: 600 1rem var(--hud); letter-spacing: .08em; color: var(--accent-2); }
+  .dk-greet { margin-top: 14px; font-size: .92rem; line-height: 1.45; color: var(--muted); }
+  .dk-sec { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: linear-gradient(90deg, var(--accent-2), var(--gold)); box-shadow: 0 0 10px var(--accent-2); transform-origin: left; transform: scaleX(var(--p, 0)); transition: transform 1s linear; }
+  .dk-rows { list-style: none; display: flex; flex-direction: column; }
+  .dk-rows li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 0; font-size: .9rem; border-top: 1px solid color-mix(in srgb, var(--line) 80%, transparent); }
+  .dk-rows li:first-child { padding-top: 0; border-top: 0; }
+  .dk-rows span { color: var(--muted); }
+  .dk-rows b { font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
+  .dk-rows b.ok::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 8px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+  .dk-acts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .dk-act { display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 0 12px; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--line)); background: color-mix(in srgb, var(--accent) 7%, transparent); color: var(--text); font-size: .88rem; font-weight: 600; text-align: left; transition: border-color .2s, background .2s, transform .15s; }
+  .dk-act .ic { width: 19px; height: 19px; color: var(--accent-2); }
+  @media (hover: hover) { .dk-act:hover { border-color: var(--accent-2); background: color-mix(in srgb, var(--accent) 16%, transparent); transform: translateY(-1px); } }
+  .dk-act:active { transform: scale(.97); }
+  .dk-rm { list-style: none; display: flex; flex-direction: column; gap: 9px; }
+  .dk-rm li { display: flex; gap: 12px; align-items: baseline; font-size: .9rem; line-height: 1.35; }
+  .dk-rm time { flex: none; min-width: 66px; font: 600 .86rem var(--hud); letter-spacing: .04em; color: var(--gold); }
+  .dk-rm span { min-width: 0; overflow-wrap: anywhere; }
+  .dk-empty { font-size: .88rem; line-height: 1.45; color: var(--muted); }
+  .dk-keys { padding: 0 4px; font-size: .8rem; line-height: 2; color: var(--muted); }
+  .dk-keys kbd { padding: 2px 7px; margin-right: 6px; border-radius: 6px; border: 1px solid var(--edge); background: var(--surface-2); font: 600 .72rem var(--mono); color: var(--text); }
+  html[data-theme="light"] .dk-time { text-shadow: none; }
+  html[data-theme="light"] .dk-card { box-shadow: 0 8px 22px -14px rgba(10, 60, 120, .35); }
+  html[data-accent="ironman"] .dk-sec { background: linear-gradient(90deg, var(--accent), var(--accent-2)); }
+  @media (prefers-reduced-motion: reduce) { .dk-sec { transition: none; } .rf-dot, .dk-time i { animation: none; } }
 </style>
 
 <style id="math-css">
@@ -1874,6 +1979,7 @@ html:not([data-accent="ironman"]) .prose ol li::marker,html:not([data-accent="ir
 
   <div class="rail-scrim" id="rail-scrim"></div>
   <nav class="rail" id="rail" aria-label="Main navigation">
+    <div class="rail-brand" aria-hidden="true"><img src="logo.png" alt="" onerror="this.parentNode.textContent='J'"></div>
     <button class="rail-btn active" type="button" data-view="home" aria-current="page"><svg class="ic" aria-hidden="true"><use href="#i-home"/></svg><span>Home</span></button>
     <button class="rail-btn" type="button" data-view="history"><svg class="ic" aria-hidden="true"><use href="#i-history"/></svg><span>History</span></button>
     <button class="rail-btn" type="button" data-view="tools"><svg class="ic" aria-hidden="true"><use href="#i-tools"/></svg><span>Tools</span></button>
@@ -1881,6 +1987,7 @@ html:not([data-accent="ironman"]) .prose ol li::marker,html:not([data-accent="ir
     <button class="rail-btn" type="button" data-view="premium"><svg class="ic" aria-hidden="true"><use href="#i-crown"/></svg><span>Premium</span></button>
     <button class="rail-btn" type="button" data-view="app"><svg class="ic" aria-hidden="true"><use href="#i-phone"/></svg><span>App</span></button>
     <button class="rail-btn" type="button" data-view="settings"><svg class="ic" aria-hidden="true"><use href="#i-gear"/></svg><span>Settings</span></button>
+    <div class="rail-foot" aria-hidden="true"><span class="rf-dot"></span><span id="rf-name">JARVIS</span></div>
   </nav>
 
   <div class="stage">
@@ -1947,6 +2054,42 @@ html:not([data-accent="ironman"]) .prose ol li::marker,html:not([data-accent="ir
       </div>
     </div>
   </main>
+
+  <aside class="deck" id="deck" aria-label="Command deck">
+    <section class="dk-card dk-clock" aria-label="Time">
+      <div class="dk-time" id="dk-time">--<i>:</i>--</div>
+      <div class="dk-date" id="dk-date"></div>
+      <div class="dk-greet" id="dk-greet"></div>
+      <span class="dk-sec" id="dk-sec" aria-hidden="true"></span>
+    </section>
+    <section class="dk-card" aria-label="System status">
+      <h2 class="dk-h">System</h2>
+      <ul class="dk-rows">
+        <li><span>Core</span><b class="ok" id="dk-core">Online</b></li>
+        <li><span>Model</span><b id="dk-model">Smart</b></li>
+        <li><span>Mode</span><b id="dk-mode">Normal</b></li>
+        <li><span>Voice</span><b id="dk-voice">Jarvis</b></li>
+        <li><span>Memory</span><b id="dk-mem">0 items</b></li>
+        <li><span>Chats</span><b id="dk-chats">0</b></li>
+      </ul>
+    </section>
+    <section class="dk-card" aria-label="Shortcuts">
+      <h2 class="dk-h">Shortcuts</h2>
+      <div class="dk-acts">
+        <button class="dk-act" type="button" data-dk="voice"><svg class="ic" aria-hidden="true"><use href="#i-wave"/></svg>Voice mode</button>
+        <button class="dk-act" type="button" data-dk="image"><svg class="ic" aria-hidden="true"><use href="#i-imagine"/></svg>Create image</button>
+        <button class="dk-act" type="button" data-dk="deep"><svg class="ic" aria-hidden="true"><use href="#i-deep"/></svg>Deep research</button>
+        <button class="dk-act" type="button" data-dk="study"><svg class="ic" aria-hidden="true"><use href="#i-book"/></svg>Study</button>
+        <button class="dk-act" type="button" data-dk="export"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg>Save chat</button>
+        <button class="dk-act" type="button" data-dk="theme"><svg class="ic" aria-hidden="true"><use href="#i-sun"/></svg>Theme</button>
+      </div>
+    </section>
+    <section class="dk-card" aria-label="Upcoming reminders">
+      <h2 class="dk-h">Reminders</h2>
+      <ul class="dk-rm" id="dk-rm"></ul>
+    </section>
+    <p class="dk-keys"><kbd>/</kbd>Message<br><kbd>Ctrl K</kbd>Search chats<br><kbd>Esc</kbd>Back to home</p>
+  </aside>
 
   <section class="view page" id="tools" aria-labelledby="tools-title">
     <header class="topbar"><button class="icon-btn rail-open-btn" type="button" aria-label="Open menu" aria-controls="rail" aria-expanded="false"><svg class="ic"><use href="#i-menu"/></svg></button><span class="ph-ic"><svg class="ic" aria-hidden="true"><use href="#i-tools"/></svg></span><h1 class="chat-title" id="tools-title">Tools</h1></header>
@@ -2427,6 +2570,7 @@ function getRandomPrompts(count = 4) {
   let deepOn = false, streamAlive = false;   // Deep Research toggle; server jaag gaya ya nahi
   const dialog = $('dialog'), dialogMsg = $('dialog-message'), dialogOk = $('dialog-ok'), toastEl = $('toast');
   const desktopMQ = window.matchMedia('(min-width: 900px)');
+  const panelMQ = window.matchMedia('(min-width: 1100px)');   // chat list = permanent left panel
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   // theme / accent badalte waqt colours smoothly fade (app khulte waqt nahi)
   let jvReady = false, themeFadeT = 0;
@@ -4392,20 +4536,21 @@ function getRandomPrompts(count = 4) {
   const VIEWS = ['home', 'history', 'tools', 'study', 'premium', 'app', 'settings'];
   let histAnimT = 0;
   function syncSidebarA11y() {
-    const hidden = app.dataset.view !== 'history';
+    const hidden = app.dataset.view !== 'history' && !(panelMQ.matches && app.dataset.view === 'home');
     if ('inert' in sidebar) sidebar.inert = hidden;
     sidebar.setAttribute('aria-hidden', hidden ? 'true' : 'false');
   }
   const railEl = $('rail'), railScrim = $('rail-scrim');
   function setRail(open) {
     app.classList.toggle('rail-open', open);
-    if ('inert' in railEl) railEl.inert = !open;
+    if ('inert' in railEl) railEl.inert = !open && !desktopMQ.matches;
     document.querySelectorAll('#menu-btn, .rail-open-btn').forEach((b) => b.setAttribute('aria-expanded', String(open)));
     if (open) Back.push('rail', () => setRail(false)); else Back.release('rail');
   }
   setRail(false);
   function showView(v) {
     if (!VIEWS.includes(v)) v = 'home';
+    if (v === 'history' && panelMQ.matches) v = 'home';   // desktop: history already visible
     const prev = app.dataset.view || 'home';
     if (prev !== v) app.dataset.dir = VIEWS.indexOf(v) >= VIEWS.indexOf(prev) ? 'f' : 'b';
     if (v === 'history') { historyList.classList.add('enter-list'); clearTimeout(histAnimT); histAnimT = setTimeout(() => historyList.classList.remove('enter-list'), 1100); }
@@ -4424,6 +4569,8 @@ function getRandomPrompts(count = 4) {
     if (v === 'app') { try { localStorage.setItem('jv_app_seen', '1'); } catch (e) {} app.dataset.appnew = '0'; renderInstall(); }
     if (prev === 'settings' && v !== 'settings') { const c = getChat(); if (!c || !c.messages.length) renderChat(); }
   }
+  const onLayoutMQ = () => { setRail(false); syncSidebarA11y(); if (panelMQ.matches && app.dataset.view === 'history') showView('home'); };
+  [desktopMQ, panelMQ].forEach((m) => { if (m.addEventListener) m.addEventListener('change', onLayoutMQ); else if (m.addListener) m.addListener(onLayoutMQ); });
   function openSidebar() { setRail(!app.classList.contains('rail-open')); }
   function closeSidebar() { setRail(false); if (app.dataset.view === 'history') showView('home'); }
   menuBtn.addEventListener('click', openSidebar);
@@ -7044,6 +7191,102 @@ function getRandomPrompts(count = 4) {
   setTimeout(pruneImgDb, 8000);
   autosize();
   setTimeout(() => { jvReady = true; }, 900);
+})();
+</script>
+<script>
+/* Desktop command deck: sirf padhta hai (localStorage + DOM) aur existing buttons ko click karta hai. App logic ko nahi chhuta. */
+(function () {
+  'use strict';
+  var $ = function (i) { return document.getElementById(i); };
+  var deck = $('deck'), appEl = $('app');
+  if (!deck || !appEl) return;
+  var TIER = { fast: 'Fast', smart: 'Smart', think: 'Thinking' };
+  var MODE = { normal: 'Normal', study: 'Study', coder: 'Coder', funny: 'Funny' };
+  var DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  function read(k, d) { try { var v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } }
+  function pad(n) { return n < 10 ? '0' + n : '' + n; }
+  function setText(id, t) { var e = $(id); if (e && e.textContent !== t) e.textContent = t; }
+  function visible() { return deck.offsetParent !== null; }
+
+  function tickClock() {
+    if (!visible()) return;
+    var d = new Date(), h = d.getHours();
+    $('dk-time').innerHTML = pad(h) + '<i>:</i>' + pad(d.getMinutes());
+    setText('dk-date', DAYS[d.getDay()] + ', ' + d.getDate() + ' ' + MONTHS[d.getMonth()]);
+    $('dk-sec').style.setProperty('--p', ((d.getSeconds() + 1) / 60).toFixed(3));
+    var s = read('jarvis_settings', {}), n = s.name ? ', ' + s.name : '';
+    setText('dk-greet', (h < 5 ? 'Late night' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : h < 21 ? 'Good evening' : 'Good night') + n + '.');
+  }
+  function fmtWhen(at) {
+    var d = new Date(at), now = new Date(), t = pad(d.getHours()) + ':' + pad(d.getMinutes());
+    if (d.toDateString() === now.toDateString()) return t;
+    var tm = new Date(now.getTime() + 864e5);
+    if (d.toDateString() === tm.toDateString()) return 'Tmrw ' + t;
+    return d.getDate() + ' ' + MONTHS[d.getMonth()];
+  }
+  function refresh() {
+    if (!visible()) return;
+    var s = read('jarvis_settings', {});
+    setText('dk-model', TIER[s.tier] || 'Smart');
+    setText('dk-mode', MODE[s.mode] || 'Normal');
+    var v = String(s.voice || 'jarvis'); setText('dk-voice', v.charAt(0).toUpperCase() + v.slice(1));
+    var mem = read('jarvis_memory', []);
+    setText('dk-mem', s.memory === false ? 'Off' : (Array.isArray(mem) ? mem.length : 0) + ' items');
+    setText('dk-chats', String(document.querySelectorAll('#history-list .hist-item').length));
+    setText('dk-core', navigator.onLine ? 'Online' : 'Offline');
+    $('dk-core').classList.toggle('ok', navigator.onLine);
+    var now = Date.now(), rm = read('jarvis_reminders', []);
+    rm = (Array.isArray(rm) ? rm : []).filter(function (r) { return r && Number.isFinite(r.at) && r.at >= now; }).sort(function (a, b) { return a.at - b.at; }).slice(0, 3);
+    var ul = $('dk-rm'), key = rm.map(function (r) { return r.id + r.at + r.t; }).join('|');
+    if (ul.dataset.k !== key) {
+      ul.dataset.k = key; ul.textContent = '';
+      if (!rm.length) { var li = document.createElement('li'); li.className = 'dk-empty'; li.textContent = 'Nothing scheduled. Say “kal 7 baje yaad dilao”.'; ul.appendChild(li); }
+      rm.forEach(function (r) {
+        var li = document.createElement('li'), t = document.createElement('time'), sp = document.createElement('span');
+        t.textContent = fmtWhen(r.at); sp.textContent = String(r.t).slice(0, 80);
+        li.append(t, sp); ul.appendChild(li);
+      });
+    }
+  }
+  function rail() {
+    setText('rf-name', (read('jarvis_settings', {}).name || 'JARVIS').slice(0, 12));
+  }
+  var rt = 0;
+  function soon() { clearTimeout(rt); rt = setTimeout(function () { refresh(); rail(); }, 350); }
+
+  deck.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-dk]'); if (!b) return;
+    var a = b.dataset.dk, ta = $('user-input');
+    if (a === 'voice') $('voice-btn').click();
+    else if (a === 'export') $('export-btn').click();
+    else if (a === 'theme') $('theme-btn').click();
+    else if (a === 'study') { var s = document.querySelector('.rail-btn[data-view="study"]'); if (s) s.click(); }
+    else if (a === 'deep') { var d = document.querySelector('#tools .tool-act[data-act="deep"]'); if (d) d.click(); }
+    else if (a === 'image') {
+      if (!ta.value.trim()) { ta.value = 'Create an image of '; ta.dispatchEvent(new Event('input', { bubbles: true })); }
+      ta.focus(); try { ta.setSelectionRange(ta.value.length, ta.value.length); } catch (x) {}
+    }
+    soon();
+  });
+  // Keyboard: "/" message box, Ctrl+K chat search
+  document.addEventListener('keydown', function (e) {
+    var t = e.target, typing = t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+      var q = $('chat-search');
+      if (q && q.offsetParent !== null) { e.preventDefault(); q.focus(); q.select(); }
+      return;
+    }
+    if (e.key === '/' && !typing && !e.ctrlKey && !e.metaKey && !e.altKey && appEl.dataset.view === 'home' && !document.querySelector('dialog[open]')) {
+      var ta = $('user-input'); if (ta && $('voice').hidden) { e.preventDefault(); ta.focus(); }
+    }
+  });
+  ['click', 'keyup', 'change'].forEach(function (ev) { document.addEventListener(ev, soon, true); });
+  window.addEventListener('online', soon); window.addEventListener('offline', soon);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) { tickClock(); soon(); } });
+  setInterval(tickClock, 1000);
+  setInterval(function () { refresh(); }, 15000);
+  tickClock(); refresh(); rail();
 })();
 </script>
 </body>
