@@ -2449,6 +2449,192 @@ html[data-perf="lite"] .rail-scrim, html[data-perf="lite"] .pk-scrim, html[data-
 html[data-perf="lite"] .pm-crown, html[data-perf="lite"] .pm-badge, html[data-perf="lite"] #app-view[data-state="ready"] .ap-dot { animation: none; }
 html[data-perf="lite"] .hud-b, html[data-perf="lite"] .ring { animation: none; }
 </style>
+<style id="jv-suggest-css">
+/* ===== JARVIS x Apple: "Try this" suggestion card =====
+   Fix: purana .prompt{clip-path:polygon(notch...)} rounded corners ke upar chal raha tha,
+   isi se border + glow kat-ta tha. Ab clip-path hata ke gradient-hairline ring + blue glow. */
+
+/* --- label: HUD lines dono side --- */
+html body .app .qs .prompt-label {
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  margin: 0 0 14px; padding: 0;
+  font: 600 .66rem/1 var(--hud); letter-spacing: .3em; padding-left: .3em; text-transform: uppercase;
+  color: color-mix(in srgb, var(--accent-2) 72%, var(--muted));
+  text-shadow: 0 0 14px color-mix(in srgb, var(--accent) 70%, transparent);
+}
+html body .app .qs .prompt-label::before,
+html body .app .qs .prompt-label::after {
+  content: ""; display: block; flex: 0 0 34px; height: 1px;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--accent-2) 75%, transparent));
+  box-shadow: 0 0 8px color-mix(in srgb, var(--accent) 80%, transparent);
+}
+html body .app .qs .prompt-label::after { transform: scaleX(-1); }
+html body .app .qs .prompt-label .ic {
+  width: 15px; height: 15px; color: var(--accent-2);
+  filter: drop-shadow(0 0 6px var(--accent)) drop-shadow(0 0 12px color-mix(in srgb, var(--accent) 60%, transparent));
+}
+
+/* --- the card --- */
+html body .app .qs .prompt {
+  position: relative; isolation: isolate; overflow: hidden;
+  clip-path: none;                                  /* <- border kat-ne ki asli wajah */
+  border: 0; border-radius: 22px;
+  text-align: left;
+  background:
+    radial-gradient(120% 150% at 0% 0%, color-mix(in srgb, var(--accent) 28%, transparent) 0%, transparent 56%),
+    radial-gradient(90% 130% at 100% 100%, color-mix(in srgb, var(--accent-2) 16%, transparent) 0%, transparent 60%),
+    linear-gradient(160deg, rgba(14, 36, 74, .88), rgba(4, 13, 30, .94));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .18),
+    inset 0 -14px 26px -18px color-mix(in srgb, var(--accent) 55%, transparent),
+    inset 0 0 34px color-mix(in srgb, var(--accent) 10%, transparent),
+    0 0 0 1px color-mix(in srgb, var(--accent) 14%, transparent),
+    0 0 24px -2px color-mix(in srgb, var(--accent) 34%, transparent),
+    0 20px 44px -20px color-mix(in srgb, var(--accent) 75%, transparent);
+  -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
+  transition: transform .38s var(--ease), box-shadow .38s var(--ease);
+}
+@media (max-width: 899px) {
+  html body .app .qs .prompt { min-height: 66px; gap: 12px; padding: 11px 12px 11px 11px; }
+}
+
+/* gradient hairline ring: ek jaisi patli blue line, corners tak poori */
+html body .app .qs .prompt::before {
+  content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none;
+  border-radius: inherit; padding: 1.25px;
+  background: linear-gradient(135deg,
+    var(--accent-2) 0%,
+    color-mix(in srgb, var(--accent) 60%, transparent) 26%,
+    color-mix(in srgb, var(--accent) 14%, transparent) 52%,
+    color-mix(in srgb, var(--accent) 50%, transparent) 78%,
+    var(--accent-2) 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  transition: filter .3s;
+}
+
+/* arc-reactor jaisa light sweep: har ~6s me ek baar border ke upar se guzarta hai */
+html body .app .qs .prompt::after {
+  content: ""; position: absolute; top: -10%; bottom: -10%; left: -55%; width: 40%; z-index: 1; pointer-events: none;
+  background: linear-gradient(100deg, transparent 0%, rgba(255, 255, 255, .09) 42%, color-mix(in srgb, var(--accent-2) 30%, transparent) 54%, transparent 100%);
+  transform: translateX(0) skewX(-18deg);
+  animation: jvSweep 6.8s cubic-bezier(.45, 0, .2, 1) 1.4s infinite;
+}
+@keyframes jvSweep { 0% { transform: translateX(0) skewX(-18deg); } 36%, 100% { transform: translateX(480%) skewX(-18deg); } }
+
+/* icon tile: iOS app-icon style (blue gradient squircle, white glyph, top gloss) */
+html body .app .qs .prompt .p-ic {
+  position: relative; z-index: 3; width: 42px; height: 42px; border-radius: 13px; flex: none;
+  color: #fff;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, .30) 0%, rgba(255, 255, 255, 0) 48%),
+    linear-gradient(165deg, color-mix(in srgb, var(--accent-2) 55%, var(--accent)) 0%, var(--accent) 50%, color-mix(in srgb, var(--accent) 58%, #031640) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .55),
+    inset 0 -1px 0 rgba(0, 24, 70, .4),
+    inset 0 0 0 .5px rgba(255, 255, 255, .2),
+    0 6px 16px -4px color-mix(in srgb, var(--accent) 85%, transparent),
+    0 2px 5px rgba(0, 10, 30, .4);
+}
+html body .app .qs .prompt .p-ic .ic {
+  width: 22px; height: 22px; stroke-width: 1.85;
+  filter: drop-shadow(0 1px 1.5px rgba(0, 20, 70, .5));
+}
+
+/* text */
+html body .app .qs .prompt .p-tx {
+  position: relative; z-index: 3;
+  font-size: .9rem; font-weight: 600; line-height: 1.3; letter-spacing: -.012em; color: var(--text);
+}
+
+/* chevron: chhota glass circle */
+html body .app .qs .prompt .p-go {
+  position: relative; z-index: 3; width: 26px; height: 26px; border-radius: 50%; flex: none;
+  color: var(--accent-2); opacity: .95;
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent-2) 32%, transparent), 0 0 14px -2px color-mix(in srgb, var(--accent) 55%, transparent);
+}
+html body .app .qs .prompt .p-go .ic { width: 14px; height: 14px; stroke-width: 2.6; filter: none; }
+
+/* press / hover */
+html body .app .qs .prompt:active,
+html body .app .qs .prompt:focus-visible {
+  transform: scale(.982);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .22),
+    inset 0 0 40px color-mix(in srgb, var(--accent) 18%, transparent),
+    0 0 0 1px color-mix(in srgb, var(--accent) 22%, transparent),
+    0 0 34px -2px color-mix(in srgb, var(--accent) 55%, transparent),
+    0 12px 30px -16px color-mix(in srgb, var(--accent) 80%, transparent);
+}
+html body .app .qs .prompt:active::before,
+html body .app .qs .prompt:focus-visible::before { filter: brightness(1.35) saturate(1.15); }
+@media (hover: hover) {
+  html body .app .qs .prompt:hover {
+    transform: translateY(-3px);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, .22),
+      inset 0 0 40px color-mix(in srgb, var(--accent) 16%, transparent),
+      0 0 0 1px color-mix(in srgb, var(--accent) 20%, transparent),
+      0 0 34px -2px color-mix(in srgb, var(--accent) 50%, transparent),
+      0 26px 50px -22px color-mix(in srgb, var(--accent) 85%, transparent);
+  }
+  html body .app .qs .prompt:hover::before { filter: brightness(1.3); }
+}
+
+/* --- "Another idea" pill --- */
+html body .app .qs .prompt-refresh {
+  position: relative; gap: 8px; margin: 14px auto 4px; min-height: 34px; padding: 0 15px 0 12px;
+  border: 0; border-radius: 999px;
+  color: var(--text); font-size: .78rem; font-weight: 600; letter-spacing: -.005em;
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--accent) 24%, rgba(10, 26, 58, .86)), rgba(5, 14, 34, .9));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .16),
+    0 0 0 1px color-mix(in srgb, var(--accent) 46%, transparent),
+    0 0 18px -2px color-mix(in srgb, var(--accent) 38%, transparent),
+    0 10px 24px -12px color-mix(in srgb, var(--accent) 85%, transparent);
+  -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
+  transition: transform .25s var(--ease), box-shadow .25s var(--ease);
+}
+html body .app .qs .prompt-refresh .ic {
+  width: 14px; height: 14px; color: var(--accent-2);
+  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--accent) 80%, transparent));
+  transition: transform .55s var(--ease);
+}
+html body .app .qs .prompt-refresh:active { transform: scale(.95); color: var(--text); }
+html body .app .qs .prompt-refresh:active .ic { transform: rotate(180deg); }
+@media (hover: hover) { html body .app .qs .prompt-refresh:hover { color: var(--text); transform: translateY(-1px); } }
+
+/* --- light theme --- */
+html[data-theme="light"] body .app .qs .prompt-label { color: color-mix(in srgb, var(--accent) 80%, #234); text-shadow: none; }
+html[data-theme="light"] body .app .qs .prompt {
+  background:
+    radial-gradient(120% 150% at 0% 0%, color-mix(in srgb, var(--accent) 16%, transparent) 0%, transparent 58%),
+    linear-gradient(160deg, #ffffff, #e9f2ff);
+  box-shadow:
+    inset 0 1px 0 #fff,
+    inset 0 -12px 24px -18px color-mix(in srgb, var(--accent) 40%, transparent),
+    0 0 0 1px color-mix(in srgb, var(--accent) 10%, transparent),
+    0 14px 34px -16px color-mix(in srgb, var(--accent) 55%, transparent),
+    0 2px 8px rgba(30, 60, 120, .08);
+}
+html[data-theme="light"] body .app .qs .prompt::after { background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .85) 48%, transparent); }
+html[data-theme="light"] body .app .qs .prompt-refresh {
+  background: linear-gradient(180deg, #fff, color-mix(in srgb, var(--accent) 10%, #fff));
+  box-shadow: inset 0 1px 0 #fff, 0 0 0 1px color-mix(in srgb, var(--accent) 32%, transparent), 0 10px 22px -12px color-mix(in srgb, var(--accent) 60%, transparent);
+}
+
+/* --- weak phones / reduced motion: sweep band, baaki sab same --- */
+html[data-perf="lite"] .qs .prompt::after { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  html body .app .qs .prompt::after { animation: none; display: none; }
+  html body .app .qs .prompt, html body .app .qs .prompt-refresh, html body .app .qs .prompt-refresh .ic { transition: none; }
+}
+</style>
+
 </head>
 
 <body>
@@ -2508,6 +2694,22 @@ html[data-perf="lite"] .hud-b, html[data-perf="lite"] .ring { animation: none; }
   <symbol id="i-back" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
   <symbol id="i-chevd" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
   <symbol id="i-dots" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.5" fill="currentColor"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><circle cx="12" cy="19" r="1.5" fill="currentColor"/></symbol>
+  <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></symbol>
+  <symbol id="i-briefcase" viewBox="0 0 24 24"><path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/><rect width="20" height="14" x="2" y="6" rx="2"/></symbol>
+  <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></symbol>
+  <symbol id="i-calendar" viewBox="0 0 24 24"><path d="M8 2v4M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></symbol>
+  <symbol id="i-gift" viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></symbol>
+  <symbol id="i-atom" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"/><path d="M20.2 20.2c2.04-2.03.02-7.36-4.5-11.9-4.54-4.52-9.87-6.54-11.9-4.5-2.04 2.03-.02 7.36 4.5 11.9 4.54 4.52 9.87 6.54 11.9 4.5Z"/><path d="M15.7 15.7c4.52-4.54 6.54-9.87 4.5-11.9-2.03-2.04-7.36-.02-11.9 4.5-4.52 4.54-6.54 9.87-4.5 11.9 2.03 2.04 7.36.02 11.9-4.5Z"/></symbol>
+  <symbol id="i-film" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M7 3v18M3 7.5h4M3 12h18M3 16.5h4M17 3v18M17 7.5h4M17 16.5h4"/></symbol>
+  <symbol id="i-dumbbell" viewBox="0 0 24 24"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></symbol>
+  <symbol id="i-cup" viewBox="0 0 24 24"><path d="M6 2v2M10 2v2M14 2v2"/><path d="M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1z"/><path d="M17 11h1.5a2.5 2.5 0 0 1 0 5H17"/></symbol>
+  <symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z"/></symbol>
+  <symbol id="i-drop" viewBox="0 0 24 24"><path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="m19 9-5 5-4-4-3 3"/></symbol>
+  <symbol id="i-flame" viewBox="0 0 24 24"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></symbol>
+  <symbol id="i-mail" viewBox="0 0 24 24"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></symbol>
+  <symbol id="i-plane" viewBox="0 0 24 24"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></symbol>
 </svg>
 
 <div class="app" id="app" data-view="home">
@@ -3825,19 +4027,40 @@ function getRandomPrompts(count = 1) {
     return el;
   }
 
+  const PROMPT_ICON_RULES = [
+    [/alarm|remind|yaad/, 'alarm'],
+    [/python|html|css|script|code|coding|program|javascript|\bsql\b|\bapi\b|\bgit\b|\bbug\b|developer|recursion/, 'code'],
+    [/sleep|neend|bedtime|wind down/, 'moon'],
+    [/\bwater\b|hydrat/, 'drop'],
+    [/stock|\bgst\b|invest|market/, 'chart'],
+    [/\btrip\b|travel|flight/, 'plane'],
+    [/budget|salary|money|income|\bearn\b|saving|\bsave\b/, 'wallet'],
+    [/health|stretch|stress|breath|calm|screen time|relax/, 'heart'],
+    [/workout|fitness|\bgym\b|exercise/, 'dumbbell'],
+    [/\bchai\b|coffee|\btea\b/, 'cup'],
+    [/dinner|khana|recipe|breakfast|lunch|snack|sabzi|kya banau|tiffin|potato|vegetarian|calories/, 'utensils'],
+    [/joke|funny|riddle|trivia|game|roast|mazedaar|\bplay\b|20 questions|challenge/, 'smile'],
+    [/motivat|quote|rough day|inspir/, 'flame'],
+    [/email|\bmail\b/, 'mail'],
+    [/scam|safe online|phishing|password|\bsecurity\b/, 'shield'],
+    [/gift|birthday|\bwish\b/, 'gift'],
+    [/interview|resume|\bcv\b|linkedin|\bboss\b|\bleave\b|professional|business|career/, 'briefcase'],
+    [/movie|\bfilm\b|\bwatch\b/, 'film'],
+    [/phone/, 'phone'],
+    [/\bspace\b|quantum|black hole|photosynthesis|electricity|\bai\b|\bml\b|deep learning|blockchain|sky blue/, 'atom'],
+    [/fact|duniya|world|news|translat|internet/, 'globe'],
+    [/priorit|\bgoal|concentration|\bfocus\b|procrastinat/, 'target'],
+    [/timetable|plan my|plan tomorrow|routine|schedule|habit|pomodoro|step-by-step/, 'calendar'],
+    [/study|english|\bword\b|quiz|\bexams?\b|teach|learn|sikhao|\bbook\b|memory|percentage/, 'book'],
+    [/story|shayari|poem|likho|\bwrite\b|kahani|journal|gratitude/, 'edit'],
+    [/speak|introduction|friend|conversation|message/, 'chat'],
+    [/decide|choose|\bpick\b|between|\bname\b/, 'compass']
+  ];
   function promptIcon(t) {
-    if (IMAGE_PROMPTS.includes(t)) return 'imagine';
+    if (IMAGE_PROMPTS.includes(t)) return 'image';
     const s = t.toLowerCase();
-    if (/alarm|remind|yaad|reminders/.test(s)) return 'alarm';
-    if (/python|html|css|script|code|program|javascript|\bsql\b|\bapi\b|\bgit\b|\bbug\b|developer/.test(s)) return 'code';
-    if (/dinner|khana|recipe|breakfast|lunch|snack|chai|sabzi|banau|tiffin|potato/.test(s)) return 'utensils';
-    if (/joke|funny|riddle|trivia|game|roast|mazedaar|play\b/.test(s)) return 'smile';
-    if (/workout|fitness|health|stretch|sleep|neend|stress|breath|water|diet|calm|wind down/.test(s)) return 'heart';
-    if (/study|timetable|english|word|quiz|exam|teach|learn|sikhao|book/.test(s)) return 'book';
-    if (/email|story|shayari|poem|likho|write|resume|\bcv\b|linkedin|message|kahani|wish/.test(s)) return 'edit';
-    if (/space|fact|duniya|world|news|trip|travel|translate|movie/.test(s)) return 'globe';
-    if (/focus|concentration|motivation|idea|plan|habit|explain|samjhao|how does|how to/.test(s)) return 'bulb';
-    return 'spark';
+    for (const [re, name] of PROMPT_ICON_RULES) if (re.test(s)) return name;
+    return 'bulb';
   }
   function hudTime() { return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); }
   setInterval(() => { document.querySelectorAll('.hs-clock').forEach(e => { e.textContent = hudTime(); }); }, 15000);
