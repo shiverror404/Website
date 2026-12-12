@@ -2378,6 +2378,13 @@ html body #sidebar .empty-list { padding: 48px 20px 8px; text-align: center; fon
   html body #sidebar .hist-item:hover .hist-acts, html body #sidebar .hist-item:focus-within .hist-acts { opacity: 1; pointer-events: auto; }
   html body #sidebar .hist-item:hover .hist-go, html body #sidebar .hist-item:focus-within .hist-go { opacity: 0; }
 }
+/* plain icon (no blue tile) */
+html body #sidebar .hist-title { gap: 14px; padding-left: 16px; }
+html body #sidebar .hist-ic, html body #sidebar .hist-item.active .hist-ic { width: 26px; height: 26px; border-radius: 0; background: none; box-shadow: none; color: var(--muted); }
+html body #sidebar .hist-ic .ic, html body #sidebar .hist-item.active .hist-ic .ic { width: 22px; height: 22px; stroke-width: 1.7; filter: none; }
+html body #sidebar .hist-item.active .hist-ic { color: var(--text); }
+html body #sidebar .hist-item .hist-ic:has(use[href="#i-pin"]) { color: var(--accent); }
+html body #sidebar .hist-item + .hist-item::after { left: 56px; }
 </style>
 </head>
 
@@ -2399,6 +2406,7 @@ html body #sidebar .empty-list { padding: 48px 20px 8px; text-align: center; fon
   <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
   <symbol id="i-retry" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8M21 3v5h-5M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16M8 16H3v5"/></symbol>
   <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 5v14m7-7-7 7-7-7"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></symbol>
   <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 17v5M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></symbol>
   <symbol id="i-edit" viewBox="0 0 24 24"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></symbol>
   <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M10 5H3M12 19H3M14 3v4M16 17v4M21 12h-9M21 19h-5M21 5h-7M8 10v4M8 12H3"/></symbol>
@@ -4016,7 +4024,7 @@ function getRandomPrompts(count = 1) {
       const open = document.createElement('button');
       open.type = 'button'; open.className = 'hist-title';
       if (chat.id === currentChatId) open.setAttribute('aria-current', 'true');
-      const tile = document.createElement('span'); tile.className = 'p-ic hist-ic'; tile.innerHTML = icon(chat.pinned ? 'pin' : 'spark');
+      const tile = document.createElement('span'); tile.className = 'p-ic hist-ic'; tile.innerHTML = icon(chat.pinned ? 'pin' : 'chat');
       const tx = document.createElement('span'); tx.className = 'hist-tx';
       const nm = document.createElement('span'); nm.className = 'hist-name'; nm.textContent = chat.title || 'New Chat';
       const sub = document.createElement('span'); sub.className = 'hist-sub'; sub.textContent = chatPreview(chat);
