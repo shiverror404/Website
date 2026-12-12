@@ -225,6 +225,65 @@ body{background:radial-gradient(900px 520px at 75% -10%,rgba(31,200,255,.14),tra
 ::-webkit-scrollbar{width:6px;height:6px}::-webkit-scrollbar-thumb{background:rgba(31,200,255,.4);border-radius:6px}
 </style>
 <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+
+<style id="jarvis-ironman-admin">
+:root {
+ --bg:#070305;--panel:#15090c;--panel2:#210d12;--line:rgba(244,197,66,.22);
+ --tx:#fff3df;--mut:#c29b88;--blue:#e32636;--purple:#f4c542;
+ --green:#56d6a0;--orange:#f4c542;--red:#ff5967;
+}
+html,body { background:#070305; }
+body {
+ background:
+  radial-gradient(900px 500px at 75% -10%,rgba(227,38,54,.16),transparent 60%),
+  radial-gradient(650px 420px at 0% 100%,rgba(244,197,66,.07),transparent 60%),
+  #070305;
+}
+.card { background:linear-gradient(155deg,rgba(39,14,19,.96),rgba(15,7,9,.98));border-color:rgba(244,197,66,.22);box-shadow:0 12px 36px rgba(0,0,0,.38),inset 0 1px rgba(255,255,255,.025); }
+.btn { border-color:rgba(244,197,66,.25);background:rgba(227,38,54,.10); }
+.btn.pri { background:linear-gradient(120deg,#f4c542,#e32636);border-color:#f4c542;color:#210407; }
+.side { background:linear-gradient(180deg,#210b10,#090406);border-right-color:rgba(244,197,66,.30); }
+.brand .logo,.logo { border-color:#f4c542;color:#f4c542;box-shadow:0 0 30px rgba(227,38,54,.35),inset 0 0 18px rgba(244,197,66,.16); }
+.brand b,.lg h1 { color:#f4c542; }
+.nav { color:#d9b9a8; }
+.nav.on { color:#fff4df;background:linear-gradient(90deg,rgba(227,38,54,.28),rgba(244,197,66,.09));box-shadow:inset 3px 0 #f4c542,inset 0 0 0 1px rgba(244,197,66,.16); }
+.search,.date,.lg input,.field textarea { background:rgba(13,6,8,.88);border-color:rgba(244,197,66,.22); }
+.live { color:#56d6a0; }
+.stat { background:linear-gradient(145deg,rgba(39,13,18,.96),rgba(14,7,9,.98)); }
+.stat .ic { background:rgba(227,38,54,.15);color:#f4c542; }
+th { color:#d8b6a3; }
+.banner { color:#f4c542;background:rgba(244,197,66,.09);border-color:rgba(244,197,66,.35); }
+.toast { background:#260d12;border-color:rgba(244,197,66,.35); }
+@media (min-width: 1200px) {
+ .app { grid-template-columns:270px minmax(0,1fr); }
+ .side { padding:26px 18px;gap:9px; }
+ .brand { padding:8px 0 22px;margin-bottom:12px;border-bottom:1px solid rgba(244,197,66,.16); }
+ .brand .logo { width:92px;height:92px;font-size:40px; }
+ .brand b { font-size:27px;letter-spacing:.10em; }
+ .nav { padding:14px 16px;border-radius:13px;font-size:14px; }
+ .main { padding:24px clamp(24px,3vw,54px) 48px; }
+ .top { margin-bottom:26px; }
+ .hello h1 { font-size:30px;letter-spacing:-.03em; }
+ .stats { gap:18px;margin-bottom:18px; }
+ .stat { min-height:132px;padding:22px; }
+ .stat .n { font-size:34px; }
+ .row2 { grid-template-columns:minmax(0,1.8fr) minmax(300px,1fr);gap:18px;margin-bottom:18px; }
+ .row3 { gap:18px; }
+ .card { padding:22px; }
+}
+@media (min-width: 1600px) {
+ .app { grid-template-columns:290px minmax(0,1fr); }
+ .main { max-width:1800px;width:100%;margin-inline:auto; }
+}
+@media (max-width:900px) {
+ .side { background:linear-gradient(180deg,#210b10,#090406); }
+ .main { padding-top:14px; }
+}
+@media (prefers-reduced-motion:reduce) {
+ *,*::before,*::after { transition-duration:.01ms!important;animation-duration:.01ms!important; }
+}
+</style>
+
 </head>
 <body>
 <div id="login" hidden>

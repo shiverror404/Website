@@ -30,7 +30,7 @@
       if (t !== 'light' && t !== 'dark') t = 'dark';   // default hamesha dark (system theme ignore)
       document.documentElement.setAttribute('data-theme', t);
       var st = JSON.parse(localStorage.getItem('jarvis_settings') || '{}');
-      if (st.accent && st.accent !== 'cyan') document.documentElement.setAttribute('data-accent', st.accent);
+      if (st.accent && st.accent !== 'cyan') document.documentElement.setAttribute('data-accent', st.accent); else document.documentElement.setAttribute('data-accent', 'ironman');
       document.getElementById('meta-theme').setAttribute('content', t === 'light' ? '#f2f6fb' : (st.accent === 'ironman' ? '#080204' : '#020711'));
     } catch (e) {}
   })();
@@ -1811,7 +1811,83 @@ html:not([data-accent="ironman"]) .prose ol li::marker,html:not([data-accent="ir
 </style><style id="follow-css">
 /* stream ke dauran browser ka apna smooth-scroll band: hum khud frame-by-frame glide karte hain */
 .messages.following { scroll-behavior: auto !important; overflow-anchor: none; }
-</style></head>
+</style>
+<style id="jarvis-ironman-desktop">
+/* JARVIS IRON MAN HUD — visual layer only; app behaviour remains unchanged */
+:root {
+  --bg:#070305; --surface:#12090b; --surface-2:#1d0d10; --line:#572027;
+  --text:#fff3df; --muted:#c29b88; --accent:#e32636; --accent-2:#f4c542;
+  --on-accent:#250407; --user-bg:#8f111c;
+  --glow-soft:rgba(227,38,54,.16); --glow:rgba(227,38,54,.34);
+  --glow-strong:rgba(244,197,66,.42); --edge:rgba(244,197,66,.5);
+  --panel:linear-gradient(160deg,#251014,#0b0507);
+}
+html[data-theme="dark"] body {
+  background:
+    radial-gradient(ellipse at 78% 5%,rgba(227,38,54,.14),transparent 36%),
+    radial-gradient(ellipse at 25% 90%,rgba(244,197,66,.07),transparent 42%),
+    #070305;
+}
+html[data-accent="ironman"] {
+  --bg:#070305; --surface:#12090b; --surface-2:#1d0d10; --line:#572027;
+  --text:#fff3df; --muted:#c29b88; --accent:#e32636; --accent-2:#f4c542;
+  --on-accent:#250407; --user-bg:#8f111c;
+  --glow-soft:rgba(227,38,54,.16); --glow:rgba(227,38,54,.34);
+  --glow-strong:rgba(244,197,66,.42); --edge:rgba(244,197,66,.5);
+}
+.card,.field,.composer-inner,.topbar,.sidebar,.page-card,.tool-card {
+  border-color:color-mix(in srgb,var(--accent-2) 26%,var(--line));
+}
+.btn-primary,.send,.voice-cta { background:linear-gradient(135deg,#f4c542,#e32636)!important;color:#210407!important; }
+.rail { border-right-color:rgba(244,197,66,.45); }
+.rail-btn.active,.rail-btn[aria-current="page"] {
+  color:#fff2d0!important;
+  background:linear-gradient(90deg,rgba(227,38,54,.24),rgba(244,197,66,.10))!important;
+  box-shadow:inset 3px 0 #f4c542,0 0 22px rgba(227,38,54,.10);
+}
+.avatar,.orb .avatar { border-color:rgba(244,197,66,.75); }
+.messages { scrollbar-color:#87303a transparent; }
+.composer-inner:focus-within { border-color:#f4c542!important; box-shadow:0 0 0 3px rgba(244,197,66,.10),0 12px 34px rgba(0,0,0,.28); }
+button:focus-visible,input:focus-visible,textarea:focus-visible { outline-color:#f4c542; }
+
+/* Desktop: real two-panel workspace — history stays beside the live conversation. */
+@media (min-width: 1100px) {
+  .app[data-view="home"] { grid-template-columns:76px minmax(0,1fr); }
+  .app[data-view="home"] > .stage {
+    display:grid; grid-template-columns:minmax(245px,290px) minmax(0,1fr);
+    min-width:0; min-height:0; gap:0;
+  }
+  .app[data-view="home"] > .stage > .sidebar {
+    display:flex!important; width:auto; max-width:none; min-width:0; height:100%;
+    border-right:1px solid rgba(244,197,66,.24);
+    background:linear-gradient(180deg,rgba(35,12,16,.98),rgba(12,6,8,.98));
+    box-shadow:inset -1px 0 rgba(227,38,54,.10);
+  }
+  .app[data-view="home"] > .stage > .main {
+    display:flex!important; width:100%; max-width:none; min-width:0; height:100%;
+    margin:0; background:linear-gradient(135deg,rgba(26,8,12,.25),transparent 45%);
+  }
+  .app[data-view="home"] > .stage > .main .column { max-width:1050px; }
+  .app[data-view="home"] > .stage > .main .topbar { margin-inline:24px; }
+  .app[data-view="home"] > .stage > .main .composer { padding-inline:clamp(24px,4vw,64px); }
+  .app[data-view="home"] > .stage > .main .messages { padding-inline:clamp(18px,3vw,48px); }
+  .app[data-view="home"] #close-sidebar { display:none; }
+  .app[data-view="home"] #menu-btn { display:none; }
+  .app[data-view="home"] .sidebar .pbody { padding-inline:16px; }
+}
+@media (min-width: 1500px) {
+  .app[data-view="home"] > .stage { grid-template-columns:310px minmax(0,1fr); }
+  .app[data-view="home"] > .stage > .main .column { max-width:1160px; }
+}
+@media (max-width:1099px) {
+  .app[data-view="home"] > .stage > .sidebar { display:none; }
+}
+@media (prefers-reduced-motion:reduce) {
+  *,*::before,*::after { scroll-behavior:auto!important; animation-duration:.01ms!important; transition-duration:.01ms!important; }
+}
+</style>
+
+</head>
 <body>
 <div class="splash" id="splash" aria-hidden="true"><div class="boot-reactor"><img src="logo.png" alt=""></div><span>JARVIS</span><i class="boot-bar"></i><small id="boot-msg">Starting up</small></div>
 <script>(function(){var s=document.getElementById('splash');try{if(sessionStorage.getItem('jv_splash')||matchMedia('(prefers-reduced-motion: reduce)').matches){s.remove();return;}sessionStorage.setItem('jv_splash','1');}catch(e){}setTimeout(function(){var m=document.getElementById('boot-msg');if(m){m.textContent='Online';m.classList.add('on');}},950);setTimeout(function(){s.classList.add('out');},1250);setTimeout(function(){s.remove();},1650);})();</script>

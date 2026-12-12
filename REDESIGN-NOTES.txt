@@ -1,0 +1,11 @@
+JARVIS UI REDESIGN
+
+Updated files:
+- index.html: Iron Man red/gold HUD theme; desktop history + chat split layout.
+- admin.html: Iron Man admin dashboard styling and improved wide-screen spacing.
+- sw.js: cache version bumped so deployed clients fetch the updated UI.
+
+Backend files (main.py, live.py, requirements.txt) and manifest.webmanifest are included unchanged.
+
+Deploy the contents of this folder to the same locations as your existing project files.
+No API keys, passwords, or environment secrets are included in this bundle.
