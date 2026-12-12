@@ -1771,6 +1771,9 @@ html:not([data-accent="ironman"]) .prose ol li::marker,html:not([data-accent="ir
 .prose .wf { display: inline-block; animation: wfIn .38s cubic-bezier(.22,.8,.3,1) both; will-change: opacity, transform; }
 @keyframes wfIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .prose .wf { animation: none; } }
+</style><style id="follow-css">
+/* stream ke dauran browser ka apna smooth-scroll band: hum khud frame-by-frame glide karte hain */
+.messages.following { scroll-behavior: auto !important; overflow-anchor: none; }
 </style></head>
 <body>
 <div class="splash" id="splash" aria-hidden="true"><div class="boot-reactor"><img src="logo.png" alt=""></div><span>JARVIS</span><i class="boot-bar"></i><small id="boot-msg">Starting up</small></div>
@@ -2965,7 +2968,52 @@ function getRandomPrompts(count = 4) {
     else scrollToBottom(false);
   }
 
+  // ---- Auto-follow: stream ke saath screen neeche khud glide karti hai ----
+  // Har frame (rAF) par ek hi baar layout padhte hain, exponential ease se scroll karte hain (frame-rate se independent).
+  // User ungli/wheel se upar jaye to follow ruk jata hai; wapas neeche aate hi dobara chalu.
+  const follow = (() => {
+    const el = messagesEl;
+    let live = false, stuck = true, raf = 0, last = 0, lastSet = -1, touching = false;
+    const dist = () => el.scrollHeight - el.scrollTop - el.clientHeight;
+    const stop = () => { raf = 0; last = 0; el.classList.remove('following'); };
+    const frame = (t) => {
+      raf = 0;
+      const dt = Math.min(50, last ? t - last : 16); last = t;
+      if (stuck && !touching) {
+        const d = dist();
+        if (d > 0.5) {
+          let step = reduceMotion ? d : Math.max(d * (1 - Math.exp(-dt / 105)), Math.min(d, 0.6));
+          if (d > 900) step = d - 500;                       // bahut bada ghap (bada code/table): jaldi paas aao, phir glide
+          const before = el.scrollTop;
+          el.scrollTop = before + step;
+          if (el.scrollTop === before) el.scrollTop = before + 1;   // iOS integer rounding
+          lastSet = el.scrollTop;
+        }
+      }
+      if (live || (stuck && !touching && dist() > 1)) raf = requestAnimationFrame(frame);
+      else stop();
+    };
+    const run = () => { if (!raf) { el.classList.add('following'); raf = requestAnimationFrame(frame); } };
+    el.addEventListener('scroll', () => {
+      if (Math.abs(el.scrollTop - lastSet) < 2) return;     // humne khud kiya, ignore
+      stuck = dist() < 70;
+      if (stuck && (live || raf)) run();
+    }, { passive: true });
+    el.addEventListener('touchstart', () => { touching = true; }, { passive: true });
+    const release = () => { touching = false; if (stuck && (live || dist() > 1)) run(); };
+    el.addEventListener('touchend', release, { passive: true });
+    el.addEventListener('touchcancel', release, { passive: true });
+    el.addEventListener('wheel', (e) => { if (e.deltaY < 0) stuck = false; }, { passive: true });
+    return {
+      begin() { live = true; stuck = dist() < 280; last = 0; if (stuck) run(); },
+      kick() { live = true; if (stuck) run(); },            // naya text aaya
+      end() { live = false; if (stuck) run(); },            // bachi hui doori tak glide karke ruk jao
+      stick() { stuck = true; }
+    };
+  })();
+
   function scrollToBottom(smooth) {
+    follow.stick();
     requestAnimationFrame(() => {
       messagesEl.scrollTo({ top: messagesEl.scrollHeight, behavior: smooth && !reduceMotion ? 'smooth' : 'auto' });
     });
@@ -4470,7 +4518,6 @@ function getRandomPrompts(count = 4) {
     const draw = (full) => {
       timer = 0;
       if (!body) return;
-      const stick = messagesEl.scrollHeight - messagesEl.scrollTop - messagesEl.clientHeight < 140;
       if (full === true) {
         const open = countFences(acc) % 2;
         body.innerHTML = renderMarkdown(open ? acc + '\n```' : acc);
@@ -4494,10 +4541,11 @@ function getRandomPrompts(count = 4) {
         body.insertAdjacentHTML('beforeend', renderMarkdown(countFences(tail) % 2 ? tail + '\n```' : tail, true));
         fadePass(body.childNodes[stableNodes], stableWords);
       }
-      if (stick) messagesEl.scrollTop = messagesEl.scrollHeight;
+      if (full !== true) follow.kick();
     };
     const schedule = () => { if (!timer) timer = setTimeout(draw, 50); };
     const finish = () => {
+      follow.end();
       if (timer) { clearTimeout(timer); timer = 0; }
       if (!acc) { if (rcard) { clearInterval(rcard.tick); rcard.d.remove(); rcard = null; } return; }
       if (srcMap) acc = linkCites(acc, srcMap);
@@ -4533,7 +4581,7 @@ function getRandomPrompts(count = 4) {
           if (j.t) {
             if (!el && chatId === currentChatId) {
               el = buildMessage({ role: 'bot', content: '' }, true);
-              el.classList.add('streaming');
+              el.classList.add('streaming'); follow.begin();
               body = el.querySelector('.prose');
               const empty = thread.querySelector('.empty'); if (empty) empty.remove();
               thread.appendChild(el);
