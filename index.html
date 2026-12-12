@@ -2,7 +2,7 @@
 <html lang="en" data-theme="dark">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>JARVIS AI</title>
 <meta name="description" content="JARVIS AI is a personal assistant you can talk to in Hindi, English or Hinglish.">
 <meta name="color-scheme" content="dark light">
@@ -2318,7 +2318,22 @@ html:not([data-accent="ironman"]) .prose ol li::marker,html:not([data-accent="ir
   .sheet-item, .att-row { border-radius: 16px; letter-spacing: -.012em; }
   .s-row:focus-visible, .pk-opt:focus-visible { outline-offset: -2px; border-radius: 12px; }
   @media (prefers-reduced-motion: reduce) { .chip-btn, .btn, .s-row, .mode-chips button { transition: none; } }
-  </style></head>
+  </style><style id="fix-css">
+/* keyboard khulne par app ki height visible area jitni rahe, taaki upar ke messages screen se bahar na jaayein */
+html body .app { height: var(--vvh, 100dvh); }
+/* message box: thoda chota (phone) */
+@media (max-width: 899px) {
+  html body .app .field { padding: 4px; }
+  html body .app .field textarea { padding: 10px 6px; }
+  html body .app .field .tool,
+  html body .app .field .tool.plus { width: 42px; height: 42px; }
+  html body .app .field .tool .ic,
+  html body .app .field .tool.plus .ic { width: 21px; height: 21px; }
+  html body .app .field .send { width: 42px; height: 42px; }
+  html body .app .field .send .ic { width: 20px; height: 20px; }
+}
+</style>
+</head>
 
 <body>
 <div class="splash" id="splash" aria-hidden="true"><div class="boot-reactor"><img src="logo.png" alt=""></div><span>JARVIS</span><i class="boot-bar"></i><small id="boot-msg">Starting up</small></div>
@@ -3855,6 +3870,30 @@ function getRandomPrompts(count = 1) {
     });
   }, { passive: true });
   jumpBtn.addEventListener('click', () => scrollToBottom(true));
+
+  // ---- Keyboard fix: keyboard khulne par app sirf visible area me rahe (header + pehle messages gayab na hon) ----
+  (function () {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const root = document.documentElement;
+    let nearBottom = true, raf = 0;
+    messagesEl.addEventListener('scroll', () => {
+      nearBottom = messagesEl.scrollHeight - messagesEl.scrollTop - messagesEl.clientHeight < 80;
+    }, { passive: true });
+    const sync = () => {
+      raf = 0;
+      if (vv.scale > 1.02) return;                      // pinch-zoom me chhedna nahi
+      root.style.setProperty('--vvh', Math.round(vv.height) + 'px');
+      if (window.scrollY || vv.offsetTop) window.scrollTo(0, 0);
+      if (app.scrollTop) app.scrollTop = 0;
+      if (nearBottom) messagesEl.scrollTo({ top: messagesEl.scrollHeight, behavior: 'instant' });
+    };
+    const queue = () => { if (!raf) raf = requestAnimationFrame(sync); };
+    vv.addEventListener('resize', queue);
+    vv.addEventListener('scroll', queue);
+    input.addEventListener('focus', () => { setTimeout(queue, 120); setTimeout(queue, 400); });
+    queue();
+  })();
 
   let retryAction = null;
   function clearError() { errorSlot.replaceChildren(); retryAction = null; }
