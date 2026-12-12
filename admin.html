@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#dde1ea">
 <title>JARVIS Admin Panel</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Sora:wght@600;700;800&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#050a17;--panel:#0a1226;--panel2:#0d1730;--line:rgba(70,130,255,.18);--tx:#e8eefc;--mut:#7f8db0;--blue:#7c6cf0;--purple:#8b5cf6;--green:#22c55e;--orange:#f59e0b;--red:#ef4444;--r:16px}
 *{box-sizing:border-box;margin:0}
@@ -345,6 +345,23 @@ td .id{color:var(--mut)}
  .main{padding:14px 12px 40px}.top{gap:8px}.search{max-width:none}.search kbd{display:none}
 }
 @media(max-width:560px){.stat{padding:14px;min-height:104px}.stat .n{font-size:22px}.stat .ic{width:36px;height:36px;top:12px;right:12px;font-size:17px;border-radius:12px}.stat .l{padding-right:42px}.live{display:none}}
+
+/* ===== round logo + OWNER ===== */
+.logo,.av,.npv .ic2{border-radius:50%!important;aspect-ratio:1;overflow:hidden;padding:0;border:2px solid rgba(255,255,255,.95)!important;box-shadow:0 8px 22px rgba(70,60,160,.28),0 0 0 4px rgba(255,255,255,.35)}
+.logo.img,.av.img,.npv .ic2.img{background:#0a0d18}
+.logo img,.av img,.npv .ic2 img{width:100%;height:100%;object-fit:cover;display:block;border-radius:50%}
+.lg .logo{width:92px;height:92px;margin-bottom:14px}
+.brand .logo{width:44px;height:44px;box-shadow:0 6px 16px rgba(70,60,160,.25),0 0 0 3px rgba(255,255,255,.35)}
+.av{width:38px;height:38px;font:700 15px Sora,Inter,sans-serif;box-shadow:0 4px 12px rgba(70,60,160,.25)}
+.adm span{display:inline!important;font:700 13px Sora,Inter,sans-serif;letter-spacing:.14em;color:#1f2335}
+.hello h1{font-family:Sora,Inter,sans-serif;font-weight:700;letter-spacing:-.01em}
+.lg h1{font-family:Sora,Inter,sans-serif;letter-spacing:.06em}
+@media(max-width:560px){#logout{display:none}.adm{padding-right:12px}.adm span{font-size:12px;letter-spacing:.1em}.hello h1{font-size:19px}}
+
+/* logo already has its own ring: show it whole, no extra border */
+.logo.img,.av.img,.npv .ic2.img{border:0!important;background:#02050d;box-shadow:0 10px 26px rgba(31,120,255,.35),0 0 0 3px rgba(255,255,255,.55)}
+.logo.img img,.av.img img,.npv .ic2.img img{transform:scale(1.025)}
+.brand .logo.img{box-shadow:0 6px 16px rgba(31,120,255,.32),0 0 0 2px rgba(255,255,255,.6)}
 </style>
 </head>
 <body>
@@ -378,13 +395,13 @@ td .id{color:var(--mut)}
       <label class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="q" placeholder="Search users…"><kbd>Ctrl K</kbd></label>
       <span class="live" id="live"><i></i><span id="live-t">Live</span></span>
       <button class="btn" id="refresh" title="Refresh">⟳</button>
-      <div class="adm"><div class="av">A</div><span>Admin</span></div>
+      <div class="adm"><div class="av" data-logo>O</div><span>OWNER</span></div>
       <button class="btn sm" id="logout">Logout</button>
     </div>
     <div class="banner" id="maint-banner" hidden>Maintenance mode is ON. Users cannot chat right now.</div>
 
     <section id="v-dash">
-      <div class="hello"><div class="t"><h1>Welcome back, Admin! 👋</h1><p>Here is what is happening with JARVIS today.</p></div><div class="date" id="date"></div></div>
+      <div class="hello"><div class="t"><h1>Welcome back, OWNER! 👋</h1><p>Here is what is happening with JARVIS today.</p></div><div class="date" id="date"></div></div>
       <div class="stats" id="stats"></div>
       <div class="card" id="plat-card" style="margin-bottom:14px">
         <div class="hd"><h3>Web vs App Users</h3><span id="plat-sum" style="color:var(--mut);font-size:.85rem"></span></div>
@@ -534,7 +551,7 @@ td .id{color:var(--mut)}
   }
 
   // logo: logo.png ho to wahi, warna J
-  document.querySelectorAll('[data-logo]').forEach((s) => { const i = new Image(); i.alt = ''; i.onload = () => { s.textContent = ''; s.appendChild(i); }; i.src = 'logo.png'; });
+  document.querySelectorAll('[data-logo]').forEach((s) => { const i = new Image(); i.alt = ''; i.onload = () => { s.textContent = ''; s.classList.add('img'); s.appendChild(i); }; i.src = 'logo.png'; });
   $('date').textContent = new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
 
   function showLogin(msg) { $('dash').hidden = true; $('login').hidden = false; $('login-err').textContent = msg || ''; clearInterval(timer); $('pw').focus(); }
