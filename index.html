@@ -1974,6 +1974,25 @@ html:not([data-accent="ironman"]) .prose ol li::marker,html:not([data-accent="ir
   /* 1500+: full panel like the reference */
   @media (min-width:1500px){.app{--rail:290px}}
   @media (prefers-reduced-motion:reduce){.rail-pro .rail-arrow{transition:none}}
+  
+  /* ===== Apple-style frosted glass (sidebar v13, no logo) ===== */
+  .app > .rail,.app.rail-open > .rail{background:linear-gradient(155deg,rgba(255,255,255,.18),rgba(255,255,255,.04) 42%,rgba(255,255,255,.09)),color-mix(in srgb,var(--surface) 34%,transparent);
+    -webkit-backdrop-filter:blur(46px) saturate(190%) brightness(1.1);backdrop-filter:blur(46px) saturate(190%) brightness(1.1);
+    border:1px solid rgba(255,255,255,.22);box-shadow:0 32px 80px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.4),inset 0 -1px 0 rgba(255,255,255,.07),inset 0 0 0 .5px rgba(255,255,255,.12)}
+  html[data-theme="light"] .app > .rail,html[data-theme="light"] .app.rail-open > .rail{background:linear-gradient(155deg,rgba(255,255,255,.75),rgba(255,255,255,.4)),color-mix(in srgb,var(--surface) 30%,transparent);border-color:rgba(255,255,255,.85);box-shadow:0 24px 60px rgba(40,60,100,.18),inset 0 1px 0 #fff}
+  .rail-head{padding:4px 10px 0;margin-bottom:20px;justify-content:flex-start}
+  .rail-word{display:inline-flex;align-items:baseline;font-family:var(--display,inherit);font-size:1.7rem;font-weight:700;letter-spacing:-.015em;color:var(--text)}
+  .rail-word b{font-weight:inherit}
+  .rail-search{height:46px;border-radius:13px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.14);box-shadow:inset 0 1px 0 rgba(255,255,255,.12)}
+  .rail-label{padding:0 12px 8px;font-weight:600;font-size:.78rem;letter-spacing:.02em}
+  .app > .rail .rail-btn{height:46px;min-height:46px;border-radius:13px;font-size:1rem}
+  .app > .rail .rail-btn.active{background:rgba(255,255,255,.17);box-shadow:inset 0 0 0 1px rgba(255,255,255,.18),inset 0 1px 0 rgba(255,255,255,.25),0 4px 14px rgba(0,0,0,.18);color:var(--text)}
+  .app > .rail .rail-btn.active .ic{filter:none;color:var(--accent-2)}
+  .app > .rail .rail-btn.active::before{display:none}
+  .rail-badge{background:rgba(255,255,255,.2);color:var(--text);box-shadow:none;font-weight:650}
+  .rail-bottom{border-top:1px solid rgba(255,255,255,.14)}
+  .app > .rail .rail-pro{background:rgba(255,255,255,.09);box-shadow:inset 0 0 0 1px rgba(255,255,255,.13)}
+  @media (min-width:900px) and (max-width:1499px){.rail-word span{display:none}.rail-head{justify-content:center;padding:0;margin-bottom:16px}.rail-word{font-size:1.9rem}}
   </style></head>
 <body>
 <div class="splash" id="splash" aria-hidden="true"><div class="boot-reactor"><img src="logo.png" alt=""></div><span>JARVIS</span><i class="boot-bar"></i><small id="boot-msg">Starting up</small></div>
@@ -2037,7 +2056,7 @@ html:not([data-accent="ironman"]) .prose ol li::marker,html:not([data-accent="ir
 
   <div class="rail-scrim" id="rail-scrim"></div>
   <nav class="rail" id="rail" aria-label="Main navigation">
-    <div class="rail-head"><div class="rail-brand" aria-hidden="true"><img src="logo.png" alt="" onerror="this.parentNode.textContent='J'"></div><span class="rail-word">JARVIS</span></div>
+    <div class="rail-head"><span class="rail-word"><b>J</b><span>ARVIS</span></span></div>
     <button class="rail-search" id="rail-search" type="button" title="Search chats" aria-label="Search chats"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg><span>Search</span></button>
     <div class="rail-label">Menu</div>
     <div class="rail-group">
