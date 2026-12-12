@@ -1720,8 +1720,8 @@ html:not([data-accent="ironman"]) .prose ol li::marker,html:not([data-accent="ir
   html[data-theme="light"] body .msg-bot .prose a, html[data-theme="light"] .msg-bot .prose a { color: var(--accent); }
 
   /* highlighter: ==important phrase== */
-  html body .msg-bot .prose mark { color: inherit; font-weight: 600; padding: 0 .14em; border-radius: 3px;
-    background: linear-gradient(transparent 56%, color-mix(in srgb, var(--hl) 52%, transparent) 56%); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+  html body .msg-bot .prose mark { color: inherit; font-weight: inherit; padding: 0; border-radius: 0;
+    background: none; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 
   /* headings */
   html body .msg-bot .prose h2, html body .msg-bot .prose h3, html body .msg-bot .prose h4 {
@@ -3726,7 +3726,7 @@ function getRandomPrompts(count = 1) {
       .replace(/\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>')
       .replace(/(^|[\s(])(https?:\/\/[^\s<)]+)/g, '$1<a href="$2" target="_blank" rel="noopener noreferrer">$2</a>')
       .replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>')
-      .replace(/==([^=\n]+)==/g, '<mark>$1</mark>')
+      .replace(/==([^=\n]+)==/g, '$1')
       .replace(/~~([^~\n]+)~~/g, '<del>$1</del>')
       .replace(/(^|[^*\w])\*([^*\n]+)\*(?!\*)/g, '$1<em>$2</em>');
   }
