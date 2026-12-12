@@ -149,6 +149,12 @@ MAX_DOC_CHARS = 14000
 # Model tiers (app ki Settings > AI model): fast = sabse tez, smart = roz ke liye best, think = mushkil sawal
 FAST_MODEL = os.getenv("FAST_MODEL", "llama-3.3-70b-versatile")
 VISION_FALLBACK2 = os.getenv("VISION_FALLBACK2", "meta-llama/llama-4-scout-17b-16e-instruct")
+# Chat ke andar model picker: fast = JARVIS LITE, smart = JARVIS IRON, think = JARVIS WEB. Default = fast.
+TIERS = ("fast", "smart", "think")
+TIER_NAMES = {"fast": "JARVIS LITE", "smart": "JARVIS IRON", "think": "JARVIS WEB"}
+DEFAULT_TIER = os.getenv("DEFAULT_TIER", "fast").strip().lower()
+if DEFAULT_TIER not in TIERS:
+    DEFAULT_TIER = "fast"
 
 BOT_NAME = "JARVIS"
 BOT_FULL_NAME = ident.BOT_FULL_NAME  # "JARVIS 1.3"
@@ -332,7 +338,7 @@ class ChatRequest(BaseModel):
     voice: bool = False  # True = voice mode, jawab bolkar sunaya jayega
     platform: str = ""  # "app" = installed PWA, "web" = browser tab
     memory: list = []   # user ki device par saved yaadein (server par save NAHI hoti)
-    tier: str = "smart"   # fast | smart | think
+    tier: str = DEFAULT_TIER   # fast (JARVIS LITE) | smart (JARVIS IRON) | think (JARVIS WEB)
     custom: str = ""      # user ki Custom instructions (Settings)
     docs: list = []       # attached files: [{"name": "...", "text": "..."}]
 
@@ -705,8 +711,10 @@ def clean_images(req) -> list:
             raise ValueError("Unsupported photo format. Please use JPG, PNG or WEBP.")
     return imgs
 
-def models_and_variants(has_images: bool, mode: str = "normal", voice: bool = False, tier: str = "smart"):
+def models_and_variants(has_images: bool, mode: str = "normal", voice: bool = False, tier: str = DEFAULT_TIER):
     """(models, extra-params) ki list. Pehle extras ke saath try, 400/404 aaye to bina extras ke."""
+    if tier not in TIERS:
+        tier = DEFAULT_TIER
     if has_images:
         models = []
         for m in (VISION_MODEL, VISION_FALLBACK, VISION_FALLBACK2):
@@ -987,7 +995,7 @@ def use_fast_model(req) -> bool:
     """Chhote/casual message, voice ya Fast tier: halka tez model (1 sec). Mushkil sawal: Hydrogen (best)."""
     if req.images or req.docs:
         return False
-    tier = req.tier if req.tier in ("fast", "smart", "think") else "smart"
+    tier = req.tier if req.tier in TIERS else DEFAULT_TIER
     if tier == "think" or req.mode in ("coder", "study"):
         return False
     if tier == "fast" or req.voice:
@@ -1009,7 +1017,7 @@ def health():
     # UptimeRobot (free) HEAD request bhejta hai: pehle sirf GET tha, isliye 405 aata. Ab dono chalte hain. DB ko nahi chhuta = bahut halka.
     return {"status": "ok", "bot": BOT_NAME, "stream": True, "research": RESEARCH_ENABLED, "image": image_providers_ready(),
             "stt": bool(GROQ_API_KEY), "tts": edge_tts is not None, "tts_backup": True,
-            "tiers": ["fast", "smart", "think"], "version": ident.BOT_VERSION,
+            "tiers": list(TIERS), "tier_names": TIER_NAMES, "default_tier": DEFAULT_TIER, "version": ident.BOT_VERSION,
             "ai": bool(PRIMARY_CHAIN or GROQ_API_KEY)}
 
 def tidy(text: str, voice: bool = False) -> str:
@@ -1085,7 +1093,7 @@ def build_payload(req: ChatRequest):
         messages.append({"role": "user", "content": user_text})
 
     tokens = max(MAX_TOKENS, 3000) if mode == "coder" else MAX_TOKENS
-    tier = req.tier if req.tier in ("fast", "smart", "think") else "smart"
+    tier = req.tier if req.tier in TIERS else DEFAULT_TIER
     if tier == "think" and not req.voice:
         tokens = max(tokens, THINK_TOKENS)
     elif tier == "fast" and not req.voice and mode != "coder":

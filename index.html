@@ -2690,6 +2690,30 @@ html .prose .callout:has(>.co-b:empty)>.co-h>span{font-size:1rem;font-weight:600
 html .prose .co-b ul,html .prose .co-b ol{display:inline-block;text-align:left;margin:.3em 0}
 html .prose .co-b pre,html .prose .co-b table,html .prose .co-b .mx-d{text-align:left}
 html .prose .co-b strong{color:var(--co)}
+
+/* ===== Composer: textarea on top, tools row below + model pill (JARVIS LITE / IRON / WEB) ===== */
+html .field .field-row{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto auto;grid-template-areas:"ta ta ta ta ta" "plus pill . mic act";align-items:center;gap:2px 8px}
+html .field .field-row #user-input{grid-area:ta;width:100%;min-width:0;padding:10px 12px 12px}
+html .field .field-row #attach-btn{grid-area:plus}
+html .field .field-row #tier-pill{grid-area:pill}
+html .field .field-row #mic-btn{grid-area:mic}
+html .field .field-row #voice-btn,html .field .field-row #send-btn{grid-area:act}
+.jv-tier{display:inline-flex;align-items:center;gap:7px;height:42px;max-width:100%;padding:0 12px 0 11px;border-radius:999px;color:var(--text);background:color-mix(in srgb,var(--bg) 80%,var(--surface));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 28%,transparent);font-family:var(--display);font-weight:600;font-size:.74rem;letter-spacing:.07em;white-space:nowrap;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .35s var(--ease-spring),background .2s,box-shadow .2s}
+.jv-tier:hover{background:color-mix(in srgb,var(--accent) 14%,transparent)}
+.jv-tier:active{transform:scale(.95)}
+.jv-tier:focus-visible{outline:2px solid var(--accent-2);outline-offset:2px}
+.jv-tier .jv-tn{display:block;overflow:hidden;text-overflow:ellipsis}
+.jv-ti{flex:none;width:16px;height:16px;color:var(--accent-2)}
+.jv-tc{flex:none;width:12px;height:12px;opacity:.6;transition:transform .35s var(--ease-spring)}
+.jv-tier[aria-expanded="true"] .jv-tc{transform:rotate(180deg)}
+@media (max-width:350px){.jv-ti{display:none}.jv-tier{padding:0 10px}}
+.pk-opt .pk-ti{flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:12px;color:var(--accent-2);background:color-mix(in srgb,var(--accent) 14%,transparent);transition:background .25s,color .25s,transform .35s var(--ease-spring)}
+.pk-opt .pk-ti .ic{width:19px;height:19px;opacity:1;stroke-width:1.9;color:inherit}
+.pk-opt[aria-selected="true"] .pk-ti{background:var(--accent);color:var(--on-accent,#fff)}
+.pk-opt:active .pk-ti{transform:scale(.9)}
+.pk-opt .s-lbl{display:flex;flex-direction:column;gap:2px;line-height:1.2}
+.pk-opt .pk-sub{font-size:.8rem;font-weight:400;letter-spacing:0;color:var(--muted)}
+.pk-opt:has(.pk-sub){min-height:70px;padding-block:10px}
 </style>
 </head>
 
@@ -2744,6 +2768,7 @@ html .prose .co-b strong{color:var(--co)}
   <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
   <symbol id="i-phone" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="3"/><path d="M12 18h.01"/></symbol>
   <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></symbol>
+  <symbol id="i-hex" viewBox="0 0 24 24"><path d="M12 2.5 20 7v10l-8 4.5L4 17V7z"/><path d="m12 12 8-5M12 12 4 7m8 5v9.5"/></symbol>
   <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol>
   <symbol id="i-alarm" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M5 3 2 6M22 6l-3-3M6.4 18.7 4 21M17.6 18.7 20 21"/></symbol>
   <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
@@ -2842,6 +2867,7 @@ html .prose .co-b strong{color:var(--co)}
           <button class="deep-chip" id="deep-chip" type="button" hidden aria-label="Turn off Deep Research"><svg class="ic" aria-hidden="true"><use href="#i-deep"/></svg><span>Deep Research</span><i aria-hidden="true">×</i></button>
           <div class="field-row">
             <button class="tool plus" id="attach-btn" type="button" aria-label="Add photo or camera" aria-haspopup="dialog" aria-expanded="false" title="Add"><svg class="ic"><use href="#i-plus"/></svg></button>
+            <button class="jv-tier" id="tier-pill" type="button" aria-haspopup="dialog" aria-expanded="false" aria-label="Change model" title="Change model"><svg class="ic jv-ti" aria-hidden="true"><use href="#i-bolt"/></svg><span class="jv-tn" id="tier-pill-name">JARVIS LITE</span><svg class="ic jv-tc" aria-hidden="true"><use href="#i-chevd"/></svg></button>
             <label class="sr-only" for="user-input">Message JARVIS</label>
             <textarea id="user-input" rows="1" placeholder="Message JARVIS…" enterkeyhint="send" autocomplete="off"></textarea>
             <input type="file" id="file-input" accept="image/*" multiple hidden>
@@ -3041,7 +3067,7 @@ html .prose .co-b strong{color:var(--co)}
           <button class="s-row" type="button" role="switch" aria-checked="true" data-toggle="suggest"><span class="s-lbl">Follow-up suggestions</span><span class="sw" aria-hidden="true"><i></i></span></button>
         </div>
       </div>
-      <p class="s-note">Fast gives the quickest replies. Smart is the best everyday balance. Thinking takes longer but solves hard maths, logic and code more carefully.</p>
+      <p class="s-note">JARVIS LITE gives the quickest replies. JARVIS IRON is the best everyday balance. JARVIS WEB thinks longer and solves hard maths, logic and code more carefully.</p>
       <div class="s-field"><label for="set-custom">Custom instructions</label><textarea class="s-input" id="set-custom" maxlength="600" rows="3" placeholder="How should JARVIS reply? e.g. Explain simply, call me bhai, keep answers short"></textarea></div>
       <div class="sec-title">Voice</div>
       <div class="s-stack">
@@ -3542,8 +3568,9 @@ function getRandomPrompts(count = 1) {
   let activeController = null, stoppedByUser = false;
   let listening = false, speaking = false, voiceOn = false, vBusy = false, sayId = 0;
   const SET_KEY = 'jarvis_settings';
-  const S = Object.assign({ lang: 'hi-IN', voice: 'jarvis', autoread: 'off', size: '16px', mode: 'normal', accent: 'cyan', name: '', nameAsked: false, imgStyle: 'auto', imgRatio: 'square', tier: 'smart', suggest: true, custom: '' }, (() => { try { return JSON.parse(localStorage.getItem(SET_KEY)) || {}; } catch (e) { return {}; } })());
+  const S = Object.assign({ lang: 'hi-IN', voice: 'jarvis', autoread: 'off', size: '16px', mode: 'normal', accent: 'cyan', name: '', nameAsked: false, imgStyle: 'auto', imgRatio: 'square', tier: 'fast', suggest: true, custom: '' }, (() => { try { return JSON.parse(localStorage.getItem(SET_KEY)) || {}; } catch (e) { return {}; } })());
   try { if (!localStorage.getItem('jarvis_voice_v2')) { localStorage.setItem('jarvis_voice_v2', '1'); if (S.voice === 'madhur') S.voice = 'jarvis'; localStorage.setItem(SET_KEY, JSON.stringify(S)); } if (S.voice === 'madhur' || S.voice === 'swara') { S.voice = 'jarvis'; localStorage.setItem(SET_KEY, JSON.stringify(S)); } } catch (e) {}
+  try { if (!localStorage.getItem('jarvis_tier_v2')) { localStorage.setItem('jarvis_tier_v2', '1'); if (S.tier === 'smart') { S.tier = 'fast'; localStorage.setItem(SET_KEY, JSON.stringify(S)); } } } catch (e) {}
   try { if (!localStorage.getItem('jarvis_fs_v2')) { localStorage.setItem('jarvis_fs_v2', '1'); if (S.size === '14px') { S.size = '16px'; localStorage.setItem(SET_KEY, JSON.stringify(S)); } } } catch (e) {}
   if (!['14px','16px','18px'].includes(S.size)) S.size = '16px';
 
@@ -4912,7 +4939,7 @@ function getRandomPrompts(count = 1) {
   // Model tier, custom instructions aur attached files: har chat request ke saath jaate hain
   const docCache = new WeakMap();
   const extraBody = (lastMsg) => {
-    const o = { tier: S.tier || 'smart' };
+    const o = { tier: S.tier || 'fast' };
     const c = String(S.custom || '').trim(); if (c) o.custom = c.slice(0, 600);
     const d = lastMsg && docCache.get(lastMsg); if (d && d.length) o.docs = d;
     return o;
@@ -7699,10 +7726,11 @@ function getRandomPrompts(count = 1) {
   const SET_PICK = {
     lang: { title: 'Mic language', opts: [['hi-IN', 'Hindi'], ['en-IN', 'English']] },
     voice: { title: 'Assistant voice', opts: [['jarvis', 'JARVIS (Male)'], ['ava', 'Ava (Female)'], ['prabhat', 'Prabhat'], ['neerja', 'Neerja']] },
-    tier: { title: 'AI model', opts: [['fast', 'Fast'], ['smart', 'Smart'], ['think', 'Thinking']] },
+    tier: { title: 'Choose model', opts: [['fast', 'JARVIS LITE', null, 'Quickest replies for everyday chat'], ['smart', 'JARVIS IRON', null, 'Best balance of speed and smarts'], ['think', 'JARVIS WEB', null, 'Thinks longer for hard maths and code']] },
     size: { title: 'Text size', opts: [['14px', 'Small'], ['16px', 'Medium'], ['18px', 'Large']] },
     accent: { title: 'Accent colour', opts: [['cyan', 'Blue', '#2ea8ff'], ['violet', 'Violet', '#a78bfa'], ['emerald', 'Emerald', '#34d399'], ['orange', 'Orange', '#fb923c'], ['pink', 'Pink', '#f472b6'], ['ironman', 'Iron Man', '#d81e27']] }
   };
+  const TIER_IC = { fast: 'bolt', smart: 'hex', think: 'globe' };
   const isDark = () => document.documentElement.getAttribute('data-theme') !== 'light';
   function syncSettingsUI() {
     setDlg.querySelectorAll('[data-pick]').forEach((r) => {
@@ -7719,6 +7747,12 @@ function getRandomPrompts(count = 1) {
     document.documentElement.dataset.accent = S.accent;
     if (isDark()) $('meta-theme').setAttribute('content', S.accent === 'ironman' ? '#080204' : '#020711');
     const sn = $('set-name'); if (sn && document.activeElement !== sn) sn.value = S.name || '';
+    const tn = $('tier-pill-name'), tdef = SET_PICK.tier.opts.find((x) => x[0] === S.tier) || SET_PICK.tier.opts[0];
+    if (tn && tn.textContent !== tdef[1]) {
+      const first = !tn.textContent; tn.textContent = tdef[1];
+      const ti = document.querySelector('#tier-pill .jv-ti use'); if (ti) ti.setAttribute('href', '#i-' + (TIER_IC[tdef[0]] || 'bolt'));
+      if (!first && tn.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) tn.animate([{ opacity: 0, transform: 'translateY(5px)' }, { opacity: 1, transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.2,.9,.25,1.05)' });
+    }
     const sc = $('set-custom'); if (sc && document.activeElement !== sc) sc.value = S.custom || '';
     document.querySelectorAll('#mode-chips button').forEach(b => b.setAttribute('aria-pressed', String(S.mode === b.dataset.val)));
     document.querySelectorAll('.tool-mode').forEach(b => b.setAttribute('aria-pressed', String(S.mode === b.dataset.val)));
@@ -7736,7 +7770,10 @@ function getRandomPrompts(count = 1) {
       const b = document.createElement('button'); b.type = 'button'; b.className = 'pk-opt'; b.setAttribute('role', 'option'); b.dataset.val = o[0];
       b.setAttribute('aria-selected', String(S[key] === o[0]));
       if (o[2]) { const d = document.createElement('i'); d.className = 's-dot'; d.style.setProperty('--c', o[0] === 'ironman' ? 'linear-gradient(135deg,#d81e27 50%,#f7b733 50%)' : o[2]); b.appendChild(d); }
-      const l = document.createElement('span'); l.className = 's-lbl'; l.textContent = o[1]; b.appendChild(l);
+      if (key === 'tier') { const t = document.createElement('span'); t.className = 'pk-ti'; t.innerHTML = '<svg class="ic" aria-hidden="true"><use href="#i-' + (TIER_IC[o[0]] || 'bolt') + '"/></svg>'; b.appendChild(t); }
+      const l = document.createElement('span'); l.className = 's-lbl'; l.textContent = o[1];
+      if (o[3]) { const sub = document.createElement('small'); sub.className = 'pk-sub'; sub.textContent = o[3]; l.appendChild(sub); }
+      b.appendChild(l);
       b.insertAdjacentHTML('beforeend', '<svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>');
       pkList.appendChild(b);
     });
@@ -7748,6 +7785,7 @@ function getRandomPrompts(count = 1) {
   }
   function closePicker() {
     if (!pkSheet.classList.contains('open')) return;
+    if (tierPill) tierPill.setAttribute('aria-expanded', 'false');
     Back.release('pick');
     pkSheet.classList.remove('open'); pkScrim.classList.remove('open');
     clearTimeout(pkT);
@@ -7755,6 +7793,11 @@ function getRandomPrompts(count = 1) {
   }
   pkScrim.addEventListener('click', () => { if (Date.now() - pkOpenedAt > 250) closePicker(); });
   pkGrab.addEventListener('click', closePicker);
+  const tierPill = $('tier-pill');
+  if (tierPill) tierPill.addEventListener('click', () => {
+    try { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); } catch (e) {}
+    tierPill.setAttribute('aria-expanded', 'true'); openPicker('tier');
+  });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && pkOpen()) closePicker(); });
   pkList.addEventListener('click', (e) => {
     const b = e.target.closest('.pk-opt'); if (!b || !pkKey) return;
@@ -8242,7 +8285,7 @@ function getRandomPrompts(count = 1) {
   var $ = function (i) { return document.getElementById(i); };
   var deck = $('deck'), appEl = $('app');
   if (!deck || !appEl) return;
-  var TIER = { fast: 'Fast', smart: 'Smart', think: 'Thinking' };
+  var TIER = { fast: 'JARVIS LITE', smart: 'JARVIS IRON', think: 'JARVIS WEB' };
   var MODE = { normal: 'Normal', study: 'Study', coder: 'Coder', funny: 'Funny' };
   var DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
   var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -8270,7 +8313,7 @@ function getRandomPrompts(count = 1) {
   function refresh() {
     if (!visible()) return;
     var s = read('jarvis_settings', {});
-    setText('dk-model', TIER[s.tier] || 'Smart');
+    setText('dk-model', TIER[s.tier] || 'JARVIS LITE');
     setText('dk-mode', MODE[s.mode] || 'Normal');
     var v = String(s.voice || 'jarvis'); setText('dk-voice', v.charAt(0).toUpperCase() + v.slice(1));
     var mem = read('jarvis_memory', []);
