@@ -7250,7 +7250,7 @@ function getRandomPrompts(count = 4) {
     }
   }
   function rail() {
-    setText('rf-name', (read('jarvis_settings', {}).name || 'JARVIS').slice(0, 12));
+    setText('rf-name', 'JARVIS');
   }
   var rt = 0;
   function soon() { clearTimeout(rt); rt = setTimeout(function () { refresh(); rail(); }, 350); }
