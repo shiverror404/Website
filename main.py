@@ -1099,16 +1099,16 @@ def chat_stream(req: ChatRequest, request: Request):
 
 
 # ---------------------------------------------------------------------------
-# FOLLOW-UP SUGGESTIONS: jawab ke neeche 3 chhote "aage kya poochu" buttons (ChatGPT jaisa)
+# FOLLOW-UP SUGGESTIONS: jawab ke neeche 3 chhote "aage kya poochu" buttons (phone par app sirf 1 dikhata hai) (ChatGPT jaisa)
 # ---------------------------------------------------------------------------
 class SuggestRequest(BaseModel):
     history: list = []
     client_id: str = ""
 
 SUGGEST_SYSTEM = (
-    "You write follow-up suggestions for a chat app. From the recent chat, write exactly 3 short things the USER might want to say or ask next. "
+    "You write follow-up suggestions for a chat app. From the recent chat, write exactly 3 short things the USER might want to say or ask next, most likely first. "
     "Use the same language and script as the user's last message (English or Roman Hinglish, never Devanagari). "
-    "Each is under 7 words, natural, specific to the topic and different from the others. "
+    "Each is under 8 words, natural, friendly, specific to the topic and different from the others. Each must be something the user would type (a question or a request), never an answer. "
     "Reply with ONLY a JSON array of 3 strings."
 )
 
@@ -1132,7 +1132,7 @@ def suggest(req: SuggestRequest, request: Request):
         arr = json.loads(re.search(r"\[.*\]", raw, re.S).group(0))
         out = []
         for t in arr[:3]:
-            t = re.sub(r"\s+", " ", str(t)).strip().strip('"')[:60]
+            t = re.sub(r"\s+", " ", str(t)).strip().strip('"')[:70]
             if 2 <= len(t) and not re.search(r"[\u0900-\u097F]", t):
                 out.append(t)
         return {"s": out}

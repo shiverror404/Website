@@ -1830,6 +1830,13 @@ html:not([data-accent="ironman"]) .prose ol li::marker,html:not([data-accent="ir
     .qs .prompt .p-tx { flex: 1 1 auto; width: 100%; }
   }
   @media (min-width: 900px) and (max-height: 780px) { .empty p { display: none; } .qs .prompt { min-height: 116px; } }
+  /* ---- sirf 1 suggestion: card poori chaudai me, neeche "Another idea" ---- */
+  .prompt-refresh { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 10px auto 2px; padding: 6px 14px; min-height: 34px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--line)); background: transparent; color: var(--muted); font: inherit; font-size: .82rem; font-weight: 600; cursor: pointer; transition: color .15s, border-color .15s, transform .1s; }
+  .prompt-refresh .ic { width: 15px; height: 15px; }
+  .prompt-refresh:active { transform: scale(.95); color: var(--accent-2); border-color: var(--accent-2); }
+  @media (hover: hover) { .prompt-refresh:hover { color: var(--text); border-color: var(--accent-2); } }
+  @media (min-width: 900px) { .prompt-refresh { display: none; } }
+  .rise-in { animation: rise .4s cubic-bezier(.2,.8,.2,1) both; }
 
   @media (min-width: 1100px) {
     .stage { grid-template-columns: 312px minmax(0, 1fr); }
@@ -2525,37 +2532,186 @@ html:not([data-accent="ironman"]) .prose ol li::marker,html:not([data-accent="ir
   }
   const GREETING  = "Hello! I’m JARVIS.";
   const REQUEST_TIMEOUT_MS = 90000;
-  // Suggestions ka pool (har baar naye wale uthayega)
+  // Suggestions ka pool: welcome screen par sirf 1 suggestion dikhta hai, har baar naya.
+// Time (subah/dopahar/shaam/raat) ke hisaab se bhi suggestion aata hai, aur jo pehle dikh chuke wo jaldi repeat nahi hote.
 const ALL_PROMPTS = [
-  "Write a Python script that renames files in a folder",
-  "Draft a short professional email for tomorrow’s meeting",
+  // --- Seekho ---
   "Explain quantum computing in simple terms",
-  "Create a 3-day beginner workout plan for me",
-  "Tell me a funny joke",
   "How does AI work?",
-  "I’m having a rough day. Give me some motivation",
-  "Teach me the basic structure of HTML and CSS",
-  "Write a nice short story",
-  "Tell me the strangest fact in the world",
-  "Suggest a dinner idea for tonight",
-  "Create the best study timetable for a 10th grade student",
-  "How to improve focus and concentration?",
-  "Teach me a new English word",
   "What happens in space?",
-  "Write me a beautiful poem"
+  "Teach me a new English word",
+  "Teach me 5 useful English phrases for daily life",
+  "Teach me how to speak English confidently",
+  "Create the best study timetable for a 10th grade student",
+  "Give me 5 easy memory tricks for exams",
+  "Make a quiz to test my general knowledge",
+  "Explain how the internet works like I’m 10",
+  "Why is the sky blue? Explain simply",
+  "Explain black holes in simple Hinglish",
+  "Explain photosynthesis with a fun example",
+  "Explain how electricity reaches our home",
+  "What is the difference between AI, ML and deep learning?",
+  "How does the stock market work for a beginner?",
+  "Explain GST in simple words",
+  "Samjhao: blockchain kya hota hai?",
+  "Mujhe percentage ke easy tricks sikhao",
+  "Teach me basic Hindi to English translation tricks",
+  // --- Code ---
+  "Write a Python script that renames files in a folder",
+  "Teach me the basic structure of HTML and CSS",
+  "Create a simple to-do app in HTML, CSS and JavaScript",
+  "Explain what an API is with an example",
+  "Teach me Python in 10 minutes",
+  "Help me fix a bug in my code",
+  "Explain Git and GitHub for beginners",
+  "Write a JavaScript function to check a palindrome",
+  "What is SQL? Show me 5 easy queries",
+  "Give me 5 beginner coding project ideas",
+  "Explain recursion with a simple example",
+  "Make a simple calculator in Python",
+  "Give me a roadmap to become a web developer",
+  // --- Kaam / career / paisa ---
+  "Draft a short professional email for tomorrow’s meeting",
+  "Help me write a strong resume summary",
+  "Give me 10 common interview questions with sample answers",
+  "How to improve focus and concentration?",
+  "How can I stop procrastinating?",
+  "Plan my day so I get the most done",
+  "Give me a 7-day plan to build a good habit",
+  "Write a polite message to ask my boss for leave",
+  "Help me prepare a 2-minute self introduction",
+  "Give me 5 side-income ideas I can start from my phone",
+  "How to learn any new skill in 30 days?",
+  "Write a LinkedIn post about my learning journey",
+  "Mujhe ek acchi CV summary likh do",
+  "Meri public speaking fear kaise door hogi?",
+  "Give me a simple budget plan for a monthly salary",
+  "How can I save money every month without stress?",
+  "Help me choose a good name for my new business",
+  // --- Health / mann ---
+  "Create a 3-day beginner workout plan for me",
+  "I’m having a rough day. Give me some motivation",
+  "Give me a 5-minute morning stretch routine",
+  "How to sleep better at night?",
+  "Teach me a quick breathing exercise to calm down",
+  "Give me healthy snack ideas under 200 calories",
+  "Simple tips to drink more water daily",
+  "How can I reduce screen time?",
+  "Mujhe stress kam karne ke easy tarike batao",
+  "Make me a simple weekly vegetarian diet chart",
+  // --- Khana ---
+  "Suggest a dinner idea for tonight",
+  "Give me a quick 15-minute breakfast recipe",
+  "Aaj kya banau? Easy sabzi batao",
+  "Teach me how to make perfect chai",
+  "Suggest a healthy tiffin idea for tomorrow",
+  "Give me a simple recipe using just potato and onion",
+  // --- Masti ---
+  "Tell me a funny joke",
+  "Write a nice short story",
+  "Write me a beautiful poem",
+  "Tell me the strangest fact in the world",
+  "Let’s play 20 questions",
+  "Give me a fun riddle to solve",
+  "Tell me a shayari on friendship",
+  "Mujhe ek mazedaar kahani sunao",
+  "Roast me lightly in a funny way",
+  "Suggest 5 movies to watch this weekend",
+  "Give me a fun trivia question",
+  "Let’s play a word game",
+  "Suggest a good book to read this month",
+  "Give me a random fun challenge for today",
+  // --- Zindagi / safar / tips ---
+  "Plan a 3-day trip for me on a budget",
+  "Give me gift ideas for a friend’s birthday",
+  "Write a heartfelt birthday wish for my best friend",
+  "How to make new friends as an adult?",
+  "Suggest ways to improve my daily routine",
+  "Help me decide between two options",
+  "Teach me 5 useful phone tricks",
+  "Translate “how are you” into 5 languages",
+  "Turn my idea into a simple step-by-step plan",
+  "Give me 5 tips to stay safe online",
+  "How to spot a scam message?",
+  // --- Reminder / alarm (app khud set kar deta hai) ---
+  "Set an alarm for 6 AM tomorrow",
+  "Remind me in 10 minutes to drink water",
+  "Kal subah 7 baje yaad dilana ki gym jaana hai",
+  "Show my reminders"
 ];
 
-// Har baar 4 random naye suggestions uthayega
+const MORNING_PROMPTS = [
+  "Give me a motivating quote to start my day",
+  "Plan my day in 5 simple steps",
+  "Suggest a quick healthy breakfast",
+  "Give me a 5-minute morning stretch routine",
+  "Subah ki ek acchi routine kaise banau?",
+  "Help me pick my top 3 priorities for today",
+  "Tell me one interesting fact to start my morning"
+];
+const AFTERNOON_PROMPTS = [
+  "Suggest a quick lunch idea",
+  "Help me beat the afternoon slump",
+  "Give me a 2-minute desk stretch",
+  "Give me a 25-minute Pomodoro study plan",
+  "Suggest a light evening snack",
+  "Tell me a quick fun fact to refresh my mind"
+];
+const EVENING_PROMPTS = [
+  "Suggest a dinner idea for tonight",
+  "Help me plan tomorrow in 5 minutes",
+  "Suggest 3 relaxing things to do this evening",
+  "Suggest a good movie for tonight",
+  "Give me a quick 15-minute home workout",
+  "Aaj shaam ko kya banau? Easy snack batao"
+];
+const NIGHT_PROMPTS = [
+  "Tell me a calming bedtime story",
+  "Help me wind down and sleep better tonight",
+  "Set an alarm for 6 AM tomorrow",
+  "Give me a short gratitude journal prompt",
+  "Tell me a mind-blowing fact before I sleep",
+  "Plan tomorrow so I can sleep stress-free",
+  "Raat ko jaldi neend aane ke tips do"
+];
+
 const IMAGE_PROMPTS = [
   "Create an image of a cyberpunk city in the rain at night",
   "Create an image of a cute robot drinking tea",
   "Create an image of a lone house in the mountains at sunset",
-  "Create an image of an anime-style warrior girl"
+  "Create an image of an anime-style warrior girl",
+  "Create an image of a futuristic Indian city at sunrise",
+  "Create an image of a cozy cabin in a snowy forest",
+  "Create an image of a majestic lion with a glowing mane",
+  "Create an image of an astronaut floating above Earth",
+  "Create an image of a peaceful Japanese garden in spring",
+  "Create an image of a dragon flying over a castle",
+  "Create an image of a cute puppy in a tiny raincoat",
+  "Create an image of a street food market at night, vibrant colors",
+  "Create an image of an underwater city with glowing fish",
+  "Create an image of a retro 80s neon sports car",
+  "Create an image of a magical library with floating books",
+  "Create an image of a tiger in a misty jungle"
 ];
-function getRandomPrompts(count = 4) {
-  const shuffled = [...ALL_PROMPTS].sort(() => 0.5 - Math.random());
-  const out = shuffled.slice(0, count - 1);
-  out.splice(Math.floor(Math.random() * count), 0, IMAGE_PROMPTS[Math.floor(Math.random() * IMAGE_PROMPTS.length)]);
+
+// Hamesha kam se kam 1 suggestion; pehle dikhe hue (last ~80) skip hote hain taaki naye naye aate rahein.
+const SUG_SEEN_KEY = 'jv_sug_seen';
+function getRandomPrompts(count = 1) {
+  const h = new Date().getHours();
+  const timed = h >= 5 && h < 12 ? MORNING_PROMPTS : h < 17 && h >= 12 ? AFTERNOON_PROMPTS : h >= 17 && h < 22 ? EVENING_PROMPTS : NIGHT_PROMPTS;
+  let seen = [];
+  try { seen = JSON.parse(localStorage.getItem(SUG_SEEN_KEY)) || []; } catch (e) { seen = []; }
+  if (!Array.isArray(seen)) seen = [];
+  const rnd = (arr) => arr[Math.floor(Math.random() * arr.length)];
+  const out = [];
+  for (let tries = 0; out.length < Math.max(1, count) && tries < 30; tries++) {
+    const r = Math.random();
+    const pool = r < 0.2 ? IMAGE_PROMPTS : r < 0.5 ? timed : ALL_PROMPTS;
+    const fresh = pool.filter((t) => !seen.includes(t) && !out.includes(t));
+    const t = fresh.length ? rnd(fresh) : rnd(pool);
+    if (!out.includes(t)) out.push(t);
+  }
+  try { localStorage.setItem(SUG_SEEN_KEY, JSON.stringify(seen.concat(out).slice(-80))); } catch (e) {}
   return out;
 }
 
@@ -3135,14 +3291,15 @@ function getRandomPrompts(count = 4) {
   function promptIcon(t) {
     if (IMAGE_PROMPTS.includes(t)) return 'imagine';
     const s = t.toLowerCase();
-    if (/python|html|css|script|code|program/.test(s)) return 'code';
-    if (/joke|funny/.test(s)) return 'smile';
-    if (/dinner|khana|recipe/.test(s)) return 'utensils';
-    if (/workout|fitness|health/.test(s)) return 'heart';
-    if (/study|timetable|english|word/.test(s)) return 'book';
-    if (/email|story|shayari|poem|likho/.test(s)) return 'edit';
-    if (/space|fact|duniya|world/.test(s)) return 'globe';
-    if (/focus|concentration|motivation|idea/.test(s)) return 'bulb';
+    if (/alarm|remind|yaad|reminders/.test(s)) return 'alarm';
+    if (/python|html|css|script|code|program|javascript|\bsql\b|\bapi\b|\bgit\b|\bbug\b|developer/.test(s)) return 'code';
+    if (/dinner|khana|recipe|breakfast|lunch|snack|chai|sabzi|banau|tiffin|potato/.test(s)) return 'utensils';
+    if (/joke|funny|riddle|trivia|game|roast|mazedaar|play\b/.test(s)) return 'smile';
+    if (/workout|fitness|health|stretch|sleep|neend|stress|breath|water|diet|calm|wind down/.test(s)) return 'heart';
+    if (/study|timetable|english|word|quiz|exam|teach|learn|sikhao|book/.test(s)) return 'book';
+    if (/email|story|shayari|poem|likho|write|resume|\bcv\b|linkedin|message|kahani|wish/.test(s)) return 'edit';
+    if (/space|fact|duniya|world|news|trip|travel|translate|movie/.test(s)) return 'globe';
+    if (/focus|concentration|motivation|idea|plan|habit|explain|samjhao|how does|how to/.test(s)) return 'bulb';
     return 'spark';
   }
   function hudTime() { return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); }
@@ -3160,19 +3317,30 @@ function getRandomPrompts(count = 4) {
     hero.appendChild(orb);
     const h = document.createElement('h2'); h.textContent = greetTitle();
     const p = document.createElement('p'); p.textContent = S.name ? 'I’m JARVIS. What shall we build, learn or explore today?' : 'How can I help you today?';
-    const label = document.createElement('div'); label.className = 'prompt-label'; label.innerHTML = icon('bolt') + '<span>Try asking</span>';
+    const label = document.createElement('div'); label.className = 'prompt-label'; label.innerHTML = icon('bolt') + '<span>Try this</span>';
     const grid = document.createElement('div'); grid.className = 'prompts';
-    getRandomPrompts(3).forEach((t, i) => {
-      const btn = document.createElement('button');
-      btn.type = 'button'; btn.className = 'prompt'; btn.dataset.prompt = t;
-      btn.innerHTML = '<span class="p-ic">' + icon(promptIcon(t)) + '</span><span class="p-tx"></span><span class="p-go">' + icon('chev') + '</span>';
-      btn.querySelector('.p-tx').textContent = t;
-      grid.appendChild(btn);
-    });
-    const qs = document.createElement('div'); qs.className = 'qs'; qs.append(label, grid);
+    const fillPrompt = () => {
+      grid.replaceChildren();
+      getRandomPrompts(desktopMQ.matches ? 3 : 1).forEach((t) => {
+        const btn = document.createElement('button');
+        btn.type = 'button'; btn.className = 'prompt'; btn.dataset.prompt = t;
+        btn.innerHTML = '<span class="p-ic">' + icon(promptIcon(t)) + '</span><span class="p-tx"></span><span class="p-go">' + icon('chev') + '</span>';
+        btn.querySelector('.p-tx').textContent = t;
+        grid.appendChild(btn);
+      });
+    };
+    fillPrompt();
+    const more = document.createElement('button');
+    more.type = 'button'; more.className = 'prompt-refresh';
+    more.setAttribute('aria-label', 'Show another suggestion');
+    more.innerHTML = icon('retry') + '<span>Another idea</span>';
+    more.addEventListener('click', () => { fillPrompt(); if (!reduceMotion) replay(grid, 'rise-in'); });
+    const qs = document.createElement('div'); qs.className = 'qs'; qs.append(label, grid, more);
     wrap.append(hero, status, h, p, qs);
     return wrap;
   }
+
+  desktopMQ.addEventListener('change', () => { if (thread.querySelector('.empty')) renderChat(); });
 
   function renderChat() {
     const chat = getChat();
@@ -4618,8 +4786,8 @@ function getRandomPrompts(count = 4) {
       if (seq !== sugSeq || busy || !el.isConnected || !Array.isArray(j.s) || !j.s.length) return;
       const col = el.querySelector('.msg-col'); if (!col) return;
       const box = document.createElement('div'); box.className = 'suggest';
-      j.s.slice(0, 3).forEach((t) => {
-        const b = document.createElement('button'); b.type = 'button'; b.textContent = String(t).slice(0, 60);
+      j.s.slice(0, desktopMQ.matches ? 3 : 1).forEach((t) => {
+        const b = document.createElement('button'); b.type = 'button'; b.textContent = String(t).slice(0, 70);
         b.addEventListener('click', () => { clearSuggest(); sendMessage(String(t)); });
         box.appendChild(b);
       });
