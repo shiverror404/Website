@@ -103,14 +103,34 @@ PRIMARY_URL = os.getenv("PRIMARY_URL", "")
 PRIMARY_KEY = os.getenv("PRIMARY_KEY", "")
 PRIMARY_MODEL = os.getenv("PRIMARY_MODEL", "")
 # EASY MODE: sirf Render > Environment mein GEMINI_API_KEY daalo (free: aistudio.google.com/apikey).
-# 'gemini-flash-latest' hamesha Google ka sabse naya free Flash model hota hai, model naam badalna nahi padta.
+# Har Gemini model ki apni alag free limit hoti hai, isliye ek ke baad ek try hote hain:
+# ek model ki limit khatam (429) ho to turant agla model chalta hai, user ko error nahi dikhta.
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
-if GEMINI_API_KEY and not (PRIMARY_URL and PRIMARY_KEY and PRIMARY_MODEL):
-    PRIMARY_URL = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
-    PRIMARY_KEY = GEMINI_API_KEY
-    PRIMARY_MODEL = os.getenv("GEMINI_MODEL", "gemini-flash-latest")
-PRIMARY_ENABLED = bool(PRIMARY_URL and PRIMARY_KEY and PRIMARY_MODEL)
-_primary_bad_until = 0.0
+GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
+def _csv(name: str, default: str) -> list:
+    return [m.strip() for m in os.getenv(name, default).split(",") if m.strip()]
+# Chat ke liye (sabse best pehle). Hydrogen = Gemini 4 family, free tier par available.
+GEMINI_MODELS = _csv("GEMINI_MODELS", "gemini-4-hydrogen,gemini-3.8-flash,gemini-3.6-flash")
+# Chhote kaam (title, suggestions, intent, memory, search planning): halke model, alag free limit,
+# isliye bade chat ki limit kabhi in par kharch nahi hoti.
+GEMINI_LIGHT_MODELS = _csv("GEMINI_LIGHT_MODELS", "gemini-3.5-flash-lite,gemini-3.1-flash-lite,gemini-3.8-flash")
+if os.getenv("GEMINI_MODEL", "").strip():   # purani single-model setting abhi bhi kaam karegi
+    GEMINI_MODELS.insert(0, os.getenv("GEMINI_MODEL").strip())
+
+def _build_chain(models: list) -> list:
+    chain = []
+    if PRIMARY_URL and PRIMARY_KEY and PRIMARY_MODEL:       # koi aur provider (OpenRouter etc.) manual set ho to wo sabse pehle
+        chain.append({"url": PRIMARY_URL, "key": PRIMARY_KEY, "model": PRIMARY_MODEL})
+    if GEMINI_API_KEY:
+        for m in models:
+            if not any(c["url"] == GEMINI_URL and c["model"] == m for c in chain):
+                chain.append({"url": GEMINI_URL, "key": GEMINI_API_KEY, "model": m})
+    return chain
+
+PRIMARY_CHAIN = _build_chain(GEMINI_MODELS)
+LIGHT_CHAIN = _build_chain(GEMINI_LIGHT_MODELS)
+PRIMARY_ENABLED = bool(PRIMARY_CHAIN)
+_cool = {}   # (url, model) -> is waqt tak skip karo (429 / galat model naam)
 
 DEFAULT_STYLE = "dost"
 # Fast model
@@ -752,35 +772,121 @@ def _config_rejection(r) -> bool:
     t = (r.text or "")[:400].lower()
     return any(w in t for w in ("model", "reasoning", "not support", "unsupported"))
 
-def open_groq(payload: dict, models: list, variants: list, stream: bool, timeout):
-    """Groq ko call karta hai. Model/param reject (400/404) ho to agla combination try karta hai.
-    Jo combination reject hua use kuch der yaad rakhta hai, taaki har message par wahi bekar round-trip na lage."""
+GROQ_FALLBACK_MODELS = _csv("GROQ_FALLBACK_MODELS", "openai/gpt-oss-20b")
+GROQ_LIGHT_MODELS = _csv("GROQ_LIGHT_MODELS", "openai/gpt-oss-20b")
+# Groq free plan: sirf ~8,000 tokens/minute. Isliye Groq par jaate waqt (sirf backup mein) history chhoti kar di jati hai.
+GROQ_HISTORY_MESSAGES = int(os.getenv("GROQ_HISTORY_MESSAGES", "6"))
+GROQ_HISTORY_CHARS = int(os.getenv("GROQ_HISTORY_CHARS", "1000"))
+GROQ_MAX_TOKENS = int(os.getenv("GROQ_MAX_TOKENS", "1800"))
+
+def _retry_after(r, default: float = 20.0) -> float:
+    try:
+        v = float(r.headers.get("retry-after", "") or 0)
+    except (ValueError, TypeError):
+        v = 0.0
+    return min(max(v, 5.0), 120.0) if v else default
+
+def _effort_for(variants: list) -> str:
+    """Gemini 4 Hydrogen ki default thinking 'high' hoti hai (dheemi, ~20 sec). Chat ke liye 'low' rakhte hain."""
+    for v in variants or []:
+        e = (v or {}).get("reasoning_effort")
+        if e in ("low", "medium", "high"):
+            return e
+        if e == "none":
+            return "low"
+    return "low"
+
+def _groq_trim(payload: dict) -> dict:
+    """Groq ki chhoti free limit ke liye payload halka karta hai (Gemini ko poori history jati hai)."""
+    msgs = payload.get("messages") or []
+    if len(msgs) < 3:
+        out = dict(payload)
+    else:
+        system, last = msgs[0], msgs[-1]
+        hist = []
+        for m in msgs[1:-1][-GROQ_HISTORY_MESSAGES:]:
+            c = m.get("content")
+            hist.append(dict(m, content=c[:GROQ_HISTORY_CHARS]) if isinstance(c, str) else m)
+        while hist and hist[0].get("role") != "user":
+            hist.pop(0)
+        out = dict(payload, messages=[system] + hist + [last])
+    out["max_tokens"] = min(int(out.get("max_tokens") or GROQ_MAX_TOKENS), GROQ_MAX_TOKENS)
+    return out
+
+def _try_primary(chain: list, payload: dict, variants: list, stream: bool, timeout):
+    """Gemini (ya koi OpenAI-compatible provider) ke models ek ke baad ek. Chal gaya to response, sab fail to None."""
+    eff = _effort_for(variants)
+    for p in chain:
+        key = (p["url"], p["model"])
+        if _cool.get(key, 0) > time.time():
+            continue
+        headers = {"Authorization": f"Bearer {p['key']}", "Content-Type": "application/json"}
+        if stream:
+            headers.update({"Accept": "text/event-stream", "Accept-Encoding": "identity"})
+        for use_eff in (True, False):
+            body = dict(payload, model=p["model"])
+            body["max_tokens"] = max(int(payload.get("max_tokens") or 0), 900)   # thinking tokens bhi isi me ginte hain
+            if use_eff:
+                body["reasoning_effort"] = eff
+            try:
+                r = http.post(p["url"], headers=headers, json=body, stream=stream, timeout=timeout)
+            except requests.exceptions.RequestException as e:
+                log.warning("llm %s network error: %s", p["model"], type(e).__name__)
+                _cool[key] = time.time() + 30
+                break
+            if r.status_code < 400:
+                log.info("llm ok via %s", p["model"])
+                return r
+            code, txt = r.status_code, (r.text or "")[:240]
+            log.warning("llm %s -> %s %s", p["model"], code, txt.replace("\n", " "))
+            if code == 400 and use_eff and "reasoning" in txt.lower():
+                r.close()
+                continue   # is model ko reasoning_effort pasand nahi: bina uske dobara
+            if code == 429:
+                _cool[key] = time.time() + _retry_after(r)
+            elif code in (401, 403, 404):
+                _cool[key] = time.time() + BAD_COMBO_TTL          # key / model naam galat
+            elif code == 400:
+                if _config_rejection(r):
+                    _cool[key] = time.time() + BAD_COMBO_TTL
+            else:
+                _cool[key] = time.time() + 20                     # 5xx: Google par load
+            r.close()
+            break
+    return None
+
+def open_groq(payload: dict, models: list, variants: list, stream: bool, timeout, light: bool = False):
+    """Pehle Gemini chain (light=True to halke models), phir Groq backup.
+    Kisi bhi provider par 429 / 5xx aaye to chup-chaap agle par jata hai. Naam purana hai taaki baaki code na badle."""
+    chain = LIGHT_CHAIN if light else PRIMARY_CHAIN
+    if chain:
+        r = _try_primary(chain, payload, variants, stream, timeout)
+        if r is not None:
+            return r
+    if not GROQ_API_KEY:
+        raise requests.exceptions.ConnectionError("all AI providers are busy")
     headers = {"Authorization": f"Bearer {GROQ_API_KEY}", "Content-Type": "application/json"}
     if stream:
         headers.update({"Accept": "text/event-stream", "Accept-Encoding": "identity"})
     now = time.time()
-    global _primary_bad_until
-    if PRIMARY_ENABLED and _primary_bad_until <= now:
-        try:
-            ph = dict(headers, Authorization=f"Bearer {PRIMARY_KEY}")
-            pr = http.post(PRIMARY_URL, headers=ph, json=dict(payload, model=PRIMARY_MODEL),
-                           stream=stream, timeout=timeout)
-            if pr.status_code < 400:
-                return pr
-            log.warning("primary %s: %s", pr.status_code, pr.text[:200])
-            if pr.status_code in (400, 401, 403, 404):
-                _primary_bad_until = now + BAD_COMBO_TTL   # config galat: kuch der Groq use karo
-            pr.close()
-        except requests.exceptions.RequestException as e:
-            log.warning("primary failed: %s", e)
-            _primary_bad_until = now + 60
-    combos = [(m, e) for m in models for e in variants]
-    live = [c for c in combos if _bad_combos.get(_combo_key(*c), 0) <= now]
-    if live:
-        combos = live            # sab bad hon to purani tarah sab try honge
-    last = None
+    order = list(GROQ_LIGHT_MODELS) + list(models) if light else list(models)
+    for m in GROQ_FALLBACK_MODELS:
+        order.append(m)
+    seen = []
+    for m in order:
+        if m and m not in seen:
+            seen.append(m)
+    combos = [(m, e) for m in seen for e in variants]
+    live_c = [c for c in combos if _bad_combos.get(_combo_key(*c), 0) <= now
+              and _cool.get(("groq", c[0]), 0) <= now]
+    if live_c:
+        combos = live_c          # sab bad hon to purani tarah sab try honge
+    small = _groq_trim(payload)
+    last, rate_limited = None, set()
     for model, extra in combos:
-        body = dict(payload, model=model, **extra)
+        if model in rate_limited:
+            continue
+        body = dict(small, model=model, **extra)
         r = http.post(GROQ_URL, headers=headers, json=body, stream=stream, timeout=timeout)
         if r.status_code in (400, 404) and len(combos) > 1:
             log.warning("groq %s rejected model=%s extra=%s: %s", r.status_code, model, list(extra), r.text[:200])
@@ -788,13 +894,27 @@ def open_groq(payload: dict, models: list, variants: list, stream: bool, timeout
                 _bad_combos[_combo_key(model, extra)] = now + BAD_COMBO_TTL
             last = r
             continue
+        if (r.status_code == 429 or r.status_code >= 500) and len(combos) > 1:
+            log.warning("groq %s on model=%s: %s", r.status_code, model, r.text[:160])
+            rate_limited.add(model)
+            if r.status_code == 429:
+                _cool[("groq", model)] = time.time() + _retry_after(r)
+            last = r
+            continue
         return r
+    if last is None:
+        raise requests.exceptions.ConnectionError("no AI provider available")
     return last
 
-def call_groq(payload: dict, models: list, variants: list = None) -> str:
-    r = open_groq(payload, models, variants or [{}], False, 45)
+def call_groq(payload: dict, models: list, variants: list = None, light: bool = False) -> str:
+    r = open_groq(payload, models, variants or [{}], False, 45, light)
     r.raise_for_status()
     return strip_think((r.json()["choices"][0]["message"].get("content") or "").strip())
+
+def ai_http_error(code: int) -> str:
+    if code == 429:
+        return "JARVIS is very busy right now (free AI limit reached). Please tap Retry in a few seconds."
+    return f"The AI server did not respond (code {code}). Please try again shortly."
 
 def fail(message: str, status: int = 502):
     return JSONResponse(status_code=status, content={"error": message})
@@ -805,7 +925,8 @@ def health():
     # UptimeRobot (free) HEAD request bhejta hai: pehle sirf GET tha, isliye 405 aata. Ab dono chalte hain. DB ko nahi chhuta = bahut halka.
     return {"status": "ok", "bot": BOT_NAME, "stream": True, "research": RESEARCH_ENABLED, "image": image_providers_ready(),
             "stt": bool(GROQ_API_KEY), "tts": edge_tts is not None, "tts_backup": True,
-            "tiers": ["fast", "smart", "think"], "version": ident.BOT_VERSION}
+            "tiers": ["fast", "smart", "think"], "version": ident.BOT_VERSION,
+            "ai": [c["model"] for c in PRIMARY_CHAIN] + (["groq-backup"] if GROQ_API_KEY else [])}
 
 def tidy(text: str, voice: bool = False) -> str:
     """Chat mein markdown rehne do (app use render karta hai). Sirf voice mein symbols hatao, kyunki wo bola jata hai."""
@@ -913,13 +1034,10 @@ def live_rate_ok(ip: str, limit: int = 60) -> bool:
     return ok
 
 def _route_llm(system: str, user: str) -> str:
+    """Chhote kaam (search plan, title, suggestions): halka Gemini model, bade chat ki limit bachti hai."""
     payload = {"messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
                "temperature": 0, "max_tokens": 300}
-    if GROQ_API_KEY:
-        r = http.post(GROQ_URL, headers={"Authorization": f"Bearer {GROQ_API_KEY}", "Content-Type": "application/json"},
-                      json=dict(payload, model=INTENT_MODEL), timeout=(3, 7))
-    else:
-        r = open_groq(payload, [DEFAULT_MODEL], [{"reasoning_effort": "low"}, {}], False, (3, 7))
+    r = open_groq(payload, [DEFAULT_MODEL], [{"reasoning_effort": "low"}, {}], False, (4, 12), light=True)
     r.raise_for_status()
     return strip_think((r.json()["choices"][0]["message"].get("content") or "").strip())
 
@@ -993,7 +1111,7 @@ def chat(req: ChatRequest, request: Request):
         return fail("The server took too long to respond. Please try again.")
     except requests.exceptions.HTTPError as e:
         code = e.response.status_code if e.response is not None else 0
-        return fail(f"The AI server did not respond (code {code}). Please try again shortly.")
+        return fail(ai_http_error(code), 503 if code == 429 else 502)
     except Exception:
         log.exception("chat failed")
         return fail("Something went wrong. Please try again.")
@@ -1089,7 +1207,7 @@ def chat_stream(req: ChatRequest, request: Request):
             yield sse({"error": "The server took too long to respond. Please try again."})
         except requests.exceptions.HTTPError as e:
             code = e.response.status_code if e.response is not None else 0
-            yield sse({"error": f"The AI server did not respond (code {code}). Please try again shortly."})
+            yield sse({"error": ai_http_error(code)})
         except Exception:
             log.exception("stream failed")
             yield sse({"error": "Something went wrong. Please try again."})
@@ -1417,7 +1535,7 @@ def memory_extract(req: MemoryReq):
         "temperature": 0, "max_tokens": 500,
     }
     try:
-        raw = call_groq(payload, [DEFAULT_MODEL], [{"reasoning_effort": "low"}, {}])
+        raw = call_groq(payload, [DEFAULT_MODEL], [{"reasoning_effort": "low"}, {}], light=True)
         m = re.search(r"\{.*\}", raw, re.S)
         data = json.loads(m.group(0)) if m else {}
     except Exception:
@@ -1529,7 +1647,7 @@ def enhance_prompt(user_prompt: str) -> str:
             "temperature": 0.7,
             "max_tokens": 400,
         }
-        out = call_groq(payload, [DEFAULT_MODEL], [{"reasoning_effort": "low"}, {}]).strip().strip('"').strip()
+        out = call_groq(payload, [DEFAULT_MODEL], [{"reasoning_effort": "low"}, {}], light=True).strip().strip('"').strip()
         if out.upper().startswith("REFUSE"):
             raise ImageError("refused")
         return out[:900] if len(out) > 10 else user_prompt
@@ -1632,7 +1750,7 @@ def enhance_edit_prompt(user_prompt: str) -> str:
             "temperature": 0.5,
             "max_tokens": 300,
         }
-        out = call_groq(payload, [DEFAULT_MODEL], [{"reasoning_effort": "low"}, {}]).strip().strip('"').strip()
+        out = call_groq(payload, [DEFAULT_MODEL], [{"reasoning_effort": "low"}, {}], light=True).strip().strip('"').strip()
         if out.upper().startswith("REFUSE"):
             raise ImageError("refused")
         return out[:700] if len(out) > 10 else user_prompt
@@ -1925,6 +2043,24 @@ async def speech_to_text(request: Request, lang: str = "hi", x_client_id: str = 
         return fail("Could not recognize speech. Please speak again.", 502)
 
 
+@app.get("/ai/check")
+def ai_check(request: Request, x_admin_key: str = Header(default="")):
+    """Admin only: har Gemini model ko ek chhota 'hi' bhej kar dekhta hai ki chal raha hai ya nahi."""
+    require_admin(request, x_admin_key)
+    out = {}
+    for name, chain in (("chat", PRIMARY_CHAIN), ("light", LIGHT_CHAIN)):
+        for p in chain:
+            try:
+                r = http.post(p["url"], headers={"Authorization": f"Bearer {p['key']}", "Content-Type": "application/json"},
+                              json={"model": p["model"], "messages": [{"role": "user", "content": "Say hi in 3 words."}],
+                                    "max_tokens": 900, "reasoning_effort": "low"}, timeout=40)
+                ok = r.status_code == 200
+                out[f"{name}:{p['model']}"] = "OK" if ok else f"{r.status_code} {r.text[:140]}"
+            except Exception as e:
+                out[f"{name}:{p['model']}"] = f"FAIL {type(e).__name__}"
+    out["cooldowns"] = {f"{k[1]}": int(v - time.time()) for k, v in _cool.items() if v > time.time()}
+    return out
+
 @app.get("/stt/check")
 def stt_check(request: Request, x_admin_key: str = Header(default="")):
     """Ab sirf admin (X-Admin-Key header): chat aur awaaz dono ka asli provider-status."""
@@ -2006,7 +2142,7 @@ def to_devanagari(text: str) -> str:
     try:
         payload = {"messages": [{"role": "system", "content": TRANSLIT_SYSTEM}, {"role": "user", "content": text}],
                    "temperature": 0, "max_tokens": 600}
-        r = open_groq(payload, [TRANSLIT_MODEL, DEFAULT_MODEL], [{}], False, (5, 10))
+        r = open_groq(payload, [TRANSLIT_MODEL, DEFAULT_MODEL], [{}], False, (5, 10), light=True)
         r.raise_for_status()
         out = strip_think((r.json()["choices"][0]["message"].get("content") or "").strip()).strip("\"' ")
         if not out or len(out) > len(text) * 3 + 20 or "\n\n" in out:
@@ -2262,7 +2398,7 @@ def image_intent(req: IntentRequest):
                          {"role": "user", "content": f"Recent chat:\n{ctx}\n\nLatest user message:\n{(req.message or '')[:500]}"}],
             "temperature": 0, "max_tokens": 600,
         }
-        raw = call_groq(payload, [INTENT_MODEL, DEFAULT_MODEL])
+        raw = call_groq(payload, [DEFAULT_MODEL], [{"reasoning_effort": "low"}, {}], light=True)
         data = json.loads(re.search(r"\{.*\}", raw, re.S).group(0))
         if req.has_photo:
             if data.get("intent") not in ("edit", "image"):
@@ -2946,7 +3082,7 @@ def research_plan(question: str, history: list) -> dict:
     try:
         raw = call_groq({"messages": [{"role": "system", "content": RESEARCH_PLAN_SYSTEM}, {"role": "user", "content": user}],
                          "temperature": 0.3, "max_tokens": 700},
-                        [DEFAULT_MODEL], [{"reasoning_effort": "low"}, {}])
+                        [DEFAULT_MODEL], [{"reasoning_effort": "low"}, {}], light=True)
         d = _json_obj(raw)
         topic = re.sub(r"\s+", " ", str(d.get("topic") or question)).strip()[:240] or question
         queries = _queries(d.get("queries"), RESEARCH_QUERIES)
@@ -2965,7 +3101,7 @@ def research_gaps(topic: str, sections: list, pool: dict, asked: list) -> list:
     try:
         raw = call_groq({"messages": [{"role": "system", "content": RESEARCH_GAP_SYSTEM}, {"role": "user", "content": user}],
                          "temperature": 0, "max_tokens": 400},
-                        [DEFAULT_MODEL], [{"reasoning_effort": "low"}, {}])
+                        [DEFAULT_MODEL], [{"reasoning_effort": "low"}, {}], light=True)
         d = _json_obj(raw)
         if d.get("enough") is True:
             return []
@@ -3240,7 +3376,7 @@ def research_stream(req: ResearchRequest, request: Request):
                             if ev[1] == 429 and ev[2]:
                                 time.sleep(min(ev[2], 8))
                         else:
-                            last_err = f"The AI server did not respond (code {ev[1]}). Please try again shortly."
+                            last_err = ai_http_error(ev[1])
                     elif ev[0] == "err":
                         last_err = ev[1]
                 tail = guard.flush()
