@@ -20,9 +20,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400&family=Outfit:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Source+Serif+4:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-<noscript><link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400&family=Outfit:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Source+Serif+4:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet"></noscript>
-<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400&family=Source+Serif+4:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <script>
   (function () {
     try {
@@ -35,7 +33,25 @@
     } catch (e) {}
   })();
 </script>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script>
+/* PERF GOVERNOR: weak device => data-perf="lite" (blur/heavy glow swapped for light equivalents). Strong device => nothing changes.
+   Override: ?perf=lite | ?perf=full | ?perf=auto   (or jarvisPerf('lite'|'full'|'auto') in console) */
+(function(){var d=document.documentElement,t=null,L=localStorage;
+try{var q=/[?&]perf=(lite|full|auto)/.exec(location.search);if(q){if(q[1]==='auto'){L.removeItem('jarvis_perf');L.removeItem('jarvis_perf_auto');}else L.setItem('jarvis_perf',q[1]);}
+var f=L.getItem('jarvis_perf');if(f==='lite'||f==='full')t=f;
+else{var a=JSON.parse(L.getItem('jarvis_perf_auto')||'null');if(a&&Date.now()-a.t<12096e5)t=a.v;}}catch(e){}
+if(!t){var n=navigator,dm=n.deviceMemory,hc=n.hardwareConcurrency,c=n.connection||{};
+if(c.saveData||(dm&&dm<=2)||(hc&&hc<=2)||(dm&&dm<=4&&hc&&hc<=4))t='lite';}
+if(t==='lite')d.setAttribute('data-perf','lite');
+window.jarvisPerf=function(m){try{if(m==='auto'){L.removeItem('jarvis_perf');L.removeItem('jarvis_perf_auto');}else L.setItem('jarvis_perf',m);}catch(e){}
+if(m==='lite')d.setAttribute('data-perf','lite');else if(m==='full'||m==='auto')d.removeAttribute('data-perf');return m;};
+/* runtime probe: if the real frame rate is poor (<~38fps) switch to lite and remember it for 14 days */
+function probe(){if(d.getAttribute('data-perf')==='lite'||t==='full')return;var g=[],last=0,n=0;
+function fr(ts){if(last){var x=ts-last;if(x<250)g.push(x);}last=ts;if(++n<80)requestAnimationFrame(fr);else{g=g.slice(8).sort(function(a,b){return a-b;});
+if(g.length>25&&g[g.length>>1]>26){d.setAttribute('data-perf','lite');try{L.setItem('jarvis_perf_auto',JSON.stringify({v:'lite',t:Date.now()}));}catch(e){}}}}
+requestAnimationFrame(fr);}
+window.addEventListener('load',function(){setTimeout(probe,2600);});})();
+</script>
 <style>
   /* =====================================================================
      JARVIS UI v9 — Neon HUD.
@@ -1918,7 +1934,7 @@ html:not([data-accent="ironman"]) .prose ol li::marker,html:not([data-accent="ir
 </style>
 <style id="fade-css">
 /* ===== Word-by-word fade-in (streaming) ===== */
-.prose .wf { display: inline-block; animation: wfIn .38s cubic-bezier(.22,.8,.3,1) both; will-change: opacity, transform; }
+.prose .wf { display: inline-block; animation: wfIn .38s cubic-bezier(.22,.8,.3,1) backwards; }
 @keyframes wfIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .prose .wf { animation: none; } }
 </style><style id="follow-css">
@@ -2385,6 +2401,26 @@ html body #sidebar .hist-ic .ic, html body #sidebar .hist-item.active .hist-ic .
 html body #sidebar .hist-item.active .hist-ic { color: var(--text); }
 html body #sidebar .hist-item .hist-ic:has(use[href="#i-pin"]) { color: var(--accent); }
 html body #sidebar .hist-item + .hist-item::after { left: 56px; }
+</style>
+<style id="perf-css">
+/* ===== PERF LAYER: identical look on capable devices; only skips work the user cannot see ===== */
+/* older messages off-screen: skip layout/paint (last 6 always fully rendered, incl. the streaming one) */
+#thread > .msg:not(:nth-last-child(-n+6)) { content-visibility: auto; contain-intrinsic-size: auto 150px; }
+/* tab hidden: stop every decorative animation */
+html.jv-bg *, html.jv-bg *::before, html.jv-bg *::after { animation-play-state: paused !important; }
+
+/* ===== LITE tier (weak GPU/CPU): blur -> solid glass, big glows -> small, decorative loops off ===== */
+html[data-perf="lite"] *, html[data-perf="lite"] *::before, html[data-perf="lite"] *::after, html[data-perf="lite"] ::backdrop {
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+html[data-perf="lite"] { --blur: none; --glass: rgba(11,25,50,.94); --glass-2: rgba(17,34,64,.96); --sheet: rgba(8,20,42,.985); --panel: rgba(11,25,50,.94); }
+html[data-perf="lite"][data-theme="light"] { --glass: rgba(255,255,255,.95); --glass-2: rgba(255,255,255,.97); --sheet: rgba(255,255,255,.985); --panel: rgba(255,255,255,.95); }
+html[data-perf="lite"] .app > .rail, html[data-perf="lite"] .app.rail-open > .rail { background: color-mix(in srgb, var(--surface) 96%, transparent); box-shadow: 0 10px 28px rgba(0,0,0,.35); }
+html[data-perf="lite"] .topbar { box-shadow: 0 4px 14px rgba(0,0,0,.2); }
+html[data-perf="lite"] .field, html[data-perf="lite"] .prompt { box-shadow: 0 4px 14px rgba(0,0,0,.2); }
+html[data-perf="lite"] dialog, html[data-perf="lite"] .att-sheet, html[data-perf="lite"] .pk-sheet, html[data-perf="lite"] .cam-menu { box-shadow: 0 10px 30px rgba(0,0,0,.4); }
+html[data-perf="lite"] .rail-scrim, html[data-perf="lite"] .pk-scrim, html[data-perf="lite"] dialog::backdrop { background: rgba(0,0,0,.5); }
+html[data-perf="lite"] .pm-crown, html[data-perf="lite"] .pm-badge, html[data-perf="lite"] #app-view[data-state="ready"] .ap-dot { animation: none; }
+html[data-perf="lite"] .hud-b, html[data-perf="lite"] .ring { animation: none; }
 </style>
 </head>
 
@@ -3259,7 +3295,7 @@ function getRandomPrompts(count = 1) {
     updateHeader();
   }
   window.addEventListener('pagehide', flushStore);
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushStore(); });
+  document.addEventListener('visibilitychange', () => { document.documentElement.classList.toggle('jv-bg', document.hidden); if (document.visibilityState === 'hidden') flushStore(); });
   const getChat = (id = currentChatId) => allChats.find(c => c.id === id);
 
   const icon = (name) => `<svg class="ic" aria-hidden="true"><use href="#i-${name}"/></svg>`;
@@ -3778,6 +3814,7 @@ function getRandomPrompts(count = 1) {
   }
   function hudTime() { return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); }
   setInterval(() => { document.querySelectorAll('.hs-clock').forEach(e => { e.textContent = hudTime(); }); }, 15000);
+  thread.addEventListener('animationend', (e) => { const w = e.target; if (w.className === 'wf' && w.parentNode && w.childNodes.length === 1 && w.firstChild.nodeType === 3) w.replaceWith(w.firstChild); }, true);
   function buildEmpty() {
     const wrap = document.createElement('div');
     wrap.className = 'empty';
@@ -4053,7 +4090,7 @@ function getRandomPrompts(count = 1) {
     });
     foot();
   }
-  searchEl.addEventListener('input', renderHistoryList);
+  { let sr = 0; searchEl.addEventListener('input', () => { if (!sr) sr = requestAnimationFrame(() => { sr = 0; renderHistoryList(); }); }); }
 
   function createNewChat() {
     const current = getChat();
@@ -5509,7 +5546,7 @@ function getRandomPrompts(count = 1) {
       }
       if (full !== true) follow.kick();
     };
-    const schedule = () => { if (!timer) timer = setTimeout(draw, 50); };
+    const schedule = () => { if (!timer) timer = setTimeout(draw, document.documentElement.getAttribute('data-perf') === 'lite' ? 90 : 50); };
     const finish = () => {
       follow.end();
       if (timer) { clearTimeout(timer); timer = 0; }
@@ -6463,7 +6500,7 @@ function getRandomPrompts(count = 1) {
     }
     voiceEl.addEventListener('pointermove', (e) => { inX = clamp1((e.clientX / innerWidth - .5) * 2); inY = clamp1((e.clientY / innerHeight - .5) * 2); });
     voiceEl.addEventListener('pointerleave', () => { inX = inY = 0; });
-    window.addEventListener('deviceorientation', (e) => { if (reduceMotion || e.gamma == null) return; inX = clamp1(e.gamma / 30); inY = clamp1(((e.beta || 0) - 45) / 30); });
+    window.addEventListener('deviceorientation', (e) => { if (!voiceOn || reduceMotion || e.gamma == null) return; inX = clamp1(e.gamma / 30); inY = clamp1(((e.beta || 0) - 45) / 30); });
     return {
       start() { colors(); size(); last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(frame); },
       stop() { cancelAnimationFrame(raf); raf = 0; },
