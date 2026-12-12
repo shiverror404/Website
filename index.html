@@ -2412,12 +2412,39 @@ html.jv-bg *, html.jv-bg *::before, html.jv-bg *::after { animation-play-state: 
 /* ===== LITE tier (weak GPU/CPU): blur -> solid glass, big glows -> small, decorative loops off ===== */
 html[data-perf="lite"] *, html[data-perf="lite"] *::before, html[data-perf="lite"] *::after, html[data-perf="lite"] ::backdrop {
   -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
-html[data-perf="lite"] { --blur: none; --glass: rgba(11,25,50,.94); --glass-2: rgba(17,34,64,.96); --sheet: rgba(8,20,42,.985); --panel: rgba(11,25,50,.94); }
-html[data-perf="lite"][data-theme="light"] { --glass: rgba(255,255,255,.95); --glass-2: rgba(255,255,255,.97); --sheet: rgba(255,255,255,.985); --panel: rgba(255,255,255,.95); }
-html[data-perf="lite"] .app > .rail, html[data-perf="lite"] .app.rail-open > .rail { background: color-mix(in srgb, var(--surface) 96%, transparent); box-shadow: 0 10px 28px rgba(0,0,0,.35); }
-html[data-perf="lite"] .topbar { box-shadow: 0 4px 14px rgba(0,0,0,.2); }
-html[data-perf="lite"] .field, html[data-perf="lite"] .prompt { box-shadow: 0 4px 14px rgba(0,0,0,.2); }
-html[data-perf="lite"] dialog, html[data-perf="lite"] .att-sheet, html[data-perf="lite"] .pk-sheet, html[data-perf="lite"] .cam-menu { box-shadow: 0 10px 30px rgba(0,0,0,.4); }
+/* --- LITE glass v2: phone-folder style frosted glass (light tint, bright rim, soft blur) ---
+   Panels that open now and then (sidebar, dialogs, sheets) keep a REAL but cheap blur (16px, no saturate chain).
+   Always-on bars (top bar, composer, cards) get the same frosted look without any backdrop blur. */
+html[data-perf="lite"] { --blur: none; --glass: rgba(14,28,54,.90); --glass-2: rgba(20,38,70,.93); --sheet: rgba(14,24,44,.60); --panel: rgba(14,28,54,.90); }
+html[data-perf="lite"][data-theme="light"] { --glass: rgba(255,255,255,.90); --glass-2: rgba(255,255,255,.94); --sheet: rgba(255,255,255,.66); --panel: rgba(255,255,255,.90); }
+html[data-perf="lite"] .app > .rail, html[data-perf="lite"] .app.rail-open > .rail,
+html[data-perf="lite"] dialog, html[data-perf="lite"] .att-sheet, html[data-perf="lite"] .pk-sheet, html[data-perf="lite"] .cam-menu {
+  -webkit-backdrop-filter: blur(16px) !important; backdrop-filter: blur(16px) !important;
+  border: 1px solid rgba(255,255,255,.26);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.38), inset 0 0 0 .5px rgba(255,255,255,.12), 0 14px 34px rgba(0,0,0,.34); }
+html[data-perf="lite"] .app > .rail, html[data-perf="lite"] .app.rail-open > .rail {
+  background: linear-gradient(150deg, rgba(255,255,255,.22), rgba(255,255,255,.06) 46%, rgba(255,255,255,.13)), rgba(22,30,46,.40); }
+html[data-perf="lite"][data-theme="light"] .app > .rail, html[data-perf="lite"][data-theme="light"] .app.rail-open > .rail {
+  background: linear-gradient(150deg, rgba(255,255,255,.75), rgba(255,255,255,.30) 50%, rgba(255,255,255,.55)), rgba(255,255,255,.18); border-color: rgba(255,255,255,.9); }
+html[data-perf="lite"] dialog, html[data-perf="lite"] .att-sheet, html[data-perf="lite"] .pk-sheet, html[data-perf="lite"] .cam-menu {
+  background-image: linear-gradient(150deg, rgba(255,255,255,.18), rgba(255,255,255,.04) 50%, rgba(255,255,255,.10)); }
+html[data-perf="lite"][data-theme="light"] dialog, html[data-perf="lite"][data-theme="light"] .att-sheet,
+html[data-perf="lite"][data-theme="light"] .pk-sheet, html[data-perf="lite"][data-theme="light"] .cam-menu { background-image: none; border-color: rgba(255,255,255,.9); }
+/* always-on glass (no backdrop blur): frosted gradient + bright rim */
+html[data-perf="lite"] .topbar, html[data-perf="lite"] .field, html[data-perf="lite"] .prompt, html[data-perf="lite"] .dk-card,
+html[data-perf="lite"] .tool-mode, html[data-perf="lite"] .set-card, html[data-perf="lite"] .pm-item, html[data-perf="lite"] .s-stack,
+html[data-perf="lite"] .jump, html[data-perf="lite"] .stop-pill, html[data-perf="lite"] .mode-chips button {
+  background-image: linear-gradient(155deg, rgba(255,255,255,.17), rgba(255,255,255,.04) 55%, rgba(255,255,255,.09));
+  border-color: rgba(255,255,255,.22); box-shadow: inset 0 1px 0 rgba(255,255,255,.28), 0 4px 14px rgba(0,0,0,.2); }
+html[data-perf="lite"][data-theme="light"] .topbar, html[data-perf="lite"][data-theme="light"] .field, html[data-perf="lite"][data-theme="light"] .prompt,
+html[data-perf="lite"][data-theme="light"] .dk-card, html[data-perf="lite"][data-theme="light"] .tool-mode, html[data-perf="lite"][data-theme="light"] .set-card,
+html[data-perf="lite"][data-theme="light"] .pm-item, html[data-perf="lite"][data-theme="light"] .s-stack, html[data-perf="lite"][data-theme="light"] .jump,
+html[data-perf="lite"][data-theme="light"] .stop-pill, html[data-perf="lite"][data-theme="light"] .mode-chips button { background-image: none; border-color: rgba(0,0,0,.09); box-shadow: inset 0 1px 0 #fff, 0 4px 14px rgba(30,40,70,.10); }
+/* while a blurred panel is open, freeze the animated orb behind it so the blur is computed once, not every frame */
+html[data-perf="lite"]:has(.app.rail-open, dialog[open]) .orb::before, html[data-perf="lite"]:has(.app.rail-open, dialog[open]) .orb::after,
+html[data-perf="lite"]:has(.app.rail-open, dialog[open]) .ring, html[data-perf="lite"]:has(.app.rail-open, dialog[open]) .hud-b,
+html[data-perf="lite"]:has(.app.rail-open, dialog[open]) .hud-c, html[data-perf="lite"]:has(.app.rail-open, dialog[open]) .hero-orb,
+html[data-perf="lite"]:has(.app.rail-open, dialog[open]) .status-dot { animation-play-state: paused !important; }
 html[data-perf="lite"] .rail-scrim, html[data-perf="lite"] .pk-scrim, html[data-perf="lite"] dialog::backdrop { background: rgba(0,0,0,.5); }
 html[data-perf="lite"] .pm-crown, html[data-perf="lite"] .pm-badge, html[data-perf="lite"] #app-view[data-state="ready"] .ap-dot { animation: none; }
 html[data-perf="lite"] .hud-b, html[data-perf="lite"] .ring { animation: none; }
