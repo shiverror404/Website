@@ -338,6 +338,19 @@
   .codeblock pre code { padding: 0; background: none; font-size: inherit; line-height: inherit; white-space: pre; }
   .tk-c { color: var(--tk-c); font-style: italic; } .tk-s { color: var(--tk-s); } .tk-n { color: var(--tk-n); } .tk-k { color: var(--tk-k); } .tk-f { color: var(--tk-f); }
 
+
+  /* ---- code block: line numbers + download ---- */
+  .codeblock { --cb-bg: color-mix(in srgb, var(--surface) 78%, #000); }
+  html[data-theme="light"] .codeblock { --cb-bg: color-mix(in srgb, var(--surface) 90%, var(--accent)); }
+  .codeact { display: inline-flex; align-items: center; gap: 2px; }
+  .codeact .chip-btn { text-transform: none; letter-spacing: 0; font-weight: 600; }
+  .codeblock pre.has-ln { display: flex; align-items: flex-start; }
+  .codeblock pre.has-ln > code { flex: 1 0 auto; min-width: 0; }
+  .cl-gutter { position: sticky; left: 0; z-index: 1; flex: none; margin-right: 14px; padding-right: 12px; text-align: right; white-space: pre;
+    color: var(--muted); opacity: .6; font: inherit; line-height: inherit; background: var(--cb-bg); border-right: 1px solid color-mix(in srgb, var(--accent) 18%, var(--line));
+    -webkit-user-select: none; user-select: none; pointer-events: none; }
+  @media (max-width: 480px) { .codeact [data-dl-code] > span { display: none; } .codeact [data-dl-code] { min-width: 34px; } }
+
   .msg-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 2px; margin-top: 6px; opacity: .7; transition: opacity .15s; }
   .msg:hover .msg-actions, .msg-actions:focus-within { opacity: 1; }
   .streaming .msg-actions { display: none; }
@@ -2466,6 +2479,23 @@ function getRandomPrompts(count = 4) {
     toastTimer = setTimeout(() => toastEl.classList.remove('show'), ms || 1600);
   }
 
+  const CODE_EXT = { python: 'py', py: 'py', javascript: 'js', js: 'js', jsx: 'jsx', typescript: 'ts', ts: 'ts', tsx: 'tsx', html: 'html', markup: 'html', xml: 'xml', svg: 'svg', css: 'css', json: 'json',
+    bash: 'sh', sh: 'sh', shell: 'sh', zsh: 'sh', yaml: 'yaml', yml: 'yml', toml: 'toml', sql: 'sql', java: 'java', c: 'c', cpp: 'cpp', 'c++': 'cpp', cs: 'cs', csharp: 'cs', go: 'go', rust: 'rs', rs: 'rs',
+    php: 'php', ruby: 'rb', rb: 'rb', kotlin: 'kt', swift: 'swift', dart: 'dart', md: 'md', markdown: 'md', csv: 'csv', txt: 'txt', text: 'txt', r: 'r', lua: 'lua', ini: 'ini', dockerfile: 'Dockerfile' };
+  function downloadCode(cb) {
+    const code = cb.querySelector('code').textContent;
+    const lang = (cb.dataset.lang || '').toLowerCase();
+    const ext = CODE_EXT[lang] || 'txt';
+    let name = ext === 'html' ? 'index.html' : ext === 'Dockerfile' ? 'Dockerfile' : 'code.' + ext;
+    if (ext === 'py') { const m = code.match(/^\s*(?:class|def)\s+([A-Za-z_]\w*)/m); if (m && /^(main|app|live)$/i.test(m[1])) name = m[1].toLowerCase() + '.py'; }
+    const url = URL.createObjectURL(new Blob([code], { type: 'text/plain;charset=utf-8' }));
+    const a = document.createElement('a');
+    a.href = url; a.download = name; a.style.display = 'none';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    return name;
+  }
+
   async function copyText(text) {
     try { await navigator.clipboard.writeText(text); return true; }
     catch (e) {
@@ -2478,11 +2508,11 @@ function getRandomPrompts(count = 4) {
       return ok;
     }
   }
-  function flashCopied(btn) {
+  function flashCopied(btn, label) {
     if (btn.dataset.busy) return;
     btn.dataset.busy = '1';
     const old = btn.innerHTML, hasLabel = !!btn.querySelector('span');
-    btn.innerHTML = icon('check') + (hasLabel ? '<span>Copied</span>' : '');
+    btn.innerHTML = icon('check') + (hasLabel ? '<span>' + (label || 'Copied') + '</span>' : '');
     btn.classList.add('done');
     setTimeout(() => { btn.innerHTML = old; btn.classList.remove('done'); delete btn.dataset.busy; }, 1400);
   }
@@ -2812,9 +2842,12 @@ function getRandomPrompts(count = 4) {
     out = out.replace(/\u0000I(\d+)\u0000/g, (_, i) => `<code>${inl[+i]}</code>`);
     out = out.replace(/\u0000B(\d+)\u0000/g, (_, i) => {
       const b = blocks[+i];
-      return `<div class="codeblock"><div class="codehead"><span>${escapeHtml(b.lang || 'code')}</span>` +
-             `<button class="chip-btn" type="button" data-copy-code>${icon('copy')}<span>Copy</span></button></div>` +
-             `<pre><code>${highlight(b.code, (b.lang || '').toLowerCase())}</code></pre></div>`;
+      const nLn = b.code.replace(/\n$/, '').split('\n').length;
+      const gutter = nLn >= 3 ? `<span class="cl-gutter" aria-hidden="true">${Array.from({ length: nLn }, (_, k) => k + 1).join('\n')}</span>` : '';
+      return `<div class="codeblock" data-lang="${escapeHtml((b.lang || '').toLowerCase())}"><div class="codehead"><span>${escapeHtml(b.lang || 'code')}</span>` +
+             `<span class="codeact"><button class="chip-btn" type="button" data-dl-code aria-label="Download as file" title="Download file">${icon('download')}<span>Download</span></button>` +
+             `<button class="chip-btn" type="button" data-copy-code aria-label="Copy code">${icon('copy')}<span>Copy</span></button></span></div>` +
+             `<pre${gutter ? ' class="has-ln"' : ''}>${gutter}<code>${highlight(b.code, (b.lang || '').toLowerCase())}</code></pre></div>`;
     });
     return out;
   }
@@ -4064,6 +4097,12 @@ function getRandomPrompts(count = 4) {
   clearBtn.addEventListener('click', clearCurrentChat);
 
   thread.addEventListener('click', async (e) => {
+    const codeDl = e.target.closest('[data-dl-code]');
+    if (codeDl) {
+      const fname = downloadCode(codeDl.closest('.codeblock'));
+      flashCopied(codeDl, 'Saved'); toast('Saved ' + fname);
+      return;
+    }
     const codeBtn = e.target.closest('[data-copy-code]');
     if (codeBtn) {
       const ok = await copyText(codeBtn.closest('.codeblock').querySelector('code').textContent);
