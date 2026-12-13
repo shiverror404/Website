@@ -60,7 +60,7 @@ if(m==='lite')d.setAttribute('data-perf','lite');else if(m==='full'||m==='auto')
 /* runtime probe: if the real frame rate is poor (<~38fps) switch to lite and remember it for 14 days */
 function probe(){if(d.getAttribute('data-perf')==='lite'||t==='full')return;var g=[],last=0,n=0;
 function fr(ts){if(last){var x=ts-last;if(x<250)g.push(x);}last=ts;if(++n<80)requestAnimationFrame(fr);else{g=g.slice(8).sort(function(a,b){return a-b;});
-if(g.length>25&&g[g.length>>1]>26){d.setAttribute('data-perf','lite');try{L.setItem('jarvis_perf_auto',JSON.stringify({v:'lite',t:Date.now()}));}catch(e){}}}}
+if(g.length>25&&g[g.length>>1]>20){d.setAttribute('data-perf','lite');try{L.setItem('jarvis_perf_auto',JSON.stringify({v:'lite',t:Date.now()}));}catch(e){}}}}
 requestAnimationFrame(fr);}
 window.addEventListener('load',function(){setTimeout(probe,2600);});})();
 </script>
@@ -8407,11 +8407,15 @@ function stag(){
   });
 }
 /* nav bar hairline appears when content scrolls under it */
+var sT=null,sR=0;
 addEventListener('scroll',function(e){
   var t=e.target; if(!t||t===document||!t.closest)return;
-  var v=t.closest('.view'),b=v&&v.querySelector('.topbar'); if(!b)return;
-  if(getComputedStyle(b).position==='static')b.style.position='relative';
-  b.toggleAttribute('data-am-scrolled',t.scrollTop>6);
+  sT=t; if(sR)return;
+  sR=requestAnimationFrame(function(){sR=0;var t=sT; if(!t)return;
+    var v=t.closest('.view'),b=v&&v.querySelector('.topbar'); if(!b)return;
+    if(!b._amPos){if(getComputedStyle(b).position==='static')b.style.position='relative';b._amPos=1;}
+    var on=t.scrollTop>6; if(b._amOn!==on){b._amOn=on;b.toggleAttribute('data-am-scrolled',on);}
+  });
 },{passive:true,capture:true});
 /* smooth cross-fade when theme / accent changes */
 var tm;
@@ -8551,9 +8555,6 @@ html[data-perf="lite"] .pk-sheet .pk-list .pk-opt .pk-ti{-webkit-backdrop-filter
 
 <style id="jv-ios-glass-ui">
 /* JARVIS · iOS liquid-glass icon buttons. Pure override layer: delete this block + the script below to revert. */
-@property --gx{syntax:'<percentage>';inherits:true;initial-value:50%}
-@property --gy{syntax:'<percentage>';inherits:true;initial-value:-6%}
-@property --gi{syntax:'<number>';inherits:true;initial-value:.3}
 :root[data-theme]{
   --ig-ease:cubic-bezier(.32,.72,0,1);--ig-ink:rgba(255,255,255,.94);
   --ig-fill:linear-gradient(180deg,rgba(255,255,255,.2),rgba(255,255,255,.07) 55%,rgba(255,255,255,.12));
@@ -8580,8 +8581,8 @@ html[data-perf="lite"] .pk-sheet .pk-list .pk-opt .pk-ti{-webkit-backdrop-filter
 :root[data-theme] body :is(.topbar .icon-btn,.topbar .text-btn,.field .tool,.field .send,.field .jv-tier,.jump,.stop-pill,.dk-act,.cam-btn,.icon-btn.voice-x,.deep-chip){
   isolation:isolate;border:0;color:var(--ig-ink);background:var(--ig-fill);
   -webkit-backdrop-filter:var(--ig-blur);backdrop-filter:var(--ig-blur);
-  box-shadow:var(--ig-rim),var(--ig-drop);--gi:var(--ig-rest);
-  transition:box-shadow .35s var(--ig-ease),color .2s,opacity .25s,--gx .4s var(--ig-ease),--gy .4s var(--ig-ease),--gi .35s var(--ig-ease)}
+  box-shadow:var(--ig-rim),var(--ig-drop);--lo:var(--ig-rest);
+  transition:color .2s,opacity .25s}
 :root[data-theme] body :is(.topbar .icon-btn,.topbar .text-btn,.field .send,.dk-act,.cam-btn,.deep-chip){position:relative}
 :root[data-theme] body :is(.topbar .icon-btn,.topbar .text-btn,.field .tool,.field .send,.jump,.cam-btn,.icon-btn.voice-x){border-radius:999px}
 :root[data-theme] body :is(.field .jv-tier,.stop-pill,.deep-chip){border-radius:999px}
@@ -8590,13 +8591,14 @@ html[data-perf="lite"] .pk-sheet .pk-list .pk-opt .pk-ti{-webkit-backdrop-filter
 /* 2 · moving specular light (follows finger / cursor) */
 :root[data-theme] body :is(.topbar .icon-btn,.topbar .text-btn,.field .tool,.field .send,.field .jv-tier,.jump,.stop-pill,.dk-act,.cam-btn,.icon-btn.voice-x,.deep-chip)::before{
   content:"";display:block;position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:-1;
-  background:radial-gradient(70% 70% at var(--gx) var(--gy),rgba(255,255,255,var(--gi)),rgba(255,255,255,0) 70%)}
+  opacity:var(--lo);transition:opacity .35s cubic-bezier(.32,.72,0,1);
+  background:radial-gradient(70% 70% at var(--gx,50%) var(--gy,-6%),#fff,rgba(255,255,255,0) 70%)}
 :root[data-theme] body :is(.topbar .icon-btn,.topbar .text-btn,.field .tool,.field .send,.field .jv-tier,.jump,.stop-pill,.dk-act,.cam-btn,.icon-btn.voice-x,.deep-chip) .ic{filter:drop-shadow(0 1px 1.2px rgba(0,0,0,.35))}
 :root[data-theme="light"] body :is(.topbar .icon-btn,.topbar .text-btn,.field .tool,.jump,.stop-pill,.dk-act,.field .jv-tier) .ic{filter:drop-shadow(0 1px 0 rgba(255,255,255,.8))}
 
 /* 3 · touch states */
-@media (hover:hover){:root[data-theme] body :is(.topbar .icon-btn,.topbar .text-btn,.field .tool,.field .send,.field .jv-tier,.jump,.stop-pill,.dk-act,.cam-btn,.icon-btn.voice-x,.deep-chip):hover:not(:disabled){--gi:var(--ig-hover)}}
-:root[data-theme] body :is(.topbar .icon-btn,.topbar .text-btn,.field .tool,.field .send,.field .jv-tier,.jump,.stop-pill,.dk-act,.cam-btn,.icon-btn.voice-x,.deep-chip):active:not(:disabled){--gi:var(--ig-down)}
+@media (hover:hover){:root[data-theme] body :is(.topbar .icon-btn,.topbar .text-btn,.field .tool,.field .send,.field .jv-tier,.jump,.stop-pill,.dk-act,.cam-btn,.icon-btn.voice-x,.deep-chip):hover:not(:disabled){--lo:var(--ig-hover)}}
+:root[data-theme] body :is(.topbar .icon-btn,.topbar .text-btn,.field .tool,.field .send,.field .jv-tier,.jump,.stop-pill,.dk-act,.cam-btn,.icon-btn.voice-x,.deep-chip):active:not(:disabled){--lo:var(--ig-down)}
 
 /* 4 · tinted glass: send, toggles on, Deep Research chip */
 :root[data-theme] body :is(.field .send:not(:disabled):not(.voice-cta):not(.stop),.field .tool[aria-pressed="true"],.deep-chip){
@@ -8626,7 +8628,7 @@ html[data-perf="lite"] .pk-sheet .pk-list .pk-opt .pk-ti{-webkit-backdrop-filter
 :root[data-theme] body .app > .rail .rail-pro .ic{color:var(--jv-prime,#ffd27a);filter:drop-shadow(0 0 6px rgba(255,190,70,.45))}
 
 /* 6 · fallbacks */
-:root[data-perf="lite"][data-theme] body :is(.topbar .icon-btn,.topbar .text-btn,.field .tool,.field .send,.field .jv-tier,.jump,.stop-pill,.dk-act,.cam-btn,.icon-btn.voice-x,.deep-chip){-webkit-backdrop-filter:none;backdrop-filter:none;transition:box-shadow .2s}
+:root[data-perf="lite"][data-theme] body :is(.topbar .icon-btn,.topbar .text-btn,.field .tool,.field .send,.field .jv-tier,.jump,.stop-pill,.dk-act,.cam-btn,.icon-btn.voice-x,.deep-chip){-webkit-backdrop-filter:none;backdrop-filter:none;transition:color .2s}
 @media (prefers-reduced-motion:reduce){:root[data-theme] body :is(.topbar .icon-btn,.topbar .text-btn,.field .tool,.field .send,.field .jv-tier,.jump,.stop-pill,.dk-act,.cam-btn,.icon-btn.voice-x,.deep-chip){transition:none}}
 </style>
 <script id="jv-ios-glass-js">
@@ -8639,11 +8641,19 @@ html[data-perf="lite"] .pk-sheet .pk-list .pk-opt .pk-ti{-webkit-backdrop-filter
     el.style.setProperty('--gy',Math.max(0,Math.min(100,(e.clientY-r.top)/r.height*100)).toFixed(1)+'%');}
   function clr(el){el.style.removeProperty('--gx');el.style.removeProperty('--gy');}
   addEventListener('pointerdown',function(e){var el=f(e.target);if(el){last=el;put(el,e);}},{passive:true,capture:true});
-  addEventListener('pointermove',function(e){if(e.pointerType!=='mouse')return;var el=f(e.target);if(el)put(el,e);},{passive:true,capture:true});
+  var mv=null,mr=0;
+  addEventListener('pointermove',function(e){if(e.pointerType!=='mouse')return;var el=f(e.target);if(!el)return;mv=[el,e.clientX,e.clientY];
+    if(!mr)mr=requestAnimationFrame(function(){mr=0;if(mv)put(mv[0],{clientX:mv[1],clientY:mv[2]});});},{passive:true,capture:true});
   addEventListener('pointerout',function(e){if(e.pointerType!=='mouse')return;var el=f(e.target);if(el&&!el.contains(e.relatedTarget))clr(el);},{passive:true,capture:true});
   function up(){if(!last)return;var el=last;last=null;setTimeout(function(){clr(el);},380);}
   addEventListener('pointerup',up,{passive:true,capture:true});addEventListener('pointercancel',up,{passive:true,capture:true});
 })();
 </script>
+<style id="jv-60fps">
+/* 60fps helpers: purely additive. Own GPU layers for small animated glows, instant taps, rail slide on its own layer. */
+button,[role="button"],a,summary,.rail-btn,.pm-item,.tool-mode,.prompt,.s-row{touch-action:manipulation}
+.pm-crown,.ap-dot,.pm-badge,.st-skel i,.run-dot,.rs-pulse,.typing .dots i{will-change:transform}
+@media (max-width:899px){.app > .rail{will-change:transform}}
+</style>
 </body>
 </html>
