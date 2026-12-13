@@ -266,6 +266,8 @@ VOICE_NOTE = (
     "- Use simple everyday words. Write Hinglish in Roman letters (never Devanagari).\n"
     "- If the answer is long, give the short answer first and offer to explain more.\n"
     "- If code is needed, say you are putting it in the chat instead of reading it out.\n"
+    "- If the user asks whether you can see their screen and no screenshot is attached, say yes you can, "
+    "and tell them to tap the Share screen button in voice mode first.\n"
 )
 
 MODE_NOTES = {
@@ -369,6 +371,7 @@ class ChatRequest(BaseModel):
     tier: str = DEFAULT_TIER   # fast (JARVIS FLASH 1.1) | smart (JARVIS CORE 1.1) | think (JARVIS PRIME 1.1)
     custom: str = ""      # user ki Custom instructions (Settings)
     docs: list = []       # attached files: [{"name": "...", "text": "..."}]
+    screen: bool = False  # True = images user ki live screen (ya camera) ka frame hain (voice mode share screen)
 
 
 # ---------------------------------------------------------------------------
@@ -726,6 +729,14 @@ VISION_NOTE = (
     "User ne photo bheji hai. Photo dhyan se dekh kar user ke sawal ka jawab do. "
     "Photo mein likha text ho to padh kar batao. Kisi insaan ko uske chehre se pehchaan kar naam mat batao, "
     "bas jo dikh raha hai wo batao. Jawab Hinglish mein, chhota aur saaf."
+)
+
+SCREEN_NOTE = (
+    "User voice mode mein apni screen (ya camera) share kar raha hai. Image us waqt ka live screenshot hai jab user bol raha tha. "
+    "User ke bole hue sawal ka jawab isi screenshot ko dekh kar do: screen par kya khula hai, kya likha hai, koi error ya button ho to wo batao. "
+    "Screen ka text padh kar batao. Kisi insaan ko uske chehre se pehchaan kar naam mat batao. "
+    "Jawab bolkar sunaya jayega, isliye 1 se 3 chhote bolchaal wale vaakya, Hinglish Roman letters mein, bina list ya markdown ke. "
+    "Agar screenshot mein sawal ka jawab nahi dikh raha to seedha bolo ki screen par wo dikh nahi raha."
 )
 
 def clean_images(req) -> list:
@@ -1114,7 +1125,7 @@ def build_payload(req: ChatRequest):
     if docs_txt:
         user_text += "\n\n" + docs_txt
     if images:
-        messages[0]["content"] += "\n" + VISION_NOTE
+        messages[0]["content"] += "\n" + (SCREEN_NOTE if req.screen else VISION_NOTE)
         messages.append({"role": "user", "content": [{"type": "text", "text": user_text}] +
                          [{"type": "image_url", "image_url": {"url": u}} for u in images]})
     else:
@@ -1128,8 +1139,8 @@ def build_payload(req: ChatRequest):
         tokens = min(tokens, 1200)
     if images:
         tokens = max(tokens, 1200)  # soch-vichar ke tokens ke baad bhi jawab ke liye jagah bache
-    if req.voice and not images:
-        tokens = min(tokens, 260)  # bolne wala jawab chhota hi chahiye
+    if req.voice:
+        tokens = min(tokens, 420 if images else 260)  # bolne wala jawab chhota hi chahiye
     payload = {"messages": messages, "temperature": 0.8, "max_tokens": tokens}
     return payload, mode
 
