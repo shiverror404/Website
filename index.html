@@ -8840,5 +8840,130 @@ button,[role="button"],a,summary,.rail-btn,.pm-item,.tool-mode,.prompt,.s-row{to
 @media(prefers-reduced-motion:reduce){.v-sys::before,.v-sys::after,.v-brand i,.v-fallback,.v-status.swap,.v-text{animation:none!important}}
 html[data-perf=lite] .voice :is(.v-sys,.v-text,.v-close,.v-barge,.v-act){-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(18,26,42,.82)}
 </style>
+<style id="jv-polish-v14">
+/* ===== JARVIS Premium Polish v14 — refinement layer on the ORIGINAL UI. Nothing replaced; delete this block to revert. ===== */
+@property --jv-a{syntax:"<angle>";inherits:false;initial-value:0deg}
+:root{--jv-spring:cubic-bezier(.32,.72,0,1)}
+
+/* 1 · quieter circuit traces: HUD stays as depth, content leads */
+html[data-theme="dark"]:not([data-accent="ironman"]) body::after{opacity:.34}
+
+/* 2 · type polish */
+.empty h2{letter-spacing:-.03em;text-wrap:balance}
+.empty p{text-wrap:balance;letter-spacing:-.008em}
+.msg-bot .prose{text-wrap:pretty}
+::selection{background:color-mix(in srgb,var(--accent) 38%,transparent);color:#fff}
+.field textarea{caret-color:var(--accent-2)}
+
+/* 3 · spring physics on everything tappable */
+:is(.prompt,.tool-mode,.pm-item,.s-row,.rail-btn,.icon-btn,.send,.dk-act,.btn-primary,.text-btn,.tool,.st-chip,.deep-chip){transition-timing-function:var(--jv-spring)}
+:is(.tool-mode,.pm-item,.s-row,.dk-act):active{transform:scale(.975)}
+
+/* 4 · glass edge-light: a thin specular hairline on the top edge of cards */
+:is(.dk-card,.tool-mode)::before{content:"";position:absolute;z-index:1;left:12%;right:12%;top:0;height:1px;pointer-events:none;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.6),transparent);opacity:.65}
+
+/* 5 · composer: living gradient edge (idle = slow + faint, focused = bright), Apple-Intelligence style */
+.field::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:1.5px;pointer-events:none;z-index:2;
+  background:conic-gradient(from var(--jv-a),var(--accent),var(--accent-2),#b57bff,var(--accent-2),var(--accent));
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;
+  mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude;
+  opacity:.34;animation:jvSpin 14s linear infinite;transition:opacity .6s var(--jv-spring)}
+.field:focus-within::after{opacity:1;animation-duration:4.5s}
+@keyframes jvSpin{to{--jv-a:360deg}}
+.field:focus-within{box-shadow:0 0 0 5px var(--focus),0 0 56px -8px var(--glow),0 10px 30px rgba(0,0,0,.3)}
+
+/* 6 · send button: soft pulse glow only when there is text to send */
+.field.has-text .send:not(:disabled){box-shadow:inset 0 1px 0 rgba(255,255,255,.8),0 0 0 1px color-mix(in srgb,var(--accent-2) 45%,transparent),0 8px 24px -4px var(--glow-strong)}
+
+/* 7 · lite devices & reduced motion: freeze the ring */
+html[data-perf="lite"] .field::after{animation:none;opacity:.5}
+@media(prefers-reduced-motion:reduce){.field::after{animation:none}}
+</style>
+<style id="jv-polish-v15">
+/* ===== JARVIS Premium Polish v15 — second refinement pass. Adds to v14; delete this block to return to v14. ===== */
+@keyframes jvDrift{from{transform:translate3d(-2%,-1.5%,0) scale(1.04)}to{transform:translate3d(2%,1.5%,0) scale(1.1)}}
+@keyframes jvRise{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:none}}
+@keyframes jvPulse{50%{opacity:.55;transform:scale(1.06)}}
+
+/* 1 · ambient light that slowly breathes behind the whole UI */
+body::before{animation:jvDrift 26s ease-in-out infinite alternate;will-change:transform}
+
+/* 2 · home hero: one calm, staggered reveal */
+.empty h2{animation:jvRise .9s var(--jv-spring) .06s both}
+.empty p{animation:jvRise .9s var(--jv-spring) .16s both}
+.empty .qs{animation:jvRise .9s var(--jv-spring) .3s both}
+
+/* 3 · chat scroller fades softly into the top bar and composer (no hard clipped lines) */
+.messages{-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 16px,#000 calc(100% - 20px),transparent 100%);mask-image:linear-gradient(180deg,transparent 0,#000 16px,#000 calc(100% - 20px),transparent 100%)}
+
+/* 4 · your message bubble: deeper glass, HUD brackets kept */
+html .bubble{box-shadow:inset 0 1px 0 rgba(255,255,255,.34),inset 0 -12px 20px -14px rgba(0,0,0,.4),0 12px 30px -12px var(--glow),0 0 22px var(--glow-soft)}
+
+/* 5 · boot splash: pulsing core light + gradient wordmark */
+.splash::before{content:"";position:absolute;inset:0;margin:auto;width:min(92vw,560px);aspect-ratio:1;border-radius:50%;pointer-events:none;z-index:-1;
+  background:radial-gradient(closest-side,color-mix(in srgb,var(--accent) 30%,transparent),transparent);animation:jvPulse 2.6s ease-in-out infinite}
+.splash span{background:linear-gradient(180deg,#fff,var(--accent-2));-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 14px var(--glow))}
+html[data-theme="light"] .splash span{background:none;color:var(--accent);filter:none}
+
+/* 6 · lite devices & reduced motion */
+html[data-perf="lite"] :is(body::before,.splash::before){animation:none}
+html[data-perf="lite"] .messages{-webkit-mask-image:none;mask-image:none}
+@media(prefers-reduced-motion:reduce){body::before,.empty h2,.empty p,.empty .qs,.splash::before{animation:none!important}}
+</style>
+<style id="jv-polish-v16">
+/* ===== JARVIS Premium Polish v16 — major pass: floating glass dock, radar orb, view transitions. Delete this block + the jv-dock script to return to v15. ===== */
+@keyframes jvView{from{opacity:0;transform:translateY(12px) scale(.992)}to{opacity:1;transform:none}}
+@keyframes jvDockIn{from{opacity:0;transform:translate(-50%,18px) scale(.96)}to{opacity:1;transform:translate(-50%,0) scale(1)}}
+
+/* 1 · hero orb: radar sweep on the outer ring + glass-sphere reflection on the core */
+.hud-b::after{content:"";position:absolute;inset:-1px;border-radius:50%;pointer-events:none;
+  background:conic-gradient(from 0deg,transparent 0 68%,color-mix(in srgb,var(--accent-2) 75%,transparent) 100%);
+  -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 2.5px),#000 calc(100% - 2px));mask:radial-gradient(farthest-side,transparent calc(100% - 2.5px),#000 calc(100% - 2px));
+  filter:drop-shadow(0 0 6px var(--accent));animation:spin 5.5s linear infinite}
+.avatar.lg::after{content:"";position:absolute;inset:0;border-radius:50%;pointer-events:none;
+  background:radial-gradient(120% 90% at 30% 6%,rgba(255,255,255,.3),rgba(255,255,255,0) 48%),radial-gradient(90% 60% at 70% 108%,color-mix(in srgb,var(--accent) 38%,transparent),transparent 70%)}
+
+/* 2 · every page glides in, its blocks stagger */
+.view.page .page-scroll>*{animation:jvView .55s var(--jv-spring) both}
+.view.page .page-scroll>:nth-child(2){animation-delay:.05s}.view.page .page-scroll>:nth-child(3){animation-delay:.1s}
+.view.page .page-scroll>:nth-child(4){animation-delay:.15s}.view.page .page-scroll>:nth-child(5){animation-delay:.2s}
+.view.page .page-scroll>:nth-child(n+6){animation-delay:.25s}
+
+/* 3 · floating glass dock (phones, every page except Home/chat) */
+.jv-dock{display:none}
+@media (max-width:899px){
+  #app:not([data-view="home"]) .jv-dock{display:flex}
+  #app:has(input:focus,textarea:focus) .jv-dock{display:none}
+  #app:not([data-view="home"]) .page-scroll{padding-bottom:calc(108px + env(safe-area-inset-bottom))}
+  .jv-dock{position:fixed;left:50%;bottom:calc(12px + env(safe-area-inset-bottom));z-index:30;width:min(92vw,400px);height:66px;padding:7px;gap:4px;border-radius:34px;
+    background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,.04)),color-mix(in srgb,var(--surface) 95%,transparent);
+    -webkit-backdrop-filter:blur(30px) saturate(190%);backdrop-filter:blur(30px) saturate(190%);
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,.1),inset 0 1.5px 0 rgba(255,255,255,.4),inset 0 -1px 0 rgba(255,255,255,.06),0 22px 48px -16px rgba(0,0,0,.8),0 0 40px -12px var(--glow);
+    animation:jvDockIn .6s var(--jv-spring) both}
+  .jv-dock button{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border:0;border-radius:27px;background:none;color:var(--muted);
+    font:600 .62rem/1 var(--font);letter-spacing:.02em;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .4s var(--jv-spring),background .3s,color .25s,box-shadow .3s}
+  .jv-dock .ic{width:22px;height:22px}
+  .jv-dock button:active{transform:scale(.9)}
+  #app[data-view="history"] .jv-dock [data-go="history"],#app[data-view="tools"] .jv-dock [data-go="tools"],#app[data-view="study"] .jv-dock [data-go="study"],#app[data-view="settings"] .jv-dock [data-go="settings"]{
+    color:var(--accent-2);background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 34%,transparent),color-mix(in srgb,var(--accent) 12%,transparent));
+    box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent-2) 45%,transparent),inset 0 1px 0 rgba(255,255,255,.35),0 8px 22px -8px var(--glow-strong)}
+  html[data-theme="light"] #app .jv-dock button{color:var(--muted)}
+  html[data-theme="light"] #app[data-view] .jv-dock button:is([data-go="history"],[data-go="tools"],[data-go="study"],[data-go="settings"]){--x:0}
+}
+
+/* 4 · lite devices & reduced motion */
+html[data-perf="lite"] .hud-b::after{animation:none;filter:none}
+html[data-perf="lite"] .jv-dock{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(10,20,38,.94)}
+@media(prefers-reduced-motion:reduce){.hud-b::after,.jv-dock,.view.page .page-scroll>*{animation:none!important}}
+</style>
+<script id="jv-dock">/* floating nav dock: clicks are forwarded to the existing rail buttons, so no app logic is touched */
+(function(){try{var a=document.getElementById('app');if(!a||document.getElementById('jv-dock-nav'))return;
+var it=[['home','i-home','Home'],['history','i-history','History'],['tools','i-tools','Tools'],['study','i-book','Study'],['settings','i-gear','Settings']];
+var n=document.createElement('nav');n.className='jv-dock';n.id='jv-dock-nav';n.setAttribute('aria-label','Quick navigation');
+n.innerHTML=it.map(function(i){return '<button type="button" data-go="'+i[0]+'"><svg class="ic" aria-hidden="true"><use href="#'+i[1]+'"/></svg><span>'+i[2]+'</span></button>';}).join('');
+n.addEventListener('click',function(e){var b=e.target.closest('button[data-go]');if(!b)return;var t=document.querySelector('.rail-btn[data-view="'+b.getAttribute('data-go')+'"]');if(t)t.click();});
+a.appendChild(n);}catch(e){}})();
+</script>
 </body>
 </html>
