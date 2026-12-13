@@ -699,20 +699,6 @@ window.addEventListener('load',function(){setTimeout(probe,2600);});})();
   .v-barge { display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 14px; border-radius: 999px; font-family: var(--mono); font-size: .7rem; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); border: 1px solid var(--line); background: color-mix(in srgb, var(--surface) 70%, transparent); }
   .v-barge[aria-pressed="true"] { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 50%, transparent); }
   .v-hint { font-size: .74rem; color: var(--muted); }
-  .v-pills { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
-  .v-share { cursor: pointer; }
-  .v-share[hidden] { display: none; }
-  .v-share .ic { width: 16px; height: 16px; }
-  .v-share .ic-cam { display: none; }
-  .v-share.cam .ic-scr { display: none; }
-  .v-share.cam .ic-cam { display: inline; }
-  .v-share[aria-pressed="true"] { color: #ff8b8b; border-color: color-mix(in srgb, #ff5d5d 55%, transparent); }
-  .v-prev { position: absolute; top: calc(58px + env(safe-area-inset-top)); left: 18px; width: 112px; aspect-ratio: 16 / 10; border-radius: 10px; overflow: hidden; border: 1px solid color-mix(in srgb, #ff5d5d 60%, transparent); background: #000; box-shadow: 0 0 16px rgba(255, 93, 93, .25); pointer-events: none; }
-  .v-prev[hidden] { display: none; }
-  .v-prev video { width: 100%; height: 100%; object-fit: cover; display: block; }
-  .v-live { position: absolute; left: 6px; bottom: 6px; display: inline-flex; align-items: center; gap: 5px; padding: 2px 7px; border-radius: 999px; font-family: var(--mono); font-size: .56rem; letter-spacing: .14em; text-transform: uppercase; color: #fff; background: rgba(0, 0, 0, .6); }
-  .v-live::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #ff4d4d; animation: vblink 1.4s ease-in-out infinite; }
-  @media (prefers-reduced-motion: reduce) { .v-live::before { animation: none; } }
   .splash { position: fixed; inset: 0; z-index: 200; display: grid; place-content: center; justify-items: center; gap: 18px; background: var(--bg); transition: opacity .35s ease, visibility .35s; }
   .splash.out { opacity: 0; visibility: hidden; }
   .nm-err { min-height: 1.2em; margin-top: 8px; font-size: .82rem; color: #ff8b8b; }
@@ -3260,17 +3246,9 @@ html .field .field-row #voice-btn,html .field .field-row #send-btn{grid-area:act
   <p class="v-you" id="v-you"></p>
   <p class="v-text" id="v-text"></p>
   <a class="v-act" id="v-act" href="#" hidden rel="noopener noreferrer"></a>
-  <div class="v-prev" id="v-prev" hidden aria-live="polite"><video id="v-prev-vid" muted playsinline autoplay></video><span class="v-live" id="v-prev-tag">Sharing</span></div>
   <div class="v-foot">
-    <div class="v-pills">
-      <button class="v-barge" id="v-barge" type="button" aria-pressed="true"><span>Interrupt</span><span class="sw" aria-hidden="true"><i></i></span></button>
-      <button class="v-barge v-share" id="v-share" type="button" aria-pressed="false" hidden>
-        <svg class="ic ic-scr" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>
-        <svg class="ic ic-cam" aria-hidden="true"><use href="#i-camera"/></svg>
-        <span id="v-share-l">Share screen</span>
-      </button>
-    </div>
-    <p class="v-hint" id="v-hint">Speak or tap the orb to interrupt JARVIS</p>
+    <button class="v-barge" id="v-barge" type="button" aria-pressed="true"><span>Interrupt</span><span class="sw" aria-hidden="true"><i></i></span></button>
+    <p class="v-hint">Speak or tap the orb to interrupt JARVIS</p>
   </div>
 </div>
 <div class="sheet-scrim" id="sheet-scrim" hidden></div>
@@ -4967,7 +4945,6 @@ function getRandomPrompts(count = 1) {
     const o = { tier: S.tier || 'fast' };
     const c = String(S.custom || '').trim(); if (c) o.custom = c.slice(0, 600);
     const d = lastMsg && docCache.get(lastMsg); if (d && d.length) o.docs = d;
-    if (lastMsg && lastMsg.screen) o.screen = true;   // voice mode: image user ki screen / camera ka live frame hai
     return o;
   };
 
@@ -5266,12 +5243,11 @@ function getRandomPrompts(count = 1) {
   $('lb-dl').addEventListener('click', () => { if (lbMsg) downloadImage(lbMsg); });
   lightbox.addEventListener('click', (e) => { if (e.target === lightbox) lightbox.close(); });
 
-  async function sendMessage(textOverride, shots) {
+  async function sendMessage(textOverride) {
     if (busy || cmdBusy) return;
     if (!voiceOn) player.stop();
     const fromBox = typeof textOverride !== 'string';
-    let imgs = fromBox ? pendingImages.slice() : [];
-    const screenShots = (!fromBox && Array.isArray(shots)) ? shots.filter((s) => s && s.full && s.thumb).slice(0, 1) : [];
+    const imgs = fromBox ? pendingImages.slice() : [];
     const docs = fromBox ? pendingDocs.slice() : [];
     const text = (fromBox ? input.value : textOverride).trim() || (imgs.length ? 'Tell me about this photo.' : docs.length ? 'Summarise this file and tell me the key points.' : '');
     if (!text) return;
@@ -5281,14 +5257,13 @@ function getRandomPrompts(count = 1) {
     let cmd = null;
     if (!imgs.length && !docs.length && cmdOn()) { try { cmd = parseCommand(text); } catch (e) { cmd = null; } }
     if (cmd && cmd.silent) { if (fromBox) { input.value = ''; autosize(); } await runSilent(cmd, text); return; }
-    if (!cmd && screenShots.length) imgs = screenShots;   // voice command (app kholo, call karo) ho to frame nahi jaata, baaki sab chat ke saath
     sendBtn.classList.remove('pulse'); void sendBtn.offsetWidth; sendBtn.classList.add('pulse');
     sendBtn.addEventListener('animationend', () => sendBtn.classList.remove('pulse'), { once: true });
     const flyFrom = (fromBox && imgs.length) ? Array.from(attachStrip.querySelectorAll('.thumb img')).map((im) => ({ r: im.getBoundingClientRect(), src: im.src })) : [];
     if (!reduceMotion) replay(fieldEl, 'bump');
     const stored = pushMessage(chat.id, 'user', text);
     if (deepOn) { if (stored && !imgs.length && !voiceOn) stored.deep = true; deepOn = false; syncDeep(); }
-    if (stored && imgs.length) { stored.thumbs = imgs.map((i) => i.thumb); imageCache.set(stored, imgs.map((i) => i.full)); if (!fromBox) stored.screen = true; }
+    if (stored && imgs.length) { stored.thumbs = imgs.map((i) => i.thumb); imageCache.set(stored, imgs.map((i) => i.full)); }
     if (stored && docs.length) { stored.docNames = docs.map((d) => d.name); docCache.set(stored, docs); }
     if (fromBox) { pendingImages = []; pendingDocs = []; if (flyFrom.length) attachStrip.classList.add('sent'); renderStrip(); }
     input.value = '';
@@ -6890,93 +6865,9 @@ function getRandomPrompts(count = 1) {
     listening = true; refreshOrb(); vSet('hearing', 'Voice detected…');
     try { if (navigator.vibrate) navigator.vibrate(10); } catch (e) {}
   }
-  // ===== Voice mode: Share screen (desktop) / Show camera (phone) =====
-  // User bolta hai, us pal ki screen ka ek frame aawaz ke saath chat mein jaata hai (sirf jab sharing ON ho).
-  const vShareBtn = $('v-share'), vShareLbl = $('v-share-l'), vPrev = $('v-prev'), vPrevVid = $('v-prev-vid'), vPrevTag = $('v-prev-tag'), vHint = $('v-hint');
-  const MD = navigator.mediaDevices;
-  const CAN_SCREEN = !!(MD && MD.getDisplayMedia), CAN_CAM = !!(MD && MD.getUserMedia);
-  const HINT_DEFAULT = vHint ? vHint.textContent : '';
-  let vShare = null;   // { stream, kind: 'screen' | 'camera' }
-  function vShareSync() {
-    if (!vShareBtn) return;
-    const on = !!vShare;
-    vShareBtn.hidden = !(CAN_SCREEN || CAN_CAM);
-    vShareBtn.classList.toggle('cam', on ? vShare.kind === 'camera' : !CAN_SCREEN);
-    vShareBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
-    vShareLbl.textContent = on ? 'Stop sharing' : (CAN_SCREEN ? 'Share screen' : 'Show camera');
-    vPrevTag.textContent = on && vShare.kind === 'camera' ? 'Camera' : 'Sharing';
-    if (vHint) vHint.textContent = on ? (vShare.kind === 'camera' ? 'Camera is on. Ask me about what you are showing.' : 'Screen is shared. Ask me about what is on it.') : HINT_DEFAULT;
-  }
-  function vShareStop() {
-    const s = vShare; vShare = null;
-    if (s) s.stream.getTracks().forEach((t) => { try { t.stop(); } catch (e) {} });
-    try { vPrevVid.srcObject = null; } catch (e) {}
-    vPrev.hidden = true;
-    vShareSync();
-  }
-  async function vShareStart() {
-    if (vShare || !voiceOn) return;
-    const my = vToken;
-    let stream = null, kind = 'screen';
-    if (CAN_SCREEN) {
-      try {
-        stream = await MD.getDisplayMedia({ video: { frameRate: { ideal: 5 } }, audio: false, selfBrowserSurface: 'exclude' });
-      } catch (e) {
-        const n = e && e.name;
-        if (n === 'NotAllowedError' || n === 'AbortError' || n === 'SecurityError') { toast('Screen sharing was cancelled or blocked.'); return; }
-        if (n !== 'NotSupportedError' && n !== 'TypeError') { toast('Could not start screen sharing.'); return; }
-      }
-    }
-    if (!stream && CAN_CAM) {
-      kind = 'camera';
-      try {
-        stream = await MD.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 } }, audio: false });
-      } catch (e) {
-        const denied = e && (e.name === 'NotAllowedError' || e.name === 'SecurityError');
-        toast(denied ? 'Camera permission is off. Allow it in your browser settings.' : 'Could not open the camera.');
-        return;
-      }
-    }
-    if (!stream) { toast('Screen sharing is not supported in this browser.'); return; }
-    if (!voiceOn || my !== vToken || vShare) { stream.getTracks().forEach((t) => { try { t.stop(); } catch (e) {} }); return; }
-    vShare = { stream, kind };
-    vPrevVid.srcObject = stream;
-    try { await vPrevVid.play(); } catch (e) {}
-    vPrev.hidden = false;
-    const tr = stream.getVideoTracks()[0];
-    if (tr) tr.addEventListener('ended', () => { if (vShare && vShare.stream === stream) { vShareStop(); toast('Sharing stopped.'); } });
-    vShareSync();
-    toast(kind === 'screen' ? 'Screen shared. Ask me about it.' : 'Camera on. Ask me about what you see.');
-  }
-  // Ek frame lo: ImageCapture (background tab mein bhi chalta hai) warna <video> se
-  async function vShareSnap() {
-    const s = vShare; if (!s) return null;
-    let src = null, w = 0, h = 0, bmp = null;
-    const tr = s.stream.getVideoTracks()[0];
-    if (tr && window.ImageCapture) { try { bmp = await new ImageCapture(tr).grabFrame(); } catch (e) { bmp = null; } }
-    if (bmp && bmp.width && bmp.height) { src = bmp; w = bmp.width; h = bmp.height; }
-    else {
-      if (bmp && bmp.close) bmp.close();
-      bmp = null;
-      if (vPrevVid.readyState < 2) { try { await vPrevVid.play(); } catch (e) {} }
-      src = vPrevVid; w = vPrevVid.videoWidth; h = vPrevVid.videoHeight;
-    }
-    try {
-      if (!w || !h) return null;
-      let full = drawScaled(src, w, h, 1600, 0.8);
-      if (full.length > 2400000) full = drawScaled(src, w, h, 1024, 0.6);   // server limit (3MB) se bachne ke liye
-      if (full.length > 2900000) return null;
-      return { full, thumb: drawScaled(src, w, h, 240, 0.5) };
-    } finally { if (bmp && bmp.close) bmp.close(); }
-  }
-  if (vShareBtn) vShareBtn.addEventListener('click', () => { if (vShare) vShareStop(); else vShareStart(); });
-  window.addEventListener('pagehide', vShareStop);
-  vShareSync();
-
   async function vHandle(blob) {
     const my = vToken;
-    listening = false; refreshOrb(); vBusy = true; vSet('thinking', vShare ? (vShare.kind === 'camera' ? 'Looking through the camera…' : 'Looking at your screen…') : 'Analyzing…');
-    const framePromise = vShare ? vShareSnap().catch(() => null) : null;   // jis pal user bola, usi pal ki screen
+    listening = false; refreshOrb(); vBusy = true; vSet('thinking', 'Analyzing…');
     try {
       const text = await transcribe(blob);
       if (!voiceOn || my !== vToken) return;
@@ -6984,8 +6875,7 @@ function getRandomPrompts(count = 1) {
       vYou.textContent = '“' + (text.length > 90 ? text.slice(0, 90) + '…' : text) + '”';
       vText.textContent = '';
       vActEl.hidden = true;
-      const frame = framePromise ? await framePromise : null;
-      await sendMessage(text, frame ? [frame] : null);
+      await sendMessage(text);
     } catch (e) {
       if (voiceOn && my === vToken) toast('Could not process audio. Please speak again.');
     } finally {
@@ -7016,7 +6906,7 @@ function getRandomPrompts(count = 1) {
   function closeVoice() {
     Back.release('voice');
     voiceOn = false; vToken++; clearTimeout(vResumeTimer);
-    player.stop(); VO.stop(); vWakeOff(); vShareStop();
+    player.stop(); VO.stop(); vWakeOff();
     if (busy && activeController) { stoppedByUser = true; activeController.abort(); }
     if (vRec) { vRec.close(); vRec = null; }
     vBusy = false; speaking = false; listening = false; voiceEl.hidden = true; refreshOrb(); vActEl.hidden = true;
