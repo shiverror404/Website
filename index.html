@@ -6431,16 +6431,16 @@ function getRandomPrompts(count = 1) {
 
   // streaming text -> bolne layak tukde. Pehla tukda jaldi (18+ akshar), baaki thode lambe (40+) taaki beech mein ruk-ruk na ho.
   function chunkSpeech(buf, pend, sent, final) {
-    const out = [], re = (sent === 0 && !pend) ? /[.!?।…,;:]+["'’)\]]*\s+|\n+/g : /[.!?।…]+["'’)\]]*\s+|\n+/g;
+    const out = [], re = /[.!?।…]+["'’)\]]*\s+|\n+/g;
     let last = 0, m;
     while ((m = re.exec(buf))) {
       const end = m.index + m[0].length, joined = pend + buf.slice(last, end);
       last = end;
-      if (speakable(joined).length >= (sent + out.length ? 40 : 14)) { out.push(joined); pend = ''; } else pend = joined;
+      if (speakable(joined).length >= (sent + out.length ? 60 : 35)) { out.push(joined); pend = ''; } else pend = joined;
     }
     buf = buf.slice(last);
-    while (buf.length > 170) { // bina full-stop ka lamba hissa: comma par todo
-      let k = buf.lastIndexOf(',', 150); if (k < 60) k = buf.lastIndexOf(' ', 150); if (k < 60) break;
+    while (buf.length > 260) { // bina full-stop ka lamba hissa: comma par todo
+      let k = buf.lastIndexOf(',', 230); if (k < 100) k = buf.lastIndexOf(' ', 230); if (k < 100) break;
       out.push(pend + buf.slice(0, k + 1)); pend = ''; buf = buf.slice(k + 1);
     }
     if (final) { const rest = pend + buf; if (speakable(rest)) out.push(rest); pend = ''; buf = ''; }

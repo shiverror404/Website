@@ -2279,7 +2279,7 @@ def to_devanagari(text: str) -> str:
 # ---- ElevenLabs (sabse human Hindi awaaz). Key SIRF Render Environment mein: ELEVENLABS_API_KEY
 ELEVEN_KEY = os.getenv("ELEVENLABS_API_KEY", "").strip()
 ELEVEN_VOICE_ID = os.getenv("ELEVENLABS_VOICE_ID", "").strip()          # ElevenLabs dashboard se voice ID
-ELEVEN_MODEL = os.getenv("ELEVENLABS_MODEL", "eleven_flash_v2_5")  # sabse tez (~0.3s), Hindi support. Aur natural chahiye to: eleven_multilingual_v2
+ELEVEN_MODEL = os.getenv("ELEVENLABS_MODEL", "eleven_multilingual_v2")  # sabse tez (~0.3s), Hindi support. Aur natural chahiye to: eleven_multilingual_v2
 ELEVEN_FOR = os.getenv("ELEVENLABS_FOR", "hindi")                       # "hindi" = sirf Hindi/Hinglish (quota bachta hai), "all" = sab kuch
 _eleven_down_until = 0.0
 _eleven_sem = None  # free plan par ek saath 2 hi requests chalti hain; zyada bhejne par 429 aata hai
@@ -2287,11 +2287,11 @@ _eleven_sem = None  # free plan par ek saath 2 hi requests chalti hain; zyada bh
 def _eleven_sync(text: str) -> bytes:
     r = http.post(  # http = shared Session -> connection dobara use hota hai (har baar TLS handshake nahi)
         f"https://api.elevenlabs.io/v1/text-to-speech/{ELEVEN_VOICE_ID}",
-        params={"output_format": "mp3_44100_64"},
+        params={"output_format": "mp3_44100_128"},
         headers={"xi-api-key": ELEVEN_KEY, "Content-Type": "application/json", "Accept": "audio/mpeg"},
         json={"text": text, "model_id": ELEVEN_MODEL,
-              "voice_settings": {"stability": 0.45, "similarity_boost": 0.8, "style": 0.0, "use_speaker_boost": False}},
-        timeout=(4, 12))
+              "voice_settings": {"stability": 0.5, "similarity_boost": 0.75, "style": 0.0, "use_speaker_boost": True}},
+        timeout=(5, 25))
     if r.status_code != 200:
         raise RuntimeError(f"eleven http {r.status_code} {r.text[:160]}")
     return r.content
