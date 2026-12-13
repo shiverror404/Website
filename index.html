@@ -2768,6 +2768,9 @@ html .field .field-row #voice-btn,html .field .field-row #send-btn{grid-area:act
   <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
   <symbol id="i-phone" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="3"/><path d="M12 18h.01"/></symbol>
   <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></symbol>
+  <symbol id="i-tier-fast" viewBox="0 0 256 256"><path fill="currentColor" stroke="none" d="M213.85,125.46l-112,120a8,8,0,0,1-13.69-7l14.66-73.33L45.19,143.49a8,8,0,0,1-3-13l112-120a8,8,0,0,1,13.69,7L153.18,90.9l57.63,21.61a8,8,0,0,1,3,12.95Z"/></symbol>
+  <symbol id="i-tier-smart" viewBox="0 0 256 256"><path fill="currentColor" stroke="none" d="M104,104h48v48H104Zm136,48a8,8,0,0,1-8,8H216v40a16,16,0,0,1-16,16H160v16a8,8,0,0,1-16,0V216H112v16a8,8,0,0,1-16,0V216H56a16,16,0,0,1-16-16V160H24a8,8,0,0,1,0-16H40V112H24a8,8,0,0,1,0-16H40V56A16,16,0,0,1,56,40H96V24a8,8,0,0,1,16,0V40h32V24a8,8,0,0,1,16,0V40h40a16,16,0,0,1,16,16V96h16a8,8,0,0,1,0,16H216v32h16A8,8,0,0,1,240,152ZM168,96a8,8,0,0,0-8-8H96a8,8,0,0,0-8,8v64a8,8,0,0,0,8,8h64a8,8,0,0,0,8-8Z"/></symbol>
+  <symbol id="i-tier-think" viewBox="0 0 256 256"><path fill="currentColor" stroke="none" d="M239.75,90.81c0,.11,0,.21-.07.32L217,195a16,16,0,0,1-15.72,13H54.71A16,16,0,0,1,39,195L16.32,91.13c0-.11-.05-.21-.07-.32A16,16,0,0,1,44,77.39l33.67,36.29,35.8-80.29a1,1,0,0,0,0-.1,16,16,0,0,1,29.06,0,1,1,0,0,0,0,.1l35.8,80.29L212,77.39a16,16,0,0,1,27.71,13.42Z"/></symbol>
   <symbol id="i-hex" viewBox="0 0 24 24"><path d="M12 2.5 20 7v10l-8 4.5L4 17V7z"/><path d="m12 12 8-5M12 12 4 7m8 5v9.5"/></symbol>
   <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol>
   <symbol id="i-alarm" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M5 3 2 6M22 6l-3-3M6.4 18.7 4 21M17.6 18.7 20 21"/></symbol>
@@ -2867,9 +2870,9 @@ html .field .field-row #voice-btn,html .field .field-row #send-btn{grid-area:act
           <button class="deep-chip" id="deep-chip" type="button" hidden aria-label="Turn off Deep Research"><svg class="ic" aria-hidden="true"><use href="#i-deep"/></svg><span>Deep Research</span><i aria-hidden="true">×</i></button>
           <div class="field-row">
             <button class="tool plus" id="attach-btn" type="button" aria-label="Add photo or camera" aria-haspopup="dialog" aria-expanded="false" title="Add"><svg class="ic"><use href="#i-plus"/></svg></button>
-            <button class="jv-tier" id="tier-pill" type="button" aria-haspopup="dialog" aria-expanded="false" aria-label="Change model" title="Change model"><svg class="ic jv-ti" aria-hidden="true"><use href="#i-bolt"/></svg><span class="jv-tn" id="tier-pill-name">JARVIS LITE</span><svg class="ic jv-tc" aria-hidden="true"><use href="#i-chevd"/></svg></button>
+            <button class="jv-tier" id="tier-pill" type="button" aria-haspopup="dialog" aria-expanded="false" aria-label="Change model" title="Change model"><svg class="ic jv-ti" aria-hidden="true"><use href="#i-tier-fast"/></svg><span class="jv-tn" id="tier-pill-name">Jarvis Flash</span><svg class="ic jv-tc" aria-hidden="true"><use href="#i-chevd"/></svg></button>
             <label class="sr-only" for="user-input">Message JARVIS</label>
-            <textarea id="user-input" rows="1" placeholder="Message JARVIS…" enterkeyhint="send" autocomplete="off"></textarea>
+            <textarea id="user-input" rows="1" placeholder="Ask Jarvis anything…" enterkeyhint="send" autocomplete="off"></textarea>
             <input type="file" id="file-input" accept="image/*" multiple hidden>
             <input type="file" id="cam-input" accept="image/*" capture="environment" hidden>
             <input type="file" id="doc-input" accept=".txt,.md,.csv,.json,.pdf,.py,.js,.ts,.jsx,.html,.css,.java,.c,.cpp,.xml,.yml,.yaml,.log,.sql,text/*,application/pdf" multiple hidden>
@@ -2878,7 +2881,7 @@ html .field .field-row #voice-btn,html .field .field-row #send-btn{grid-area:act
             <button class="send" id="send-btn" type="button" aria-label="Send message" disabled><svg class="ic"><use href="#i-send"/></svg></button>
           </div>
         </div>
-        <p class="foot-note">JARVIS can make mistakes. Please verify important information.</p>
+        <p class="foot-note">JARVIS can make mistakes. Check important details.</p>
       </div>
     </div>
   </main>
@@ -2932,7 +2935,7 @@ html .field .field-row #voice-btn,html .field .field-row #send-btn{grid-area:act
       </div>
       <div class="sec-title" style="margin-top:14px">Quick actions</div>
       <div class="prompts">
-        <button class="prompt tool-act" type="button" data-act="deep"><span class="p-ic"><svg class="ic" aria-hidden="true"><use href="#i-deep"/></svg></span><span class="p-tx">Deep Research<small>Searches the web and writes a full cited report</small></span><span class="p-go"><svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg></span></button>
+        <button class="prompt tool-act" type="button" data-act="deep"><span class="p-ic"><svg class="ic" aria-hidden="true"><use href="#i-deep"/></svg></span><span class="p-tx">Deep Research<small>Researches the web and writes a cited report</small></span><span class="p-go"><svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg></span></button>
         <button class="prompt tool-act" type="button" data-act="study"><span class="p-ic"><svg class="ic" aria-hidden="true"><use href="#i-book"/></svg></span><span class="p-tx">Quiz &amp; flashcards<small>Practice any topic, PDF or this chat</small></span><span class="p-go"><svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg></span></button>
         <button class="prompt tool-act" type="button" data-act="voice"><span class="p-ic"><svg class="ic" aria-hidden="true"><use href="#i-wave"/></svg></span><span class="p-tx">Voice mode<small>Talk to JARVIS hands-free</small></span><span class="p-go"><svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg></span></button>
         <button class="prompt tool-act" type="button" data-act="export"><span class="p-ic"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg></span><span class="p-tx">Download chat<small>Save this conversation as a file</small></span><span class="p-go"><svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg></span></button>
@@ -3002,16 +3005,16 @@ html .field .field-row #voice-btn,html .field .field-row #send-btn{grid-area:act
         <div class="pm-crown"><img src="logo.png" alt="JARVIS"></div>
         <span class="pm-badge">Coming soon</span>
         <h2>JARVIS Premium</h2>
-        <p>Premium is currently in development. Stay tuned for updates.</p>
+        <p>Something extraordinary is on its way. You’ll be the first to know.</p>
       </div>
       <div class="sec-title" style="margin-top:16px">What you’ll get</div>
       <div class="pm-list">
-      <div class="pm-item"><span class="p-ic"><svg class="ic" aria-hidden="true"><use href="#i-bolt"/></svg></span><span><b>Faster responses</b><small>Priority speed with shorter wait times</small></span><span class="pm-lock" aria-hidden="true"><svg class="ic"><use href="#i-lock"/></svg></span></div>
-      <div class="pm-item"><span class="p-ic"><svg class="ic" aria-hidden="true"><use href="#i-spark"/></svg></span><span><b>More capability</b><small>Longer, higher-quality conversations</small></span><span class="pm-lock" aria-hidden="true"><svg class="ic"><use href="#i-lock"/></svg></span></div>
-      <div class="pm-item"><span class="p-ic"><svg class="ic" aria-hidden="true"><use href="#i-wave"/></svg></span><span><b>Better voice</b><small>Natural, clear speech</small></span><span class="pm-lock" aria-hidden="true"><svg class="ic"><use href="#i-lock"/></svg></span></div>
-      <div class="pm-item"><span class="p-ic"><svg class="ic" aria-hidden="true"><use href="#i-spark"/></svg></span><span><b>Early access</b><small>Try new features first</small></span><span class="pm-lock" aria-hidden="true"><svg class="ic"><use href="#i-lock"/></svg></span></div>
+      <div class="pm-item"><span class="p-ic"><svg class="ic" aria-hidden="true"><use href="#i-bolt"/></svg></span><span><b>Priority speed</b><small>Faster replies with shorter waits</small></span><span class="pm-lock" aria-hidden="true"><svg class="ic"><use href="#i-lock"/></svg></span></div>
+      <div class="pm-item"><span class="p-ic"><svg class="ic" aria-hidden="true"><use href="#i-spark"/></svg></span><span><b>Deeper intelligence</b><small>Longer, richer conversations</small></span><span class="pm-lock" aria-hidden="true"><svg class="ic"><use href="#i-lock"/></svg></span></div>
+      <div class="pm-item"><span class="p-ic"><svg class="ic" aria-hidden="true"><use href="#i-wave"/></svg></span><span><b>Lifelike voice</b><small>Natural, expressive speech</small></span><span class="pm-lock" aria-hidden="true"><svg class="ic"><use href="#i-lock"/></svg></span></div>
+      <div class="pm-item"><span class="p-ic"><svg class="ic" aria-hidden="true"><use href="#i-spark"/></svg></span><span><b>First in line</b><small>Try new features before everyone else</small></span><span class="pm-lock" aria-hidden="true"><svg class="ic"><use href="#i-lock"/></svg></span></div>
       </div>
-      <p class="pm-foot">Until then, JARVIS is free to use.</p>
+      <p class="pm-foot">Until then, JARVIS is completely free.</p>
     </div>
   </section>
 
@@ -3067,7 +3070,7 @@ html .field .field-row #voice-btn,html .field .field-row #send-btn{grid-area:act
           <button class="s-row" type="button" role="switch" aria-checked="true" data-toggle="suggest"><span class="s-lbl">Follow-up suggestions</span><span class="sw" aria-hidden="true"><i></i></span></button>
         </div>
       </div>
-      <p class="s-note">JARVIS LITE gives the quickest replies. JARVIS IRON is the best everyday balance. JARVIS WEB thinks longer and solves hard maths, logic and code more carefully.</p>
+      <p class="s-note">Jarvis Flash is built for instant replies. Jarvis Core balances speed and intelligence. Jarvis Prime reasons the longest for hard maths, logic and code.</p>
       <div class="s-field"><label for="set-custom">Custom instructions</label><textarea class="s-input" id="set-custom" maxlength="600" rows="3" placeholder="How should JARVIS reply? e.g. Explain simply, call me bhai, keep answers short"></textarea></div>
       <div class="sec-title">Voice</div>
       <div class="s-stack">
@@ -4160,8 +4163,8 @@ function getRandomPrompts(count = 1) {
     orb.append(makeRing(), makeAvatar('lg'));
     hero.appendChild(orb);
     const h = document.createElement('h2'); h.textContent = greetTitle();
-    const p = document.createElement('p'); p.textContent = S.name ? 'I’m JARVIS. What shall we build, learn or explore today?' : 'How can I help you today?';
-    const label = document.createElement('div'); label.className = 'prompt-label'; label.innerHTML = icon('bolt') + '<span>Try this</span>';
+    const p = document.createElement('p'); p.textContent = S.name ? 'What would you like to create or explore today?' : 'Ask anything in Hindi, English or Hinglish.';
+    const label = document.createElement('div'); label.className = 'prompt-label'; label.innerHTML = icon('bolt') + '<span>Suggested for you</span>';
     const grid = document.createElement('div'); grid.className = 'prompts';
     const fillPrompt = () => {
       grid.replaceChildren();
@@ -5704,7 +5707,7 @@ function getRandomPrompts(count = 1) {
   function syncDeep() {
     deepBtn.setAttribute('aria-pressed', String(deepOn));
     deepChip.hidden = !deepOn; fieldEl.classList.toggle('deep-on', deepOn);
-    input.placeholder = deepOn ? 'Deep Research: write a topic…' : 'Message JARVIS…';
+    input.placeholder = deepOn ? 'What should Jarvis research?' : 'Ask Jarvis anything…';
   }
   deepChip.addEventListener('click', () => { deepOn = false; syncDeep(); toast('Deep Research OFF'); input.focus(); });
   deepBtn.addEventListener('click', () => {
@@ -7726,11 +7729,11 @@ function getRandomPrompts(count = 1) {
   const SET_PICK = {
     lang: { title: 'Mic language', opts: [['hi-IN', 'Hindi'], ['en-IN', 'English']] },
     voice: { title: 'Assistant voice', opts: [['jarvis', 'JARVIS (Male)'], ['ava', 'Ava (Female)'], ['prabhat', 'Prabhat'], ['neerja', 'Neerja']] },
-    tier: { title: 'Choose model', opts: [['fast', 'JARVIS LITE', null, 'Quickest replies for everyday chat'], ['smart', 'JARVIS IRON', null, 'Best balance of speed and smarts'], ['think', 'JARVIS WEB', null, 'Thinks longer for hard maths and code']] },
+    tier: { title: 'Choose your model', opts: [['fast', 'Jarvis Flash', null, 'Instant replies for everyday chat'], ['smart', 'Jarvis Core', null, 'The perfect balance of speed and intelligence'], ['think', 'Jarvis Prime', null, 'Deepest reasoning for maths, logic and code']] },
     size: { title: 'Text size', opts: [['14px', 'Small'], ['16px', 'Medium'], ['18px', 'Large']] },
     accent: { title: 'Accent colour', opts: [['cyan', 'Blue', '#2ea8ff'], ['violet', 'Violet', '#a78bfa'], ['emerald', 'Emerald', '#34d399'], ['orange', 'Orange', '#fb923c'], ['pink', 'Pink', '#f472b6'], ['ironman', 'Iron Man', '#d81e27']] }
   };
-  const TIER_IC = { fast: 'bolt', smart: 'hex', think: 'globe' };
+  const TIER_IC = { fast: 'tier-fast', smart: 'tier-smart', think: 'tier-think' };
   const isDark = () => document.documentElement.getAttribute('data-theme') !== 'light';
   function syncSettingsUI() {
     setDlg.querySelectorAll('[data-pick]').forEach((r) => {
@@ -8285,7 +8288,7 @@ function getRandomPrompts(count = 1) {
   var $ = function (i) { return document.getElementById(i); };
   var deck = $('deck'), appEl = $('app');
   if (!deck || !appEl) return;
-  var TIER = { fast: 'JARVIS LITE', smart: 'JARVIS IRON', think: 'JARVIS WEB' };
+  var TIER = { fast: 'Jarvis Flash', smart: 'Jarvis Core', think: 'Jarvis Prime' };
   var MODE = { normal: 'Normal', study: 'Study', coder: 'Coder', funny: 'Funny' };
   var DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
   var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -8313,7 +8316,7 @@ function getRandomPrompts(count = 1) {
   function refresh() {
     if (!visible()) return;
     var s = read('jarvis_settings', {});
-    setText('dk-model', TIER[s.tier] || 'JARVIS LITE');
+    setText('dk-model', TIER[s.tier] || 'Jarvis Flash');
     setText('dk-mode', MODE[s.mode] || 'Normal');
     var v = String(s.voice || 'jarvis'); setText('dk-voice', v.charAt(0).toUpperCase() + v.slice(1));
     var mem = read('jarvis_memory', []);
@@ -8425,5 +8428,126 @@ function boot(){
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
 })();
 </script>
+<style id="jv-premium">
+/* =====================================================================
+   JARVIS v10 — Premium composer & model picker
+   FLASH / CORE / PRIME · model pill appears only after the box is tapped
+   Motion: transform + opacity only, Apple-style ease and spring curves.
+   ===================================================================== */
+:root{--jv-ease:cubic-bezier(.32,.72,0,1);--jv-spring:cubic-bezier(.2,.9,.25,1.12);--jv-prime:#ffd27a}
+html[data-theme="light"]{--jv-prime:#b7791f}
+
+/* 1 · Collapsed composer = one calm row (+ · message · mic · voice). No model pill. */
+html .field:not(.jv-live) .field-row{grid-template-columns:auto minmax(0,1fr) auto auto;grid-template-areas:"plus ta mic act"}
+html .field:not(.jv-live) .field-row #user-input{padding:10px 6px}
+html .field:not(.jv-live) .field-row #tier-pill{display:none}
+/* placeholder: fits the box on every phone width, never cut off (typed text stays 16px so iOS doesn't zoom) */
+html .field .field-row #user-input::placeholder{font-family:var(--font);font-size:clamp(.84rem,3.8vw,.94rem);font-weight:400;letter-spacing:0;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+html .field:not(.jv-live) .field-row #user-input{padding:10px 2px 10px 4px}
+
+/* 2 · Tap the box -> composer opens, pill springs in */
+html .field{transition:box-shadow .5s var(--jv-ease),border-color .5s var(--jv-ease)}
+html .field.jv-live .field-row #tier-pill{animation:jvPillIn .6s var(--jv-spring) backwards}
+@keyframes jvPillIn{from{opacity:0;transform:translate3d(-10px,8px,0) scale(.84)}}
+
+/* 3 · Pill finish */
+html .field .jv-tier{position:relative;overflow:hidden;font-family:var(--font);font-size:.86rem;font-weight:600;letter-spacing:-.005em}
+.jv-tier[data-tier="think"] .jv-ti{color:var(--jv-prime)}
+.jv-tier[data-tier="think"]::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(105deg,transparent 38%,color-mix(in srgb,var(--jv-prime) 42%,transparent) 50%,transparent 62%);transform:translateX(-130%)}
+html .field.jv-live .jv-tier[data-tier="think"]::after{animation:jvSheen 1.2s .5s var(--jv-ease) forwards}
+@keyframes jvSheen{to{transform:translateX(130%)}}
+
+/* 4 · Model sheet: options rise in one after another, check pops */
+.pk-sheet.open .pk-opt{animation:jvOptIn .62s var(--jv-ease) backwards}
+.pk-sheet.open .pk-opt:nth-child(1){animation-delay:.08s}
+.pk-sheet.open .pk-opt:nth-child(2){animation-delay:.13s}
+.pk-sheet.open .pk-opt:nth-child(3){animation-delay:.18s}
+.pk-sheet.open .pk-opt:nth-child(4){animation-delay:.23s}
+.pk-sheet.open .pk-opt:nth-child(5){animation-delay:.28s}
+.pk-sheet.open .pk-opt:nth-child(6){animation-delay:.33s}
+@keyframes jvOptIn{from{opacity:0;transform:translate3d(0,16px,0) scale(.97)}}
+.pk-opt[aria-selected="true"]>.ic:last-child{animation:jvCheck .5s var(--jv-spring) backwards}
+@keyframes jvCheck{from{opacity:0;transform:scale(.3) rotate(-40deg)}}
+.pk-opt[data-val="think"] .pk-ti{color:var(--jv-prime);background:color-mix(in srgb,var(--jv-prime) 16%,transparent)}
+.pk-opt[data-val="think"][aria-selected="true"] .pk-ti{background:var(--jv-prime);color:#1a1204}
+
+@media (prefers-reduced-motion:reduce){
+  html .field.jv-live .field-row #tier-pill,.pk-sheet.open .pk-opt,.pk-opt[aria-selected="true"]>.ic:last-child,html .field.jv-live .jv-tier[data-tier="think"]::after{animation:none!important}
+}
+</style>
+<style id="jv-glass">
+/* Model picker · Apple-style glass tiles: tinted glass, soft depth glow, specular rim, real filled glyphs (Phosphor, MIT) */
+.pk-opt[data-val="fast"] .pk-ti{--gi-a:#5ac8fa;--gi-b:#0a84ff}
+.pk-opt[data-val="smart"] .pk-ti{--gi-a:#8a88ff;--gi-b:#5e5ce6}
+.pk-opt[data-val="think"] .pk-ti{--gi-a:#ffcf4d;--gi-b:#ff8a00}
+html .pk-sheet .pk-list .pk-opt .pk-ti{position:relative;isolation:isolate;width:44px;height:44px;border-radius:12px;color:#fff;
+  background:radial-gradient(120% 90% at 20% 0%,rgba(255,255,255,.5),rgba(255,255,255,0) 55%),radial-gradient(90% 80% at 85% 100%,color-mix(in srgb,var(--gi-b,#0a84ff) 70%,transparent),transparent 72%),linear-gradient(155deg,color-mix(in srgb,var(--gi-a,#5ac8fa) 88%,transparent),color-mix(in srgb,var(--gi-b,#0a84ff) 80%,transparent));
+  -webkit-backdrop-filter:blur(14px) saturate(180%);backdrop-filter:blur(14px) saturate(180%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.7),inset 0 0 0 1px rgba(255,255,255,.26),inset 0 -1px 2px rgba(0,0,0,.18),0 5px 12px -4px color-mix(in srgb,var(--gi-b,#0a84ff) 60%,transparent),0 1px 3px rgba(0,0,0,.26);
+  transition:transform .35s var(--ease-spring),box-shadow .3s}
+html .pk-sheet .pk-list .pk-opt .pk-ti::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(180deg,rgba(255,255,255,.3) 0%,rgba(255,255,255,.06) 44%,rgba(255,255,255,0) 58%)}
+html .pk-sheet .pk-list .pk-opt .pk-ti .ic{position:relative;z-index:1;width:24px;height:24px;color:#fff;filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.28))}
+html[data-theme="light"] .pk-sheet .pk-list .pk-opt .pk-ti{box-shadow:inset 0 1px 0 rgba(255,255,255,.9),inset 0 0 0 1px rgba(255,255,255,.34),inset 0 -1px 2px rgba(0,0,0,.14),0 6px 14px -4px color-mix(in srgb,var(--gi-b,#0a84ff) 55%,transparent),0 1px 2px rgba(0,0,0,.16)}
+html .pk-sheet .pk-list .pk-opt[aria-selected="true"] .pk-ti{box-shadow:inset 0 1px 0 rgba(255,255,255,.8),inset 0 0 0 1px rgba(255,255,255,.4),inset 0 -1px 2px rgba(0,0,0,.16),0 8px 18px -4px color-mix(in srgb,var(--gi-b,#0a84ff) 85%,transparent),0 1px 3px rgba(0,0,0,.28)}
+html[data-perf="lite"] .pk-sheet .pk-list .pk-opt .pk-ti{-webkit-backdrop-filter:none;backdrop-filter:none}
+</style>
+<script id="jv-premium-js">
+(function(){
+  var field=document.getElementById('field'),ta=document.getElementById('user-input'),
+      pill=document.getElementById('tier-pill'),nm=document.getElementById('tier-pill-name');
+  if(!field||!ta||!pill)return;
+  var RM=matchMedia('(prefers-reduced-motion: reduce)'),E='cubic-bezier(.32,.72,0,1)',SP='cubic-bezier(.2,.9,.25,1.12)';
+  var live=false,hold=0,holdT=0,anim=null;
+
+  /* the pill is wanted only while the box is in use */
+  function wanted(){
+    var a=document.activeElement;
+    return a===ta||a===pill||ta.value.length>0||pill.getAttribute('aria-expanded')==='true'||Date.now()<hold;
+  }
+  function sync(instant){
+    var on=wanted(); if(on===live)return; live=on;
+    var go=!instant&&!RM.matches&&field.animate&&document.documentElement.getAttribute('data-perf')!=='lite';
+    var h0=go?field.offsetHeight:0;
+    field.classList.toggle('jv-live',on);
+    if(!go)return;
+    var h1=field.offsetHeight; if(Math.abs(h1-h0)<2)return;
+    if(anim)anim.cancel();
+    anim=field.animate([{height:h0+'px'},{height:h1+'px'}],{duration:on?460:360,easing:E});
+    anim.onfinish=anim.oncancel=function(){anim=null;};
+  }
+  function keep(ms){hold=Date.now()+ms;clearTimeout(holdT);holdT=setTimeout(function(){sync();},ms+30);}
+
+  ta.addEventListener('focus',function(){sync();});
+  ta.addEventListener('blur',function(){setTimeout(sync,80);});
+  ta.addEventListener('input',function(){sync();});
+  /* tapping the pill must not collapse the box before the click lands */
+  field.addEventListener('pointerdown',function(){if(live)keep(700);},true);
+  /* tap anywhere on the empty part of the box -> start typing */
+  field.addEventListener('click',function(e){if(!e.target.closest('button,textarea,input,a,label,.attach-strip'))ta.focus();});
+  /* picker open/close: stay open while the sheet is up, linger a moment so the new model name is seen */
+  new MutationObserver(function(){if(pill.getAttribute('aria-expanded')!=='true')keep(1100);sync();})
+    .observe(pill,{attributes:true,attributeFilter:['aria-expanded']});
+  /* code that clears or fills the box (send, suggestions) */
+  try{
+    var d=Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value');
+    Object.defineProperty(ta,'value',{configurable:true,get:function(){return d.get.call(this);},set:function(v){d.set.call(this,v);sync();}});
+  }catch(e){}
+
+  /* tier tint + icon spring when the model changes */
+  var MAP={'Jarvis Flash':'fast','Jarvis Core':'smart','Jarvis Prime':'think'};
+  function tier(animate){
+    var k=MAP[(nm&&nm.textContent||'').trim()]||'fast',changed=pill.dataset.tier!==k;
+    pill.dataset.tier=k;
+    if(changed&&animate&&!RM.matches){
+      var ic=pill.querySelector('.jv-ti');
+      if(ic&&ic.animate)ic.animate([{transform:'scale(.3) rotate(-70deg)',opacity:0},{transform:'none',opacity:1}],{duration:560,easing:SP});
+    }
+  }
+  tier(false);
+  if(nm)new MutationObserver(function(){tier(true);}).observe(nm,{childList:true,characterData:true,subtree:true});
+  sync(true);
+})();
+</script>
+
 </body>
 </html>
