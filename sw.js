@@ -1,5 +1,5 @@
-const V = 'jarvis-v63';
-const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png?v=2', './icon-512.png?v=2', './logo.png?v=2'];
+const V = 'jarvis-v64';
+const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png?v=3', './icon-512.png?v=3', './logo.png?v=3'];
 self.addEventListener('install', (e) => {
   // ek file (jaise logo.png) na mile to bhi install fail na ho
   e.waitUntil(caches.open(V).then((c) => Promise.all(SHELL.map((u) => c.add(u).catch(() => {})))).then(() => self.skipWaiting()));
@@ -29,7 +29,7 @@ self.addEventListener('push', (e) => {
   const title = String(d.t || 'JARVIS').slice(0, 80);
   const opts = {
     body: String(d.b || '').slice(0, 240),
-    icon: 'icon-192.png?v=2', badge: 'icon-192.png?v=2',
+    icon: 'icon-192.png?v=3', badge: 'icon-192.png?v=3',
     tag: d.i ? 'jv-push-' + d.i : 'jv-push', renotify: true,
     vibrate: [120, 60, 120],
     data: { push: 1, id: d.i || '', url: d.u || './index.html', click: d.c || '' }

@@ -781,7 +781,7 @@ th{color:var(--mut)}th,td{border-bottom:1px solid rgba(255,255,255,.06)}tbody tr
   }
 
   // logo: logo.png ho to wahi, warna J
-  document.querySelectorAll('[data-logo]').forEach((s) => { const i = new Image(); i.alt = ''; i.onload = () => { s.textContent = ''; s.classList.add('img'); s.appendChild(i); }; i.src = 'logo.png?v=2'; });
+  document.querySelectorAll('[data-logo]').forEach((s) => { const i = new Image(); i.alt = ''; i.onload = () => { s.textContent = ''; s.classList.add('img'); s.appendChild(i); }; i.src = 'logo.png?v=3'; });
   $('date').textContent = new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
 
   function showLogin(msg) { $('dash').hidden = true; $('login').hidden = false; $('login-err').textContent = msg || ''; clearInterval(timer); $('pw').focus(); }
