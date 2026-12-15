@@ -46,23 +46,69 @@
   })();
 </script>
 <script>
-/* PERF GOVERNOR: weak device => data-perf="lite" (blur/heavy glow swapped for light equivalents). Strong device => nothing changes.
-   Override: ?perf=lite | ?perf=full | ?perf=auto   (or jarvisPerf('lite'|'full'|'auto') in console) */
-(function(){var d=document.documentElement,t=null,L=localStorage;
-try{var q=/[?&]perf=(lite|full|auto)/.exec(location.search);if(q){if(q[1]==='auto'){L.removeItem('jarvis_perf');L.removeItem('jarvis_perf_auto');}else L.setItem('jarvis_perf',q[1]);}
-var f=L.getItem('jarvis_perf');if(f==='lite'||f==='full')t=f;
-else{var a=JSON.parse(L.getItem('jarvis_perf_auto')||'null');if(a&&Date.now()-a.t<12096e5)t=a.v;}}catch(e){}
-if(!t){var n=navigator,dm=n.deviceMemory,hc=n.hardwareConcurrency,c=n.connection||{};
-if(c.saveData||(dm&&dm<=2)||(hc&&hc<=2)||(dm&&dm<=4&&hc&&hc<=4))t='lite';}
-if(t==='lite')d.setAttribute('data-perf','lite');
-window.jarvisPerf=function(m){try{if(m==='auto'){L.removeItem('jarvis_perf');L.removeItem('jarvis_perf_auto');}else L.setItem('jarvis_perf',m);}catch(e){}
-if(m==='lite')d.setAttribute('data-perf','lite');else if(m==='full'||m==='auto')d.removeAttribute('data-perf');return m;};
-/* runtime probe: if the real frame rate is poor (<~38fps) switch to lite and remember it for 14 days */
-function probe(){if(d.getAttribute('data-perf')==='lite'||t==='full')return;var g=[],last=0,n=0;
-function fr(ts){if(last){var x=ts-last;if(x<250)g.push(x);}last=ts;if(++n<80)requestAnimationFrame(fr);else{g=g.slice(8).sort(function(a,b){return a-b;});
-if(g.length>25&&g[g.length>>1]>20){d.setAttribute('data-perf','lite');try{L.setItem('jarvis_perf_auto',JSON.stringify({v:'lite',t:Date.now()}));}catch(e){}}}}
+/* PERF GOVERNOR v2 - 3 tiers: html[data-perf] = high | mid | lite
+   high = sab effects | mid = blur/glow kam, heavy loops band | lite = solid glass, decorative animation off.
+   Detect: RAM, CPU cores, GPU name, data-saver, battery, reduced-motion. Phir live FPS check (sirf neeche jaata hai, 14 din yaad rakhta hai).
+   Manual: Settings > Performance, ?perf=high|mid|lite|auto, ya console me jarvisPerf('lite'). */
+(function(){
+var W=window,d=document.documentElement,n=navigator,R=['high','mid','lite'],L=null;
+try{L=W.localStorage;}catch(e){}
+function rd(k){try{return L?L.getItem(k):null;}catch(e){return null;}}
+function wr(k,v){try{if(L)L.setItem(k,v);}catch(e){}}
+function rm(k){try{if(L)L.removeItem(k);}catch(e){}}
+function ix(t){return R.indexOf(t);}
+function worst(a,b){return ix(b)>ix(a)?b:a;}
+var manual=null,gpu=null,live=null,batt=null,cur='',busy=0,strikes=0;
+try{var q=/[?&]perf=(high|full|mid|lite|auto)\b/.exec(location.search);
+if(q){if(q[1]==='auto'){rm('jarvis_perf');rm('jarvis_perf_auto');}else wr('jarvis_perf',q[1]==='full'?'high':q[1]);}
+var f=rd('jarvis_perf');if(f==='full')f='high';if(ix(f)>=0)manual=f;}catch(e){}
+try{var g=rd('jarvis_gpu');if(ix(g)>0)gpu=g;}catch(e){}
+try{var a=JSON.parse(rd('jarvis_perf_auto')||'null');if(a&&ix(a.v)>0&&Date.now()-a.t<12096e5)live=a.v;}catch(e){}
+function stat(){var t='high',c=n.connection||{},dm=n.deviceMemory,hc=n.hardwareConcurrency,ua=n.userAgent||'';
+if(c.saveData)t='lite';
+if(dm){if(dm<=2)t=worst(t,'lite');else if(dm<=4)t=worst(t,'mid');}
+if(hc){if(hc<=2)t=worst(t,'lite');else if(hc<=4)t=worst(t,'mid');}
+if(dm&&dm<=4&&hc&&hc<=4)t=worst(t,'lite');
+var m=/Android (\d+)/.exec(ua);if(m&&+m[1]<=8)t=worst(t,'lite');
+if(/KaiOS|Tizen|SmartTV|Opera Mini/i.test(ua))t='lite';
+return t;}
+function compute(){if(manual)return manual;var t=stat();if(gpu)t=worst(t,gpu);if(live)t=worst(t,live);if(batt)t=worst(t,batt);return t;}
+function apply(why){var t=compute();if(t===cur)return;cur=t;d.setAttribute('data-perf',t);
+try{W.dispatchEvent(new CustomEvent('jvperf',{detail:{tier:t,why:why||''}}));}catch(e){}}
+apply('boot');
+try{var mq=W.matchMedia('(prefers-reduced-motion: reduce)');var fx=function(){if(mq.matches)d.setAttribute('data-fx','calm');else d.removeAttribute('data-fx');};
+fx();if(mq.addEventListener)mq.addEventListener('change',fx);else if(mq.addListener)mq.addListener(fx);}catch(e){}
+function gpuClass(r){if(!r)return'high';
+if(/swiftshader|llvmpipe|softpipe|software|basic render|mesa offscreen/i.test(r))return'lite';
+if(/Mali-4\d\d|Mali-T[0-8]\d\d|Mali-G(31|51|52)\b|PowerVR|SGX|Vivante|VideoCore|Adreno[^0-9]{0,8}[2-4]\d\d\b|Adreno[^0-9]{0,8}5(0\d|1[0-2])\b|Intel.*HD Graphics [2-4]\d\d\d?\b/i.test(r))return'lite';
+if(/Mali-G(57|72|76)\b|Adreno[^0-9]{0,8}(60\d|61[0-3])\b/i.test(r))return'mid';
+return'high';}
+function probeGPU(){try{var c=document.createElement('canvas'),x=c.getContext('webgl')||c.getContext('experimental-webgl'),v='high';
+if(!x)v='lite';else{var e=x.getExtension('WEBGL_debug_renderer_info');v=gpuClass(e?String(x.getParameter(e.UNMASKED_RENDERER_WEBGL)):'');
+if(!W.WebGL2RenderingContext)v=worst(v,'mid');var lc=x.getExtension('WEBGL_lose_context');if(lc)lc.loseContext();}
+wr('jarvis_gpu',v);gpu=v==='high'?null:v;apply('gpu');}catch(e){}}
+function sample(done){if(busy||document.hidden)return;busy=1;var g=[],last=0,k=0;
+function fr(ts){if(document.hidden){busy=0;return;}if(last){var x=ts-last;if(x<250)g.push(x);}last=ts;
+if(++k<70)requestAnimationFrame(fr);else{busy=0;g=g.slice(8);if(g.length<30)return;g.sort(function(a,b){return a-b;});done(g[g.length>>1]);}}
 requestAnimationFrame(fr);}
-window.addEventListener('load',function(){setTimeout(probe,2600);});})();
+function check(){if(manual||cur==='lite'||busy||document.hidden)return;
+sample(function(med){var lv=med>30?2:med>21?1:0;if(!lv){strikes=0;return;}
+if(++strikes<2){setTimeout(check,1200);return;}strikes=0;
+live=worst(live||'high',R[Math.min(2,ix(cur)+lv)]);wr('jarvis_perf_auto',JSON.stringify({v:live,t:Date.now()}));apply('fps');});}
+function set(m){if(m==='full')m='high';
+if(m==='auto'||!m){manual=null;live=null;strikes=0;rm('jarvis_perf');rm('jarvis_perf_auto');apply('auto');setTimeout(check,1500);}
+else if(ix(m)>=0){manual=m;wr('jarvis_perf',m);apply('manual');}
+return cur;}
+W.JPERF={tier:function(){return cur;},manual:function(){return manual;},set:set,probe:function(){strikes=0;check();}};
+W.jarvisPerf=set;
+var sc=0,ls=0;
+function onScroll(){if(manual||cur==='lite'||busy)return;var t=Date.now();if(t-ls<25000)return;ls=t;if(++sc>=4)W.removeEventListener('scroll',onScroll,true);check();}
+W.addEventListener('scroll',onScroll,{passive:true,capture:true});
+function boot(){if(!manual&&rd('jarvis_gpu')===null)(W.requestIdleCallback||function(f){setTimeout(f,400);})(probeGPU,{timeout:3000});
+setTimeout(check,3200);
+try{if(n.getBattery)n.getBattery().then(function(b){var u=function(){var t=null;if(!b.charging){if(b.level<=.07)t='lite';else if(b.level<=.15)t='mid';}if(t!==batt){batt=t;apply('battery');}};u();b.addEventListener('levelchange',u);b.addEventListener('chargingchange',u);}).catch(function(){});}catch(e){}}
+if(document.readyState==='complete')boot();else W.addEventListener('load',boot);
+})();
 </script>
 <style>
   /* =====================================================================
@@ -2692,9 +2738,6 @@ html body .pm-crown img{width:100%;height:100%;object-fit:cover;border-radius:50
 </head>
 
 <body>
-<div class="splash" id="splash" aria-hidden="true"><div class="boot-reactor"><img src="logo.png?v=3" alt=""></div><span>JARVIS</span><i class="boot-bar"></i><small id="boot-msg">Starting up</small></div>
-<script>(function(){var s=document.getElementById('splash');try{if(sessionStorage.getItem('jv_splash')||matchMedia('(prefers-reduced-motion: reduce)').matches){s.remove();return;}sessionStorage.setItem('jv_splash','1');}catch(e){}setTimeout(function(){var m=document.getElementById('boot-msg');if(m){m.textContent='Online';m.classList.add('on');}},950);setTimeout(function(){s.classList.add('out');},1250);setTimeout(function(){s.remove();},1650);})();</script>
-
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
   <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
@@ -3042,7 +3085,7 @@ html body .pm-crown img{width:100%;height:100%;object-fit:cover;border-radius:50
   </section>
 
   <section class="view page" id="settings" aria-labelledby="set-title">
-    <header class="topbar"><button class="icon-btn rail-open-btn" type="button" aria-label="Open menu" aria-controls="rail" aria-expanded="false"><svg class="ic"><use href="#i-menu"/></svg></button><span class="ph-ic"><svg class="ic" aria-hidden="true"><use href="#i-gear"/></svg></span><h1 class="chat-title" id="set-title">Settings</h1></header>
+    <header class="topbar"><button class="icon-btn rail-open-btn" type="button" aria-label="Open menu" aria-controls="rail" aria-expanded="false"><svg class="ic"><use href="#i-menu"/></svg></button><button class="icon-btn set-back" type="button" aria-label="Back"><svg class="ic" aria-hidden="true"><use href="#i-back"/></svg></button><h1 class="chat-title" id="set-title">Settings</h1></header>
     <div class="page-scroll set-page">
       <div class="sec-title">AI model</div>
       <div class="s-stack">
@@ -3067,6 +3110,7 @@ html body .pm-crown img{width:100%;height:100%;object-fit:cover;border-radius:50
       <div class="s-stack">
         <button class="s-row" type="button" data-pick="size" aria-haspopup="listbox"><span class="s-lbl">Text size</span><span class="s-val"></span><svg class="ic s-chev" aria-hidden="true"><use href="#i-chevd"/></svg></button>
         <button class="s-row" type="button" data-pick="accent" aria-haspopup="listbox"><span class="s-lbl">Accent colour</span><span class="s-val"></span><svg class="ic s-chev" aria-hidden="true"><use href="#i-chevd"/></svg></button>
+        <button class="s-row" type="button" data-pick="perf" aria-haspopup="listbox"><span class="s-lbl">Performance</span><span class="s-val"></span><svg class="ic s-chev" aria-hidden="true"><use href="#i-chevd"/></svg></button>
         <div class="s-card">
           <button class="s-row" type="button" role="switch" aria-checked="true" data-toggle="dark"><span class="s-lbl">Dark mode</span><span class="sw" aria-hidden="true"><i></i></span></button>
         </div>
@@ -3559,6 +3603,7 @@ function getRandomPrompts(count = 1) {
   let listening = false, speaking = false, voiceOn = false, vBusy = false, sayId = 0;
   const SET_KEY = 'jarvis_settings';
   const S = Object.assign({ lang: 'hi-IN', voice: 'jarvis', autoread: 'off', size: '16px', mode: 'normal', accent: 'cyan', name: '', nameAsked: false, imgStyle: 'auto', imgRatio: 'square', tier: 'fast', suggest: true, custom: '' }, (() => { try { return JSON.parse(localStorage.getItem(SET_KEY)) || {}; } catch (e) { return {}; } })());
+  try { S.perf = (window.JPERF && JPERF.manual()) || 'auto'; } catch (e) {}
   try { if (!localStorage.getItem('jarvis_voice_v2')) { localStorage.setItem('jarvis_voice_v2', '1'); if (S.voice === 'madhur') S.voice = 'jarvis'; localStorage.setItem(SET_KEY, JSON.stringify(S)); } if (S.voice === 'madhur' || S.voice === 'swara') { S.voice = 'jarvis'; localStorage.setItem(SET_KEY, JSON.stringify(S)); } } catch (e) {}
   try { if (!localStorage.getItem('jarvis_tier_v2')) { localStorage.setItem('jarvis_tier_v2', '1'); if (S.tier === 'smart') { S.tier = 'fast'; localStorage.setItem(SET_KEY, JSON.stringify(S)); } } } catch (e) {}
   try { if (!localStorage.getItem('jarvis_fs_v2')) { localStorage.setItem('jarvis_fs_v2', '1'); if (S.size === '14px') { S.size = '16px'; localStorage.setItem(SET_KEY, JSON.stringify(S)); } } } catch (e) {}
@@ -6065,7 +6110,7 @@ function getRandomPrompts(count = 1) {
       }
       if (full !== true) follow.kick();
     };
-    const schedule = () => { if (!timer) timer = setTimeout(draw, document.documentElement.getAttribute('data-perf') === 'lite' ? 90 : 50); };
+    const schedule = () => { if (!timer) timer = setTimeout(draw, ({ lite: 90, mid: 65 })[document.documentElement.getAttribute('data-perf')] || 50); };
     const finish = () => {
       follow.end();
       if (timer) { clearTimeout(timer); timer = 0; }
@@ -6823,7 +6868,7 @@ function getRandomPrompts(count = 1) {
   // Same states as before (idle / listening / hearing / thinking / speaking). Tilt follows finger, mouse or phone gyro.
   const VO = (() => {
     const cv = vCanvas, TAU = Math.PI * 2;
-    let gl = null, ok = false, raf = 0, last = 0, lvl = 0, head = 0, rot = 0, CW = 0, CH = 0, dpr = 1, dprCap = 2, slow = 0, fr = 0;
+    let gl = null, ok = false, raf = 0, last = 0, lvl = 0, head = 0, rot = 0, CW = 0, CH = 0, dpr = 1, dprCap = 2, slow = 0, fr = 0, Q = 0;
     let intro = 0, press = 0, pr = 0, prev = '', yaw = 0, pit = -.2, inX = 0, inY = 0, rgbCtx = null, hdr = true, NL = 4, nowT = 0, simT = 0;
     let A = [.12, .78, 1], B = [.55, .4, 1], C = [.55, .95, 1];
     const progs = {}, rt = {}, rip = [-9, -9, -9], P = { spin: .2, amp: .06, glow: .5, think: 0, hot: .35 };
@@ -6836,6 +6881,17 @@ function getRandomPrompts(count = 1) {
     };
     const clamp1 = (v) => Math.max(-1, Math.min(1, v));
     const lite = () => document.documentElement.getAttribute('data-perf') === 'lite';
+    // quality ladder 0 (best) .. 3 (lightest): starts from device tier, only steps down while running, remembered 14 days
+    const QL = [
+      { dpr: 2, steps: 18, nl: 4, part: 1000, ca: .012, fps30: false },
+      { dpr: 1.5, steps: 14, nl: 4, part: 700, ca: .006, fps30: false },
+      { dpr: 1.25, steps: 10, nl: 3, part: 480, ca: 0, fps30: false },
+      { dpr: 1, steps: 9, nl: 2, part: 300, ca: 0, fps30: true }
+    ];
+    const tierQ = () => { const t = window.JPERF ? JPERF.tier() : (lite() ? 'lite' : 'high'); return t === 'lite' ? 2 : t === 'mid' ? 1 : 0; };
+    const readQ = () => { try { const o = JSON.parse(localStorage.getItem('jarvis_orbq') || 'null'); if (o && Date.now() - o.t < 12096e5) return Math.max(0, Math.min(3, o.q | 0)); } catch (e) {} return 0; };
+    const baseQ = () => (window.JPERF && JPERF.manual()) ? tierQ() : Math.max(tierQ(), readQ());
+    const setQ = (q) => { Q = Math.max(0, Math.min(3, q)); dprCap = QL[Q].dpr; try { localStorage.setItem('jarvis_orbq', JSON.stringify({ q: Q, t: Date.now() })); } catch (e) {} };
 
     // ---- tiny matrix helpers (column-major)
     const mul = (a, b) => { const o = new Float32Array(16); for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) { let s = 0; for (let k = 0; k < 4; k++) s += a[k * 4 + r] * b[c * 4 + k]; o[c * 4 + r] = s; } return o; };
@@ -6885,7 +6941,7 @@ function getRandomPrompts(count = 1) {
       rtFree(rt.scene); (rt.lv || []).forEach(rtFree);
       rt.scene = rtMake(CW, CH);
       if (hdr && !rt.scene.ok) { hdr = false; rtFree(rt.scene); rt.scene = rtMake(CW, CH); }
-      NL = lite() ? 3 : 4; rt.lv = [];
+      NL = QL[Q].nl; rt.lv = [];
       for (let i = 0; i < NL; i++) rt.lv.push(rtMake(CW >> (i + 1), CH >> (i + 1)));
     }
 
@@ -7058,7 +7114,7 @@ void main(){
       ringBuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, ringBuf); gl.bufferData(gl.ARRAY_BUFFER, uv, gl.STATIC_DRAW);
       ringIdx = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ringIdx); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, idx, gl.STATIC_DRAW);
       const loc = gl.getAttribLocation(progs.ring.p, 'aUV'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0); ringN = idx.length;
-      partN = lite() ? 480 : 1000; const s = new Float32Array(partN * 4); let z = 12345; const rnd = () => { z = (z * 1664525 + 1013904223) >>> 0; return z / 4294967296; };
+      partN = 1000; const s = new Float32Array(partN * 4); let z = 12345; const rnd = () => { z = (z * 1664525 + 1013904223) >>> 0; return z / 4294967296; };
       for (let i = 0; i < s.length; i++) s[i] = rnd();
       partVAO = gl.createVertexArray(); gl.bindVertexArray(partVAO);
       partBuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, partBuf); gl.bufferData(gl.ARRAY_BUFFER, s, gl.STATIC_DRAW);
@@ -7100,13 +7156,13 @@ void main(){
       let p = progs.sphere, u = p.u; gl.useProgram(p.p);
       gl.uniform2f(u.uRes, sc.w, sc.h); gl.uniform1f(u.uTan, uTan); gl.uniform1f(u.uD, D); gl.uniform1f(u.uTime, t); gl.uniform1f(u.uSR, (1 + lvl * .05 + .012 * Math.sin(t * 1.2)) * (.35 + .65 * ei) * (1 - .05 * pr));
       gl.uniform1f(u.uLvl, lvl); gl.uniform1f(u.uThink, P.think); gl.uniform1f(u.uHot, hot); gl.uniform1f(u.uGlow, g); gl.uniform1f(u.uIntro, intro); gl.uniform1f(u.uPx, px / dpr);
-      gl.uniformMatrix3fv(u.uInv, false, inv3(rig)); gl.uniform3fv(u.uA, A); gl.uniform3fv(u.uB, B); gl.uniform3fv(u.uC, C); gl.uniform1i(u.uSteps, fast ? 10 : 18);
+      gl.uniformMatrix3fv(u.uInv, false, inv3(rig)); gl.uniform3fv(u.uA, A); gl.uniform3fv(u.uB, B); gl.uniform3fv(u.uC, C); gl.uniform1i(u.uSteps, QL[Q].steps);
       gl.bindVertexArray(null); gl.drawArrays(gl.TRIANGLES, 0, 3);
       // 2. particles
       p = progs.part; u = p.u; gl.useProgram(p.p); gl.bindVertexArray(partVAO);
       gl.uniformMatrix4fv(u.uVP, false, vp); gl.uniformMatrix4fv(u.uRig, false, rig); gl.uniform1f(u.uTime, t); gl.uniform1f(u.uLvl, lvl); gl.uniform1f(u.uThink, P.think);
       gl.uniform1f(u.uSpd, reduceMotion ? .3 : .6 + P.spin); gl.uniform1f(u.uBurst, .3 + .7 * ei); gl.uniform1f(u.uPx, 5.2 * CH / 420 * 1.6); gl.uniform3fv(u.uA, A); gl.uniform3fv(u.uB, B);
-      gl.drawArrays(gl.POINTS, 0, partN);
+      gl.drawArrays(gl.POINTS, 0, Math.min(partN, QL[Q].part));
       // 3. rings
       p = progs.ring; u = p.u; gl.useProgram(p.p); gl.bindVertexArray(ringVAO);
       gl.uniformMatrix4fv(u.uVP, false, vp); gl.uniform1f(u.uTime, t); gl.uniform3f(u.uCam, 0, 0, D);
@@ -7135,15 +7191,16 @@ void main(){
       gl.disable(gl.BLEND); p = progs.comp; gl.useProgram(p.p);
       gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, CW, CH);
       bindT(sc.tex, 0, p.u.uS); bindT(rt.lv[0].tex, 1, p.u.uBl);
-      gl.uniform1f(p.u.uBI, hdr ? .9 : .6); gl.uniform1f(p.u.uExp, .9 + .06 * lvl); gl.uniform1f(p.u.uCA, fast ? 0 : .012);
+      gl.uniform1f(p.u.uBI, hdr ? .9 : .6); gl.uniform1f(p.u.uExp, .9 + .06 * lvl); gl.uniform1f(p.u.uCA, QL[Q].ca);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     }
 
     function frame(ts) {
       raf = requestAnimationFrame(frame);
       if (!ok || !CW || document.hidden || (gl.isContextLost && gl.isContextLost())) return;
+      if (QL[Q].fps30 && ts - last < 28) return;   // weakest tier: 30fps cap
       const raw = (ts - last) / 1000, dt = Math.min(.05, raw || .016); last = ts; simT += dt; const t = simT;
-      if (++fr > 30) { if (raw > .034) { if (++slow > 24 && dprCap > 1) { dprCap = dprCap > 1.5 ? 1.5 : 1; slow = 0; size(); } } else if (slow > 0) slow--; }
+      if (++fr > 30 && Q < 3) { if (raw > .026) { slow++; if (slow > 20) { slow = 0; fr = 0; setQ(Q + 1); size(); } } else if (slow > 0) slow = Math.max(0, slow - .35); }
       const state = voiceEl.dataset.state, st = ST[state] || ST.idle, k = 1 - Math.exp(-dt * 4);
       for (const key in st) P[key] += (st[key] - P[key]) * k;
       let srcL = 0;
@@ -7168,7 +7225,7 @@ void main(){
 
     return {
       start() {
-        try { if (!ok) { init(); } colors(); size(); intro = 0; prev = ''; rip.fill(-9); vo.classList.remove('no-gl'); }
+        try { Q = baseQ(); dprCap = QL[Q].dpr; slow = 0; fr = 0; if (!ok) { init(); } colors(); size(); intro = 0; prev = ''; rip.fill(-9); vo.classList.remove('no-gl'); }
         catch (e) { ok = false; vo.classList.add('no-gl'); try { console.warn('JARVIS orb fallback:', e && e.message); } catch (x) {} return; }
         last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(frame);
       },
@@ -8064,6 +8121,7 @@ void main(){
     voice: { title: 'Assistant voice', opts: [['jarvis', 'JARVIS (Male)'], ['ava', 'Ava (Female)'], ['prabhat', 'Prabhat'], ['neerja', 'Neerja']] },
     tier: { title: 'Choose your model', opts: [['fast', 'Jarvis Flash', null, 'Instant replies for everyday chat'], ['smart', 'Jarvis Core', null, 'The perfect balance of speed and intelligence'], ['think', 'Jarvis Prime', null, 'Deepest reasoning for maths, logic and code']] },
     size: { title: 'Text size', opts: [['14px', 'Small'], ['16px', 'Medium'], ['18px', 'Large']] },
+    perf: { title: 'Performance', opts: [['auto', 'Auto', null, 'Best for your phone (recommended)'], ['high', 'High', null, 'All animations and effects'], ['mid', 'Balanced', null, 'Fewer heavy effects'], ['lite', 'Lite', null, 'Simple and fastest, for low-end phones']] },
     accent: { title: 'Accent colour', opts: [['cyan', 'Blue', '#2ea8ff'], ['violet', 'Violet', '#a78bfa'], ['emerald', 'Emerald', '#34d399'], ['orange', 'Orange', '#fb923c'], ['pink', 'Pink', '#f472b6'], ['ironman', 'Iron Man', '#d81e27']] }
   };
   const TIER_IC = { fast: 'tier-fast', smart: 'tier-smart', think: 'tier-think' };
@@ -8137,7 +8195,7 @@ void main(){
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && pkOpen()) closePicker(); });
   pkList.addEventListener('click', (e) => {
     const b = e.target.closest('.pk-opt'); if (!b || !pkKey) return;
-    S[pkKey] = b.dataset.val; saveSettings(); syncSettingsUI();
+    S[pkKey] = b.dataset.val; if (pkKey === 'perf' && window.jarvisPerf) window.jarvisPerf(S.perf); saveSettings(); syncSettingsUI();
     pkList.querySelectorAll('.pk-opt').forEach((x) => x.setAttribute('aria-selected', String(x === b)));
     try { if (navigator.vibrate) navigator.vibrate(6); } catch (err) {}
     setTimeout(closePicker, 140);
@@ -8770,7 +8828,7 @@ addEventListener('scroll',function(e){
 /* smooth cross-fade when theme / accent changes */
 var tm;
 new MutationObserver(function(){
-  if(RM.matches||document.documentElement.getAttribute('data-perf')==='lite')return;
+  if(RM.matches||/^(lite|mid)$/.test(document.documentElement.getAttribute('data-perf')))return;
   var h=document.documentElement;h.classList.add('am-theme');clearTimeout(tm);tm=setTimeout(function(){h.classList.remove('am-theme')},700);
 }).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme','data-accent']});
 function boot(){
@@ -9689,6 +9747,145 @@ html[data-theme] body #splash>span{font-family:-apple-system,BlinkMacSystemFont,
   html[data-perf="lite"][data-theme="light"] body .app > .rail#rail .rail-bottom .rail-btn:not(.rail-pro){background:rgba(255,255,255,.5);box-shadow:inset 0 0 0 1px rgba(255,255,255,.8)}
 }
 </style>
+<style id="jv-perf-tiers">
+/* ===== PERF TIERS v2 (high | mid | lite) - sabse last me, isliye sab pe jeet-ta hai ===== */
+html[data-perf="lite"] .orb::before,
+html[data-perf="lite"] .ring,
+html[data-perf="lite"] .hud-b,
+html[data-perf="lite"] .hud-b::after,
+html[data-perf="lite"] .hud-c,
+html[data-perf="lite"] .hero-orb,
+html[data-perf="lite"] .avatar.lg,
+html[data-perf="lite"] .send.voice-cta,
+html[data-perf="lite"] .send.voice-cta::after,
+html[data-perf="lite"] .status-dot,
+html[data-perf="lite"] .rf-dot,
+html[data-perf="lite"] .v-brand i,
+html[data-perf="lite"] .v-sys::after,
+html[data-perf="lite"] .dk-time i,
+html[data-perf="lite"] .pm-hero::after,
+html[data-perf="lite"] .pm-crown,
+html[data-perf="lite"] .pm-badge,
+html[data-perf="lite"] .att-sheet.open .att-prem::before,
+html[data-perf="lite"] .att-sheet.open .att-prem::after,
+html[data-perf="lite"] .att-sheet.open .att-prem .att-badge,
+html[data-perf="lite"] .att-sheet.open .prem-tag i,
+html[data-perf="lite"] .ap-ring,
+html[data-perf="lite"] .ap-dot,
+html[data-perf="lite"] .rail-open-btn::after,
+html[data-perf="lite"] .rail-btn::after,
+html[data-perf="lite"] #menu-btn::after,
+html[data-perf="lite"] .rm-bell,
+html[data-perf="lite"] .field::after,
+html[data-perf="lite"] .v-stage::before,
+html[data-perf="lite"] .splash::before,
+html[data-perf="lite"] .boot-reactor::before,
+html[data-perf="lite"] body::before,
+html[data-perf="lite"] #typing-avatar::after,
+html[data-perf="lite"] #jv-aura,
+html[data-perf="lite"] .qs .prompt::after,
+html[data-fx="calm"] .orb::before,
+html[data-fx="calm"] .ring,
+html[data-fx="calm"] .hud-b,
+html[data-fx="calm"] .hud-b::after,
+html[data-fx="calm"] .hud-c,
+html[data-fx="calm"] .hero-orb,
+html[data-fx="calm"] .avatar.lg,
+html[data-fx="calm"] .send.voice-cta,
+html[data-fx="calm"] .send.voice-cta::after,
+html[data-fx="calm"] .status-dot,
+html[data-fx="calm"] .rf-dot,
+html[data-fx="calm"] .v-brand i,
+html[data-fx="calm"] .v-sys::after,
+html[data-fx="calm"] .dk-time i,
+html[data-fx="calm"] .pm-hero::after,
+html[data-fx="calm"] .pm-crown,
+html[data-fx="calm"] .pm-badge,
+html[data-fx="calm"] .att-sheet.open .att-prem::before,
+html[data-fx="calm"] .att-sheet.open .att-prem::after,
+html[data-fx="calm"] .att-sheet.open .att-prem .att-badge,
+html[data-fx="calm"] .att-sheet.open .prem-tag i,
+html[data-fx="calm"] .ap-ring,
+html[data-fx="calm"] .ap-dot,
+html[data-fx="calm"] .rail-open-btn::after,
+html[data-fx="calm"] .rail-btn::after,
+html[data-fx="calm"] #menu-btn::after,
+html[data-fx="calm"] .rm-bell,
+html[data-fx="calm"] .field::after,
+html[data-fx="calm"] .v-stage::before,
+html[data-fx="calm"] .splash::before,
+html[data-fx="calm"] .boot-reactor::before,
+html[data-fx="calm"] body::before,
+html[data-fx="calm"] #typing-avatar::after,
+html[data-fx="calm"] #jv-aura,
+html[data-fx="calm"] .qs .prompt::after{animation:none!important;will-change:auto!important}
+html[data-perf="mid"] .field::after,
+html[data-perf="mid"] .hud-b::after,
+html[data-perf="mid"] .hud-c,
+html[data-perf="mid"] .send.voice-cta,
+html[data-perf="mid"] .send.voice-cta::after,
+html[data-perf="mid"] .ap-dot,
+html[data-perf="mid"] .rail-open-btn::after,
+html[data-perf="mid"] .rail-btn::after,
+html[data-perf="mid"] #menu-btn::after,
+html[data-perf="mid"] .pm-crown,
+html[data-perf="mid"] body::before,
+html[data-perf="mid"] #jv-aura{animation:none!important;will-change:auto!important}
+html[data-perf="lite"] .orb::before,
+html[data-perf="lite"] .orb::after,
+html[data-perf="lite"] .hud-b,
+html[data-perf="lite"] .ring,
+html[data-perf="lite"] .hero-orb,
+html[data-perf="lite"] .avatar.lg{will-change:auto!important}
+html[data-perf="lite"] .hud-c,
+html[data-perf="lite"] .boot-reactor::after,
+html[data-perf="lite"] .ap-ring,
+html[data-perf="lite"] .rm-bell .ic{filter:none!important}
+html[data-perf="mid"] .field::after{opacity:.5}
+html[data-perf="mid"]{--blur:none;--glass:rgba(14,28,54,.90);--glass-2:rgba(20,38,70,.93);--sheet:rgba(14,24,44,.72);--panel:rgba(14,28,54,.90)}
+html[data-perf="mid"][data-theme="light"]{--glass:rgba(255,255,255,.90);--glass-2:rgba(255,255,255,.94);--sheet:rgba(255,255,255,.78);--panel:rgba(255,255,255,.90)}
+html[data-perf="mid"] *,html[data-perf="mid"] *::before,html[data-perf="mid"] *::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html[data-perf="mid"] body :is(.app > .rail,.app.rail-open > .rail,dialog,.att-sheet,.pk-sheet,.msg-sheet,.ins-card,.cam-card,.cam-menu,.rm-card){-webkit-backdrop-filter:blur(14px)!important;backdrop-filter:blur(14px)!important}
+html[data-perf="mid"] :is(.topbar,.stop-pill,.jump){background-color:color-mix(in srgb,var(--surface) 94%,transparent)}
+html[data-perf="mid"] body .app.rail-open > .stage{filter:none!important}
+html[data-perf="mid"].jd-live body .app > .stage{will-change:transform}
+html[data-perf="lite"][data-perf="lite"] body :is(.app > .rail,.app.rail-open > .rail,dialog,.att-sheet,.pk-sheet,.msg-sheet,.ins-card,.cam-card,.cam-menu,.rm-card){-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background-color:var(--surface-2)!important}
+@keyframes jvLiteBlink{50%{opacity:.45}}
+html[data-perf="lite"] .st-skel i,html[data-perf="mid"] .st-skel i{background:color-mix(in srgb,var(--text) 14%,transparent)!important;animation:jvLiteBlink 1.3s ease-in-out infinite!important}
+</style>
+<style id="jv-settings-ui">
+/* ===== Settings UI: back-arrow header, no logo, no bottom dock, pill rows (ChatGPT-style) ===== */
+#app[data-view="settings"] .jv-dock{display:none!important}
+#settings > .topbar{position:relative;display:flex;align-items:center;justify-content:center;min-height:0!important;height:50px!important;padding:0 12px!important;margin:0!important;background:none!important;border:0!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+#settings > .topbar::before,#settings > .topbar::after{display:none!important}
+#settings > .topbar :is(.rail-open-btn,.ph-ic){display:none!important}
+#settings > .topbar .chat-title{flex:none;margin:0;max-width:60%;text-align:center;font-size:1rem;font-weight:600;letter-spacing:0}
+#settings > .topbar .set-back{position:absolute!important;left:12px!important;top:50%!important;margin:0!important;transform:translateY(-50%);width:38px;height:38px;padding:0;display:grid;place-items:center;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--text)}
+#settings > .topbar .set-back:active{transform:translateY(-50%) scale(.93)}
+.set-back .ic{width:19px;height:19px}
+html[data-theme="light"] .set-back{background:#fff;border-color:transparent;box-shadow:0 2px 10px rgba(0,0,0,.08)}
+#settings .set-page{gap:0;padding:0 16px calc(32px + env(safe-area-inset-bottom))}
+#settings .set-page .sec-title{margin:20px 22px 8px;font-size:.98rem;font-weight:600;letter-spacing:0;text-transform:none;color:var(--muted)}
+#settings .set-page .sec-title::before{display:none}
+#settings :is(.s-stack,.s-card){border:1px solid var(--line);border-radius:30px;background:var(--surface);box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;overflow:hidden;gap:0}
+#settings .s-stack > .s-card{border:0;border-radius:0;background:transparent}
+#settings .s-stack > * + *,#settings .s-card .s-row + .s-row{border-top:1px solid var(--line)}
+html[data-theme="light"] #settings :is(.s-stack,.s-card){background:#fff;border-color:#e7e7ea}
+html[data-theme="light"] #settings .s-stack > .s-card{background:transparent;border:0}
+html[data-theme="light"] #settings :is(.s-stack > * + *,.s-card .s-row + .s-row){border-top-color:#ececef}
+#settings .s-row{min-height:58px;padding:0 22px;font-size:1.05rem;font-weight:450;border-radius:0}
+#settings .s-val{color:var(--muted)}
+#settings .s-chev{transform:none!important;opacity:.75}
+#settings .s-note,#settings .about{margin:12px 22px 4px;font-size:.92rem;line-height:1.5;color:var(--muted)}
+#settings .s-input{min-height:58px;padding:0 22px;border-radius:30px;background:var(--surface);border:1px solid var(--line);box-shadow:none}
+#settings textarea.s-input{padding:16px 22px;border-radius:26px}
+html[data-theme="light"] #settings .s-input{background:#fff;border-color:#e7e7ea}
+#settings .s-field label{margin:0 22px 10px;font-size:.98rem;font-weight:600;color:var(--muted)}
+#settings [aria-checked="true"] > .sw{background:var(--accent)!important;border-color:transparent!important;box-shadow:none!important}
+#settings [aria-checked="true"] > .sw i{background:#fff!important}
+</style>
+
+
 <script id="jv-v18">/* state engine + pointer parallax. Reads existing DOM only (#typing, #stop-pill, #voice, #field); never writes app state. */
 (function(){try{
 var d=document.documentElement,a=document.createElement('div');a.id='jv-aura';a.setAttribute('aria-hidden','true');document.body.insertBefore(a,document.body.firstChild);
@@ -9706,8 +9903,9 @@ document.addEventListener('focusout',function(){fs=false;calc();});
 calc();
 if(matchMedia('(hover:hover) and (pointer:fine)').matches&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
 var r=0,x=0,y=0;addEventListener('pointermove',function(e){x=e.clientX/innerWidth-.5;y=e.clientY/innerHeight-.5;if(!r)r=requestAnimationFrame(function(){r=0;
-if(d.getAttribute('data-perf')==='lite')return;d.style.setProperty('--jv-px',x.toFixed(3));d.style.setProperty('--jv-py',y.toFixed(3));});},{passive:true});}
+if(d.getAttribute('data-perf')!=='high')return;d.style.setProperty('--jv-px',x.toFixed(3));d.style.setProperty('--jv-py',y.toFixed(3));});},{passive:true});}
 }catch(e){}})();
 </script>
+<script>document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest(".set-back");if(!b)return;var t=document.querySelector('.rail-btn[data-view="home"]');if(t)t.click();});</script>
 </body>
 </html>
