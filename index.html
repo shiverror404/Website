@@ -2422,10 +2422,10 @@ html[data-perf="lite"][data-theme="light"] .dk-card, html[data-perf="lite"][data
 html[data-perf="lite"][data-theme="light"] .pm-item, html[data-perf="lite"][data-theme="light"] .s-stack, html[data-perf="lite"][data-theme="light"] .jump,
 html[data-perf="lite"][data-theme="light"] .stop-pill, html[data-perf="lite"][data-theme="light"] .mode-chips button { background-image: none; border-color: rgba(0,0,0,.09); box-shadow: inset 0 1px 0 #fff, 0 4px 14px rgba(30,40,70,.10); }
 /* while a blurred panel is open, freeze the animated orb behind it so the blur is computed once, not every frame */
-html[data-perf="lite"]:has(.app.rail-open, dialog[open]) .orb::before, html[data-perf="lite"]:has(.app.rail-open, dialog[open]) .orb::after,
-html[data-perf="lite"]:has(.app.rail-open, dialog[open]) .ring, html[data-perf="lite"]:has(.app.rail-open, dialog[open]) .hud-b,
-html[data-perf="lite"]:has(.app.rail-open, dialog[open]) .hud-c, html[data-perf="lite"]:has(.app.rail-open, dialog[open]) .hero-orb,
-html[data-perf="lite"]:has(.app.rail-open, dialog[open]) .status-dot { animation-play-state: paused !important; }
+html[data-perf="lite"]:has(dialog[open]) .orb::before, html[data-perf="lite"]:has(dialog[open]) .orb::after,
+html[data-perf="lite"]:has(dialog[open]) .ring, html[data-perf="lite"]:has(dialog[open]) .hud-b,
+html[data-perf="lite"]:has(dialog[open]) .hud-c, html[data-perf="lite"]:has(dialog[open]) .hero-orb,
+html[data-perf="lite"]:has(dialog[open]) .status-dot { animation-play-state: paused !important; }
 html[data-perf="lite"] .rail-scrim, html[data-perf="lite"] .pk-scrim, html[data-perf="lite"] dialog::backdrop { background: rgba(0,0,0,.5); }
 html[data-perf="lite"] .pm-crown, html[data-perf="lite"] .pm-badge, html[data-perf="lite"] #app-view[data-state="ready"] .ap-dot { animation: none; }
 html[data-perf="lite"] .hud-b, html[data-perf="lite"] .ring { animation: none; }
@@ -5584,8 +5584,12 @@ function getRandomPrompts(count = 1) {
     sidebar.setAttribute('aria-hidden', hidden ? 'true' : 'false');
   }
   const railEl = $('rail'), railScrim = $('rail-scrim');
-  function setRail(open) {
+  function setRail(open, fromGesture) {
+    if (!fromGesture && typeof jdCancel === 'function') jdCancel();   // koi swipe-animation chal rahi ho to pehle use saaf karo
     app.classList.toggle('rail-open', open);
+    if (!open) app.classList.remove('rail-swiped');
+    if (open) { clearTimeout(jdLiveT); document.documentElement.classList.add('jd-live'); }
+    else if (!fromGesture) { clearTimeout(jdLiveT); jdLiveT = setTimeout(function () { if (!app.classList.contains('rail-open') && !jdDragging && !jdSettling) document.documentElement.classList.remove('jd-live'); }, 460); }
     if ('inert' in railEl) railEl.inert = !open && !desktopMQ.matches;
     document.querySelectorAll('#menu-btn, .rail-open-btn').forEach((b) => b.setAttribute('aria-expanded', String(open)));
     if (open) Back.push('rail', () => setRail(false)); else Back.release('rail');
@@ -5619,6 +5623,145 @@ function getRandomPrompts(count = 1) {
   menuBtn.addEventListener('click', openSidebar);
   document.querySelectorAll('.rail-open-btn').forEach((b) => b.addEventListener('click', openSidebar));
   railScrim.addEventListener('click', () => setRail(false));
+
+  /* ===== rail v20: finger-follow swipe — sirf transform/opacity (GPU), no blur, no spring-calc =====
+     Drawer + scrim + piche ka page (scale .93, rounded, right me gap) ek saath move hote hain. Listeners passive (touch-action:pan-y CSS me). */
+  var stageEl = document.querySelector('.app > .stage') || document.createElement('div');
+  var jdSettling = false, jdDragging = false, jdTrack = false, jdEndT = 0, jdNoClick = 0, jdRaf = 0, jdLiveT = 0;
+  var jdSx = 0, jdSy = 0, jdLx = 0, jdLt = 0, jdV = 0, jdP = 0, jdP0 = 0, jdTravel = 394, jdOver = 0;
+  var JD_SCALE = 0.07, JD_EASE = 'cubic-bezier(.22,1,.36,1)', JD_BLUR = 6, JD_R = 26, jdHi = false, jdItems = [];   // jdHi = high-end device (blur + stagger FX)
+  function jdClear() {
+    ['transition', 'transform', 'opacity', 'visibility'].forEach((k) => { railEl.style.removeProperty(k); railScrim.style.removeProperty(k); });
+    stageEl.style.removeProperty('transition'); stageEl.style.removeProperty('transform');
+    stageEl.style.removeProperty('filter'); stageEl.style.removeProperty('border-radius');
+    for (let i = 0; i < jdItems.length; i++) { const st = jdItems[i].style; st.removeProperty('transition'); st.removeProperty('transform'); st.removeProperty('opacity'); }
+    jdItems = [];
+    const root = document.documentElement;
+    root.classList.remove('jd-dragging');
+    if (!app.classList.contains('rail-open')) root.classList.remove('jd-live');
+  }
+  function jdCancel() {
+    if (!jdSettling && !jdDragging) return;
+    clearTimeout(jdEndT); cancelAnimationFrame(jdRaf); jdRaf = 0;
+    jdSettling = jdDragging = jdTrack = false;
+    jdClear();
+  }
+  function jdBlocked(t, open) {
+    if (desktopMQ.matches) return true;
+    if (document.querySelector('dialog[open], .att-scrim.open, .pk-scrim.open, .sheet-scrim.open, .cam.open')) return true;
+    const vo = $('voice'); if (vo && !vo.hidden) return true;
+    if (!t || !t.closest) return false;
+    if (t.closest('input, textarea, select, [contenteditable="true"], [data-no-swipe]')) return true;
+    if (open) return false;
+    for (let el = t; el && el !== document.body && el !== document.documentElement; el = el.parentElement) {
+      if (el.scrollLeft > 0 && el.scrollWidth > el.clientWidth + 1) {
+        const ox = getComputedStyle(el).overflowX;
+        if (ox === 'auto' || ox === 'scroll') return true;
+      }
+    }
+    return false;
+  }
+  function jdPaint() {
+    jdRaf = 0;
+    const p = jdP;
+    railEl.style.transform = 'translate3d(' + (-(1 - p) * jdTravel + jdOver).toFixed(1) + 'px,0,0)';
+    railScrim.style.opacity = p.toFixed(3);
+    stageEl.style.transform = 'scale(' + (1 - JD_SCALE * p).toFixed(4) + ')';
+    if (jdHi) {   // high-end only: page dheere dheere blur + rounded, menu items ek ek karke aate hain
+      stageEl.style.filter = 'blur(' + (JD_BLUR * p).toFixed(2) + 'px)';
+      stageEl.style.borderRadius = (JD_R * Math.min(1, p * 5)).toFixed(1) + 'px';
+      for (let i = 0; i < jdItems.length; i++) {
+        let q = (p - 0.12 - i * 0.03) / 0.45; q = q < 0 ? 0 : q > 1 ? 1 : q;
+        const st = jdItems[i].style; st.transform = 'translate3d(' + (-(1 - q) * 26).toFixed(1) + 'px,0,0)'; st.opacity = q.toFixed(3);
+      }
+    }
+  }
+  function jdBegin(x, dx, open, ts) {
+    jdDragging = true;
+    jdTravel = (railEl.offsetWidth || 304) + 90;
+    jdHi = document.documentElement.getAttribute('data-perf') !== 'lite' && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    jdItems = jdHi ? Array.prototype.slice.call(railEl.querySelectorAll('.rail-head, .rail-search, .rail-label, .rail-btn')) : [];
+    for (let i = 0; i < jdItems.length; i++) jdItems[i].style.transition = 'none';
+    jdP0 = open ? 1 : 0; jdP = jdP0; jdOver = 0; jdV = 0;
+    jdSx += dx > 0 ? 6 : -6;
+    jdLx = x; jdLt = ts;
+    if (!open) app.classList.add('rail-swiped');
+    clearTimeout(jdLiveT);
+    railEl.style.transition = 'none'; railScrim.style.transition = 'none'; stageEl.style.transition = 'none';
+    railEl.style.visibility = 'visible'; railScrim.style.visibility = 'visible';
+    const root = document.documentElement;
+    root.classList.add('jd-live'); root.classList.add('jd-dragging');
+  }
+  function jdMove(x, ts) {
+    const raw = jdP0 + (x - jdSx) / jdTravel;
+    if (raw > 1) { jdOver = Math.min(12, (raw - 1) * jdTravel * 0.2); jdP = 1; }
+    else { jdOver = 0; jdP = raw < 0 ? 0 : raw; }
+    const dt = ts - jdLt;
+    if (dt > 0) jdV = 0.6 * ((x - jdLx) / dt) + 0.4 * jdV;
+    jdLx = x; jdLt = ts;
+    if (!jdRaf) jdRaf = requestAnimationFrame(jdPaint);
+  }
+  function jdFinish() { jdSettling = false; jdClear(); }
+  function jdSettle(open) {
+    jdSettling = true;
+    const left = open ? 1 - jdP : jdP;
+    const dur = Math.round((jdHi ? 270 : 200) + left * (jdHi ? 250 : 170));
+    railEl.style.transition = 'transform ' + dur + 'ms ' + JD_EASE;
+    stageEl.style.transition = 'transform ' + dur + 'ms ' + JD_EASE;
+    railScrim.style.transition = 'opacity ' + dur + 'ms ease-out';
+    railEl.style.transform = open ? 'translate3d(0,0,0)' : 'translate3d(' + (-jdTravel) + 'px,0,0)';
+    stageEl.style.transform = 'scale(' + (open ? 1 - JD_SCALE : 1) + ')';
+    railScrim.style.opacity = open ? '1' : '0';
+    jdOver = 0;
+    if (jdHi) {
+      stageEl.style.transition = 'transform ' + dur + 'ms ' + JD_EASE + ', filter ' + dur + 'ms ease-out, border-radius ' + dur + 'ms ' + JD_EASE;
+      stageEl.style.filter = 'blur(' + (open ? JD_BLUR : 0) + 'px)';
+      stageEl.style.borderRadius = (open ? JD_R : 0) + 'px';
+      for (let i = 0; i < jdItems.length; i++) {
+        const st = jdItems[i].style, dl = open ? i * 16 : 0;
+        st.transition = 'transform ' + dur + 'ms ' + JD_EASE + ' ' + dl + 'ms, opacity ' + Math.round(dur * 0.8) + 'ms ease-out ' + dl + 'ms';
+        st.transform = open ? 'translate3d(0,0,0)' : 'translate3d(-26px,0,0)'; st.opacity = open ? '1' : '0';
+      }
+    }
+    setRail(open, true);
+    clearTimeout(jdEndT);
+    jdEndT = setTimeout(jdFinish, dur + 80 + (jdHi && open ? jdItems.length * 16 : 0));
+  }
+  function jdEnd(ts) {
+    jdTrack = false;
+    if (!jdDragging) return;
+    cancelAnimationFrame(jdRaf); jdRaf = 0;
+    if (ts - jdLt > 90) jdV = 0;
+    const open = Math.abs(jdV) > 0.35 ? jdV > 0 : jdP > 0.5;
+    jdDragging = false;
+    jdNoClick = performance.now() + 250;
+    jdSettle(open);
+  }
+  document.addEventListener('touchstart', (e) => {
+    if (jdSettling || jdDragging) jdCancel();
+    jdTrack = false;
+    if (e.touches.length !== 1 || desktopMQ.matches) return;
+    if (jdBlocked(e.target, app.classList.contains('rail-open'))) return;
+    const t = e.touches[0];
+    jdTrack = true; jdSx = t.clientX; jdSy = t.clientY;
+  }, { passive: true });
+  document.addEventListener('touchmove', (e) => {
+    if (!jdTrack) return;
+    if (e.touches.length !== 1) { jdEnd(e.timeStamp); return; }
+    const t = e.touches[0], dx = t.clientX - jdSx, dy = t.clientY - jdSy;
+    if (!jdDragging) {
+      const open = app.classList.contains('rail-open'), adx = Math.abs(dx), ady = Math.abs(dy);
+      if (ady > 10 && ady > adx) { jdTrack = false; return; }
+      if (adx < 8 || adx < ady * 1.4) return;
+      if (open ? dx > 0 : dx < 0) { jdTrack = false; return; }
+      jdBegin(t.clientX, dx, open, e.timeStamp);
+    }
+    jdMove(t.clientX, e.timeStamp);
+  }, { passive: true });
+  document.addEventListener('touchend', (e) => jdEnd(e.timeStamp), { passive: true });
+  document.addEventListener('touchcancel', (e) => jdEnd(e.timeStamp), { passive: true });
+  // swipe ke turant baad ka accidental click nigal lo
+  document.addEventListener('click', (e) => { if (jdNoClick && performance.now() < jdNoClick) { e.preventDefault(); e.stopPropagation(); } jdNoClick = 0; }, true);
   closeSidebarBtn.addEventListener('click', () => showView('home'));
   overlay.addEventListener('click', closeSidebar);
   // rail: search shortcut + saved-chats badge
@@ -9306,6 +9449,59 @@ html[data-theme] body nav.rail .rail-word :is(b,span){font-weight:inherit;letter
 @media (min-width:900px) and (max-width:1499px){html[data-theme] body nav.rail .rail-word{font-size:1.6rem;letter-spacing:0}}
 /* boot splash wordmark: same clean treatment */
 html[data-theme] body #splash>span{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display",Inter,system-ui,sans-serif;font-weight:600;font-size:1.05rem;letter-spacing:.28em;padding-left:.28em;color:var(--text);background:none;-webkit-text-fill-color:currentColor;filter:none;text-shadow:none}
+</style>
+<style id="jv-drawer-css">
+/* ===== JARVIS drawer v20: low-end friendly =====
+   - rail/scrim/page: sirf transform + opacity (compositor). Blur/backdrop-filter drawer me band.
+   - piche ka page scale(.93) + rounded => right/top/bottom me gap (Claude-app style).
+   - drawer khulte waqt heavy infinite animations pause. */
+:root{--jd-out:cubic-bezier(.22,1,.36,1)}
+@media (max-width:899px){
+  html body .app{touch-action:pan-y pinch-zoom}
+  html body .app > .rail#rail{top:0;bottom:0;left:0;height:auto;max-height:none;width:min(304px,84vw);
+    padding:calc(18px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom));
+    border-radius:0 28px 28px 0;border:0;border-right:1px solid var(--line);
+    background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 6%,var(--surface)),var(--surface));
+    -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+    box-shadow:6px 0 22px -10px rgba(0,0,0,.5);
+    transform:translate3d(calc(-100% - 90px),0,0);opacity:1;visibility:hidden;transform-origin:0 0;will-change:transform;
+    transition:transform .3s var(--jd-out),visibility 0s linear .3s}
+  html body .app.rail-open > .rail#rail{transform:none;visibility:visible;transition:transform .34s var(--jd-out),visibility 0s}
+  html body .app > .stage{transform-origin:50% 50%;transition:transform .34s var(--jd-out)}
+  html body .app.rail-open > .stage{transform:scale(.93)}
+  html.jd-live body .app > .stage{will-change:transform;overflow:hidden;border-radius:26px}
+  html body .rail-scrim{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:rgba(0,0,0,.4);will-change:opacity;
+    transition:opacity .3s ease-out,visibility 0s linear .3s}
+  html body .app.rail-open .rail-scrim{transition:opacity .34s ease-out,visibility 0s}
+  html[data-theme="light"] body .rail-scrim{background:rgba(20,30,50,.28)}
+  html.jd-dragging{-webkit-user-select:none;user-select:none}
+  html .app.rail-swiped .rail :is(.rail-head,.rail-search,.rail-label,.rail-btn){animation:none!important}
+  html[data-perf="lite"] .app .rail *{animation:none!important}
+  html.jd-live .orb::before,html.jd-live .orb::after,html.jd-live .ring,html.jd-live .hud-b,html.jd-live .hud-c,html.jd-live .hero-orb,html.jd-live .status-dot,
+  html.jd-live #jv-aura,html.jd-live body::before,html.jd-live .rf-dot,html.jd-live .send.voice-cta,html.jd-live .send.voice-cta::after{animation-play-state:paused!important}
+}
+@media (max-width:899px) and (prefers-reduced-motion:no-preference){
+  html .app.rail-open:not(.rail-swiped) .rail :is(.rail-head,.rail-search,.rail-label){animation:railItem .4s var(--ease-out,cubic-bezier(.22,1,.36,1)) backwards}
+  html .app.rail-open:not(.rail-swiped) .rail .rail-head{animation-delay:.02s}
+  html .app.rail-open:not(.rail-swiped) .rail .rail-search{animation-delay:.05s}
+  html .app.rail-open:not(.rail-swiped) .rail .rail-label{animation-delay:.08s}
+}
+@media (prefers-reduced-motion:reduce){html body .app > .rail,html body .app > .stage,html body .rail-scrim{transition:none!important}}
+</style>
+<style id="jv-drawer-fx">
+/* ===== drawer v20 · HIGH-END extras (data-perf != lite): page progressive blur + rounded + smooth scrim =====
+   Low-end (data-perf="lite") par ye sab apply nahi hota. */
+@media (max-width:899px){
+  html:not([data-perf="lite"]) body .app > .stage{transition:transform .5s var(--jd-out),filter .5s ease-out,border-radius .5s var(--jd-out)}
+  html:not([data-perf="lite"]).jd-live body .app > .stage{will-change:transform,filter;border-radius:0}
+  html:not([data-perf="lite"]) body .app.rail-open > .stage{filter:blur(6px);border-radius:26px}
+  html:not([data-perf="lite"]) body .app > .rail#rail{transition:transform .46s var(--jd-out),visibility 0s linear .46s}
+  html:not([data-perf="lite"]) body .app.rail-open > .rail#rail{transition:transform .5s var(--jd-out),visibility 0s}
+  html:not([data-perf="lite"]) body .rail-scrim{background:linear-gradient(90deg,rgba(0,0,0,.5),rgba(0,0,0,.3));transition:opacity .46s ease-out,visibility 0s linear .46s}
+  html:not([data-perf="lite"]) body .app.rail-open .rail-scrim{transition:opacity .5s ease-out,visibility 0s}
+  html:not([data-perf="lite"])[data-theme="light"] body .rail-scrim{background:linear-gradient(90deg,rgba(20,30,50,.36),rgba(20,30,50,.2))}
+}
+@media (prefers-reduced-motion:reduce){html body .app > .stage{transition:none!important;filter:none!important}}
 </style>
 <script id="jv-v18">/* state engine + pointer parallax. Reads existing DOM only (#typing, #stop-pill, #voice, #field); never writes app state. */
 (function(){try{
