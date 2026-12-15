@@ -2776,20 +2776,27 @@ html body .pm-crown img{width:100%;height:100%;object-fit:cover;border-radius:50
   <nav class="rail" id="rail" aria-label="Main navigation">
     <div class="rail-head"><span class="rail-word"><b>J</b><span>ARVIS</span></span></div>
     <button class="rail-search" id="rail-search" type="button" title="Search chats" aria-label="Search chats"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg><span>Search</span></button>
-    <div class="rail-label">Menu</div>
     <div class="rail-group">
       <button class="rail-btn active" type="button" data-view="home" title="Home" aria-current="page"><svg class="ic" aria-hidden="true"><use href="#i-home"/></svg><span>Home</span></button>
-      <button class="rail-btn" type="button" data-view="history" title="History"><svg class="ic" aria-hidden="true"><use href="#i-history"/></svg><span>History</span><em class="rail-badge" id="rail-badge" hidden></em></button>
+      <button class="rail-btn" type="button" data-view="history" title="All chats"><svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg><span>Chats</span><em class="rail-badge" id="rail-badge" hidden></em></button>
       <button class="rail-btn" type="button" data-view="tools" title="Tools"><svg class="ic" aria-hidden="true"><use href="#i-tools"/></svg><span>Tools</span></button>
       <button class="rail-btn" type="button" data-view="study" title="Study"><svg class="ic" aria-hidden="true"><use href="#i-book"/></svg><span>Study</span></button>
       <button class="rail-btn" type="button" data-view="settings" title="Settings"><svg class="ic" aria-hidden="true"><use href="#i-gear"/></svg><span>Settings</span></button>
     </div>
+    <section class="rail-hist" id="rail-hist" aria-label="Your chats">
+      <div class="rh-head"><span>Recents</span><em id="rh-count"></em></div>
+      <div class="rh-list" id="rh-list"></div>
+    </section>
     <div class="rail-gap"></div>
     <div class="rail-group rail-bottom">
-      <button class="rail-btn rail-pro" type="button" data-view="premium" title="Upgrade to Premium"><svg class="ic" aria-hidden="true"><use href="#i-crown"/></svg><span>Upgrade to Premium</span><svg class="rail-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+      <button class="rail-btn rail-pro" type="button" data-view="premium" title="Upgrade to Premium"><svg class="ic" aria-hidden="true"><use href="#i-crown"/></svg><span>Premium</span><svg class="rail-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
       <button class="rail-btn" type="button" data-view="app" title="Get the App"><svg class="ic" aria-hidden="true"><use href="#i-phone"/></svg><span>Get the App</span></button>
     </div>
     <div class="rail-foot" aria-hidden="true"><span class="rf-dot"></span><span id="rf-name">JARVIS</span></div>
+    <div class="rail-bar">
+      <button class="rail-avatar" id="rail-avatar" type="button" aria-label="Settings" title="Settings">J</button>
+      <button class="rail-new" id="rail-new" type="button"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg><span>New chat</span></button>
+    </div>
   </nav>
 
   <div class="stage">
@@ -4346,7 +4353,57 @@ function getRandomPrompts(count = 1) {
     return ms.length ? 'Photo' : 'No messages yet';
   }
 
+  /* ===== Drawer chat list (Claude-style): saari chats sidebar me, ⋯ se pin / rename / delete ===== */
+  function renderRailHist() {
+    const box = $('rh-list'); if (!box) return;
+    const av = $('rail-avatar');
+    if (av) { const nm = String((S && S.name) || '').trim(); av.textContent = nm ? Array.from(nm)[0].toUpperCase() : 'J'; }
+    const keep = box.scrollTop;
+    const items = [...allChats].sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || Number(b.id) - Number(a.id));
+    const cnt = $('rh-count'); if (cnt) cnt.textContent = items.length ? String(items.length) : '';
+    const frag = document.createDocumentFragment();
+    if (!items.length) {
+      const p = document.createElement('p'); p.className = 'rh-empty'; p.textContent = 'No chats yet. Start a new one!';
+      frag.appendChild(p);
+    }
+    let last = '';
+    items.forEach((chat) => {
+      const label = chat.pinned ? 'Pinned' : dayLabel(chat.id);
+      if (label !== last) { const g = document.createElement('div'); g.className = 'rh-group'; g.textContent = label; frag.appendChild(g); last = label; }
+      const row = document.createElement('div');
+      row.className = 'rh-row' + (chat.id === currentChatId ? ' active' : '') + (window.__rhMenuId === chat.id ? ' menu' : '');
+      row.dataset.id = chat.id;
+      const main = document.createElement('div'); main.className = 'rh-main';
+      const open = document.createElement('button'); open.type = 'button'; open.className = 'rh-open';
+      if (chat.pinned) { const pi = document.createElement('span'); pi.className = 'rh-pin'; pi.innerHTML = icon('pin'); open.appendChild(pi); }
+      const t = document.createElement('span'); t.className = 't'; t.textContent = chat.title || 'New Chat'; open.appendChild(t);
+      open.addEventListener('click', () => { window.__rhMenuId = null; showView('home'); loadChat(chat.id); });
+      const more = document.createElement('button'); more.type = 'button'; more.className = 'rh-more';
+      more.setAttribute('aria-label', 'Chat options: ' + (chat.title || 'New Chat')); more.innerHTML = icon('dots');
+      more.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const was = row.classList.contains('menu');
+        box.querySelectorAll('.rh-row.menu').forEach((r) => r.classList.remove('menu'));
+        window.__rhMenuId = was ? null : chat.id;
+        if (!was) row.classList.add('menu');
+      });
+      main.append(open, more);
+      const acts = document.createElement('div'); acts.className = 'rh-acts';
+      const mk = (cls, ic, txt, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = cls; b.innerHTML = icon(ic) + '<span>' + txt + '</span>'; b.addEventListener('click', (e) => { e.stopPropagation(); fn(); }); return b; };
+      acts.append(
+        mk('rh-a', 'pin', chat.pinned ? 'Unpin' : 'Pin', () => { window.__rhMenuId = null; chat.pinned = !chat.pinned; persist(); toast(chat.pinned ? 'Pinned' : 'Unpinned'); }),
+        mk('rh-a', 'edit', 'Rename', () => { window.__rhMenuId = null; row.classList.remove('menu'); startRename(chat, open); }),
+        mk('rh-a rh-del', 'trash', 'Delete', () => { window.__rhMenuId = null; row.classList.remove('menu'); deleteChat(chat.id); })
+      );
+      row.append(main, acts);
+      frag.appendChild(row);
+    });
+    box.replaceChildren(frag);
+    box.scrollTop = keep;
+  }
+
   function renderHistoryList() {
+    try { renderRailHist(); } catch (e) {}
     const q = searchEl.value.trim().toLowerCase();
     historyList.replaceChildren();
     const foot = () => {
@@ -5591,6 +5648,7 @@ function getRandomPrompts(count = 1) {
     if (open) { clearTimeout(jdLiveT); document.documentElement.classList.add('jd-live'); }
     else if (!fromGesture) { clearTimeout(jdLiveT); jdLiveT = setTimeout(function () { if (!app.classList.contains('rail-open') && !jdDragging && !jdSettling) document.documentElement.classList.remove('jd-live'); }, 460); }
     if ('inert' in railEl) railEl.inert = !open && !desktopMQ.matches;
+    if (open) { try { renderRailHist(); const bx = $('rh-list'), ac = bx && bx.querySelector('.rh-row.active'); if (ac) bx.scrollTop = Math.max(0, ac.offsetTop - bx.clientHeight / 2 + ac.offsetHeight / 2); } catch (e) {} }
     document.querySelectorAll('#menu-btn, .rail-open-btn').forEach((b) => b.setAttribute('aria-expanded', String(open)));
     if (open) Back.push('rail', () => setRail(false)); else Back.release('rail');
   }
@@ -5770,6 +5828,8 @@ function getRandomPrompts(count = 1) {
     document.querySelector('.rail-btn[data-view="' + (wide ? 'home' : 'history') + '"]').click();
     setTimeout(() => { const i = $('chat-search'); if (i) i.focus(); }, 320);
   });
+  $('rail-new').addEventListener('click', () => { window.__rhMenuId = null; showView('home'); newChatBtn.click(); });
+  $('rail-avatar').addEventListener('click', () => showView('settings'));
   (() => { const rb = $('rail-badge'), hl = $('history-list');
     const sync = () => { const n = hl.querySelectorAll('.hist-item').length; rb.textContent = n > 99 ? '99+' : n; rb.hidden = !n; };
     new MutationObserver(sync).observe(hl, { childList: true, subtree: true }); sync(); })();
@@ -9502,6 +9562,132 @@ html[data-theme] body #splash>span{font-family:-apple-system,BlinkMacSystemFont,
   html:not([data-perf="lite"])[data-theme="light"] body .rail-scrim{background:linear-gradient(90deg,rgba(20,30,50,.36),rgba(20,30,50,.2))}
 }
 @media (prefers-reduced-motion:reduce){html body .app > .stage{transition:none!important;filter:none!important}}
+</style>
+<style id="jv-claude-rail">
+/* ===== Drawer v21 · Claude-style sidebar: nav + saari chats + (avatar, New chat) ===== */
+.rail-hist,.rail-bar{display:none}
+@media (max-width:899px){
+  html body .app > .rail#rail{overflow:hidden;background:color-mix(in srgb,var(--surface) 95%,var(--bg))}
+  html body .app > .rail#rail .rail-head{flex:none;min-height:44px;padding:2px 10px 0;margin:0 0 10px}
+  html body .app > .rail#rail .rail-head .rail-word{font-size:1.6rem;letter-spacing:.1em}
+  /* search = chhota icon, top-right */
+  html body .app > .rail#rail .rail-search{position:absolute;top:calc(14px + env(safe-area-inset-top));right:12px;width:38px;height:38px;min-height:0;padding:0;margin:0;gap:0;justify-content:center;border:0;border-radius:50%;background:none;box-shadow:none;color:color-mix(in srgb,var(--text) 80%,transparent)}
+  html body .app > .rail#rail .rail-search span{display:none}
+  html body .app > .rail#rail .rail-search .ic{width:22px;height:22px}
+  /* nav rows (same 16px text as Claude app) */
+  html body .app > .rail#rail .rail-group:not(.rail-bottom){flex:none;flex-direction:column;gap:0}
+  html body .app > .rail#rail .rail-group:not(.rail-bottom) .rail-btn{height:40px;min-height:40px;padding:0 12px;gap:12px;border:0;border-radius:12px;background:none;box-shadow:none;font-size:.9rem;font-weight:500;letter-spacing:0;color:color-mix(in srgb,var(--text) 88%,transparent)}
+  html body .app > .rail#rail .rail-group:not(.rail-bottom) .rail-btn .ic{width:20px;height:20px;stroke-width:1.7;opacity:1;filter:none;color:inherit}
+  html body .app > .rail#rail .rail-group:not(.rail-bottom) .rail-btn.active{background:color-mix(in srgb,var(--text) 9%,transparent);color:var(--text);font-weight:600;box-shadow:none}
+  html body .app > .rail#rail .rail-group:not(.rail-bottom) .rail-btn.active::before{display:none}
+  html body .app > .rail#rail .rail-btn .rail-badge{position:static;margin-left:auto;transform:none;min-width:0;padding:2px 9px;border-radius:999px;background:color-mix(in srgb,var(--text) 10%,transparent);color:var(--muted);font-style:normal;font-size:.72rem;font-weight:600;line-height:1.4;box-shadow:none}
+  html body .app > .rail#rail .rail-gap{display:none}
+  /* chat history */
+  html body .app > .rail#rail .rail-hist{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;margin-top:6px;border-top:1px solid color-mix(in srgb,var(--text) 9%,transparent)}
+  .rh-head{display:flex;align-items:center;justify-content:space-between;flex:none;padding:14px 12px 6px;font-size:.8rem;font-weight:600;letter-spacing:.04em;color:var(--muted)}
+  .rh-head em{font-style:normal;font-weight:600;font-size:.72rem;opacity:.8}
+  .rh-list{position:relative;flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;padding:0 0 26px;-webkit-mask-image:linear-gradient(#000 calc(100% - 26px),transparent);mask-image:linear-gradient(#000 calc(100% - 26px),transparent)}
+  .rh-list::-webkit-scrollbar{display:none}
+  .rh-group{padding:12px 12px 4px;font-size:.74rem;font-weight:600;color:var(--muted);opacity:.9}
+  .rh-row{margin:1px 0;border-radius:12px}
+  .rh-main{display:flex;align-items:center;min-height:44px;border-radius:12px;transition:background .15s}
+  .rh-row.active .rh-main,.rh-row.menu .rh-main{background:color-mix(in srgb,var(--text) 9%,transparent)}
+  .rh-main:active{background:color-mix(in srgb,var(--text) 6%,transparent)}
+  .rh-open{flex:1;min-width:0;display:flex;align-items:center;gap:8px;height:44px;padding:0 4px 0 12px;border:0;background:none;text-align:left;font:inherit;font-size:.95rem;font-weight:400;color:color-mix(in srgb,var(--text) 86%,transparent)}
+  .rh-open .t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .rh-row.active .rh-open{font-weight:600;color:var(--text)}
+  .rh-pin{display:grid;flex:none;color:var(--accent)}
+  .rh-pin .ic{width:14px;height:14px}
+  .rh-more{flex:none;display:grid;place-items:center;width:38px;height:38px;margin-right:2px;border:0;border-radius:50%;background:none;color:var(--muted);opacity:.55}
+  .rh-more .ic{width:18px;height:18px}
+  .rh-row.active .rh-more,.rh-row.menu .rh-more{opacity:.95}
+  .rh-acts{display:none;gap:6px;padding:2px 6px 8px}
+  .rh-row.menu .rh-acts{display:flex}
+  .rh-a{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;height:36px;border:0;border-radius:10px;background:color-mix(in srgb,var(--text) 7%,transparent);color:color-mix(in srgb,var(--text) 88%,transparent);font:inherit;font-size:.82rem;font-weight:600}
+  .rh-a .ic{width:15px;height:15px}
+  .rh-a.rh-del{color:var(--danger)}
+  .rh-row .hist-edit{flex:1;min-width:0;margin:4px 8px;padding:8px 10px;font-size:16px}
+  .rh-empty{margin:0;padding:18px 12px;font-size:.9rem;color:var(--muted)}
+  /* Premium / Get the App = chhote chips */
+  html body .app > .rail#rail .rail-bottom{flex:none;flex-direction:row;gap:6px;margin:4px 0 8px}
+  html body .app > .rail#rail .rail-bottom .rail-btn{flex:1;min-width:0;height:32px;min-height:32px;padding:0 8px;gap:6px;justify-content:center;border:0;border-radius:10px;background:color-mix(in srgb,var(--text) 7%,transparent);box-shadow:none;font-size:.74rem;font-weight:600;color:color-mix(in srgb,var(--text) 88%,transparent)}
+  html body .app > .rail#rail .rail-bottom .rail-btn .ic{width:15px;height:15px;filter:none;opacity:1}
+  html body .app > .rail#rail .rail-bottom .rail-btn.rail-pro{background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--text)}
+  html body .app > .rail#rail .rail-bottom .rail-btn.rail-pro .ic{color:var(--accent-2)}
+  html body .app > .rail#rail .rail-bottom .rail-arrow{display:none}
+  html body .app > .rail#rail .rail-bottom .rail-btn.active::before{display:none}
+  html body .app > .rail#rail .rail-bottom .rail-btn[data-view="app"]::after{top:4px!important;right:6px!important;margin-top:0!important}
+  html body .app > .rail#rail .rail-foot{display:none}
+  /* bottom bar: avatar + New chat */
+  html body .app > .rail#rail .rail-bar{display:flex;flex:none;align-items:center;gap:10px;padding:4px 2px 0}
+  .rail-avatar{flex:none;display:grid;place-items:center;width:38px;height:38px;padding:0;border:0;border-radius:50%;background:var(--accent);color:var(--on-accent);font:700 .92rem/1 var(--display,inherit)}
+  .rail-new{flex:0 1 150px;margin-left:auto;display:flex;align-items:center;justify-content:center;gap:6px;height:38px;padding:0 14px;border:0;border-radius:999px;background:var(--text);color:var(--bg);font:inherit;font-size:.9rem;font-weight:600;letter-spacing:0}
+  .rail-new .ic{width:16px;height:16px;stroke-width:2.3}
+  .rail-new:active,.rail-avatar:active{transform:scale(.96)}
+  .rail-new,.rail-avatar,.rh-open,.rh-more,.rh-a{-webkit-tap-highlight-color:transparent}
+  :is(.rail-new,.rail-avatar,.rh-open,.rh-more,.rh-a):focus-visible{outline:2px solid var(--accent-2);outline-offset:2px}
+}
+
+@media (max-width:899px){
+  /* glass sidebar */
+  html body .app > .rail#rail{
+    --gl-a:rgba(255,255,255,.17);--gl-b:rgba(255,255,255,.03);--gl-c:rgba(255,255,255,.09);--gl-edge:rgba(255,255,255,.2);
+    background:linear-gradient(155deg,var(--gl-a),var(--gl-b) 42%,var(--gl-c)),color-mix(in srgb,var(--surface) 52%,transparent);
+    border-right:1px solid var(--gl-edge);
+    box-shadow:inset -1px 0 0 rgba(255,255,255,.1),inset 0 1px 0 rgba(255,255,255,.22),10px 0 40px -14px rgba(0,0,0,.55)}
+  html[data-theme="light"] body .app > .rail#rail{
+    --gl-a:rgba(255,255,255,.85);--gl-b:rgba(255,255,255,.35);--gl-c:rgba(255,255,255,.6);--gl-edge:rgba(255,255,255,.95);
+    background:linear-gradient(155deg,var(--gl-a),var(--gl-b) 42%,var(--gl-c)),color-mix(in srgb,var(--surface) 40%,transparent);
+    box-shadow:inset -1px 0 0 rgba(255,255,255,.9),inset 0 1px 0 #fff,10px 0 40px -14px rgba(40,60,100,.28)}
+  html:not([data-perf="lite"]) body .app > .rail#rail{-webkit-backdrop-filter:blur(26px) saturate(170%)!important;backdrop-filter:blur(26px) saturate(170%)!important}
+  html[data-perf="lite"] body .app > .rail#rail{background:color-mix(in srgb,var(--surface) 93%,var(--bg))}
+  html body .app > .rail#rail .rail-hist{border-top-color:rgba(255,255,255,.12)}
+  html[data-theme="light"] body .app > .rail#rail .rail-hist{border-top-color:rgba(20,30,50,.08)}
+  html body .app > .rail#rail .rail-group:not(.rail-bottom) .rail-btn.active,
+  .rh-row.active .rh-main,.rh-row.menu .rh-main{background:rgba(255,255,255,.13);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),inset 0 0 0 1px rgba(255,255,255,.07)}
+  html[data-theme="light"] body .app > .rail#rail .rail-group:not(.rail-bottom) .rail-btn.active,
+  html[data-theme="light"] .rh-row.active .rh-main,html[data-theme="light"] .rh-row.menu .rh-main{background:rgba(255,255,255,.75);box-shadow:inset 0 1px 0 #fff,0 2px 10px rgba(40,60,100,.1)}
+  html body .app > .rail#rail .rail-bottom .rail-btn{background:rgba(255,255,255,.09);box-shadow:inset 0 1px 0 rgba(255,255,255,.14)}
+  html[data-theme="light"] body .app > .rail#rail .rail-bottom .rail-btn{background:rgba(255,255,255,.6);box-shadow:inset 0 1px 0 #fff}
+  .rh-a{background:rgba(255,255,255,.09)}
+  html[data-theme="light"] .rh-a{background:rgba(255,255,255,.65)}
+}
+</style>
+<style id="jv-rail-glass">
+/* ===== Drawer v22 · transparent glass (blur). Weak devices (data-perf=lite) me solid rehta hai ===== */
+@media (max-width:899px){
+  /* width: pehle 304px thi, ab thodi patli */
+  html body .app > .rail#rail{width:min(268px,78vw)}
+  /* Chats row hata di: saari chats niche Recents me hain (button DOM me hai taaki search icon / dock chalte rahein) */
+  html body .app > .rail#rail .rail-btn[data-view="history"]{display:none}
+  html body .app > .rail#rail .rail-bottom .rail-btn{padding:0 6px;gap:6px;font-size:.8rem}
+  html body .app > .rail#rail .rail-bottom .rail-btn[data-view="app"]::after{top:4px!important;right:5px!important;width:7px!important;height:7px!important}
+  html:not([data-perf="lite"]) body .app > .rail#rail{
+    background:linear-gradient(160deg,rgba(255,255,255,.14),rgba(255,255,255,.04) 45%,rgba(255,255,255,.08)),color-mix(in srgb,var(--surface) 34%,transparent);
+    -webkit-backdrop-filter:blur(30px) saturate(180%)!important;backdrop-filter:blur(30px) saturate(180%)!important;
+    border-right:1px solid rgba(255,255,255,.16);
+    box-shadow:inset -1px 0 0 rgba(255,255,255,.08),inset 0 1px 0 rgba(255,255,255,.14),12px 0 44px -14px rgba(0,0,0,.55)}
+  html[data-theme="light"]:not([data-perf="lite"]) body .app > .rail#rail{
+    background:linear-gradient(160deg,rgba(255,255,255,.55),rgba(255,255,255,.2) 50%,rgba(255,255,255,.36)),color-mix(in srgb,var(--surface) 22%,transparent);
+    border-right:1px solid rgba(255,255,255,.9);
+    box-shadow:inset -1px 0 0 rgba(255,255,255,.7),12px 0 44px -16px rgba(30,45,80,.28)}
+  html:not([data-perf="lite"]) body .app > .rail#rail .rail-hist{border-top-color:rgba(255,255,255,.12)}
+  html:not([data-perf="lite"]) body .app > .rail#rail .rail-bottom .rail-btn:not(.rail-pro){background:rgba(255,255,255,.09)}
+  html[data-theme="light"]:not([data-perf="lite"]) body .app > .rail#rail .rail-bottom .rail-btn:not(.rail-pro){background:rgba(255,255,255,.5);box-shadow:inset 0 0 0 1px rgba(255,255,255,.8)}
+  html:not([data-perf="lite"]) .rh-row.active .rh-main,html:not([data-perf="lite"]) .rh-row.menu .rh-main,
+  html:not([data-perf="lite"]) body .app > .rail#rail .rail-group:not(.rail-bottom) .rail-btn.active{background:rgba(255,255,255,.14);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
+  html[data-theme="light"]:not([data-perf="lite"]) .rh-row.active .rh-main,html[data-theme="light"]:not([data-perf="lite"]) .rh-row.menu .rh-main,
+  html[data-theme="light"]:not([data-perf="lite"]) body .app > .rail#rail .rail-group:not(.rail-bottom) .rail-btn.active{background:rgba(255,255,255,.6);box-shadow:inset 0 0 0 1px rgba(255,255,255,.9),0 2px 10px -4px rgba(30,45,80,.16)}
+  /* lite devices: halka blur (sirf drawer), thoda zyada solid taaki padhna aasaan rahe */
+  html[data-perf="lite"] body .app > .rail#rail{
+    background:linear-gradient(160deg,rgba(255,255,255,.12),rgba(255,255,255,.03) 45%,rgba(255,255,255,.06)),color-mix(in srgb,var(--surface) 58%,transparent);
+    -webkit-backdrop-filter:blur(16px)!important;backdrop-filter:blur(16px)!important;
+    border-right:1px solid rgba(255,255,255,.14)}
+  html[data-perf="lite"][data-theme="light"] body .app > .rail#rail{
+    background:linear-gradient(160deg,rgba(255,255,255,.5),rgba(255,255,255,.18) 50%,rgba(255,255,255,.3)),color-mix(in srgb,var(--surface) 40%,transparent);
+    border-right:1px solid rgba(255,255,255,.9)}
+  html[data-perf="lite"][data-theme="light"] body .app > .rail#rail .rail-bottom .rail-btn:not(.rail-pro){background:rgba(255,255,255,.5);box-shadow:inset 0 0 0 1px rgba(255,255,255,.8)}
+}
 </style>
 <script id="jv-v18">/* state engine + pointer parallax. Reads existing DOM only (#typing, #stop-pill, #voice, #field); never writes app state. */
 (function(){try{
