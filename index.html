@@ -22,10 +22,10 @@
 <meta name="twitter:title" content="JARVIS AI – Your Personal AI Assistant">
 <meta name="twitter:description" content="Ask anything in Hindi, English or Hinglish.">
 <meta name="twitter:image" content="https://jarvis-web-puce-seven.vercel.app/og-image.jpg">
-<link rel="icon" href="icon-192.png">
-<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png?v=2">
+<link rel="manifest" href="manifest.webmanifest?v=2">
 <script>window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();window.__bip=e;});</script>
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="JARVIS">
@@ -2688,7 +2688,7 @@ html .field .field-row #voice-btn,html .field .field-row #send-btn{grid-area:act
 </head>
 
 <body>
-<div class="splash" id="splash" aria-hidden="true"><div class="boot-reactor"><img src="logo.png" alt=""></div><span>JARVIS</span><i class="boot-bar"></i><small id="boot-msg">Starting up</small></div>
+<div class="splash" id="splash" aria-hidden="true"><div class="boot-reactor"><img src="logo.png?v=2" alt=""></div><span>JARVIS</span><i class="boot-bar"></i><small id="boot-msg">Starting up</small></div>
 <script>(function(){var s=document.getElementById('splash');try{if(sessionStorage.getItem('jv_splash')||matchMedia('(prefers-reduced-motion: reduce)').matches){s.remove();return;}sessionStorage.setItem('jv_splash','1');}catch(e){}setTimeout(function(){var m=document.getElementById('boot-msg');if(m){m.textContent='Online';m.classList.add('on');}},950);setTimeout(function(){s.classList.add('out');},1250);setTimeout(function(){s.remove();},1650);})();</script>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
@@ -2972,7 +2972,7 @@ html .field .field-row #voice-btn,html .field .field-row #send-btn{grid-area:act
     <header class="topbar"><button class="icon-btn rail-open-btn" type="button" aria-label="Open menu" aria-controls="rail" aria-expanded="false"><svg class="ic"><use href="#i-menu"/></svg></button><span class="ph-ic"><svg class="ic" aria-hidden="true"><use href="#i-crown"/></svg></span><h1 class="chat-title" id="pm-title">Premium</h1></header>
     <div class="page-scroll">
       <div class="pm-hero">
-        <div class="pm-crown"><img src="logo.png" alt="JARVIS"></div>
+        <div class="pm-crown"><img src="logo.png?v=2" alt="JARVIS"></div>
         <span class="pm-badge">Coming soon</span>
         <h2>JARVIS Premium</h2>
         <p>Something extraordinary is on its way. You’ll be the first to know.</p>
@@ -3235,7 +3235,7 @@ html .field .field-row #voice-btn,html .field .field-row #send-btn{grid-area:act
 </div>
 <div class="ins-pop" id="ins-pop" role="dialog" aria-modal="true" aria-labelledby="ins-pop-t" hidden>
   <div class="ins-card">
-    <div class="ins-logo"><img src="logo.png" alt=""><span class="ins-check" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span></div>
+    <div class="ins-logo"><img src="logo.png?v=2" alt=""><span class="ins-check" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span></div>
     <h2 id="ins-pop-t">JARVIS IS INSTALLED</h2>
     <p>Open it from your home screen for the full-screen experience.</p>
     <button class="btn-primary" id="ins-pop-ok" type="button">Done</button>
@@ -3250,7 +3250,7 @@ html .field .field-row #voice-btn,html .field .field-row #send-btn{grid-area:act
   'use strict';
 
   const API_URL   = "https://website-1wy5.onrender.com/chat";
-  const LOGO_URL  = "logo.png";
+  const LOGO_URL  = "logo.png?v=2";
   const STORE_KEY = 'jarvis_multi_chats';   
   const THEME_KEY = 'jarvis_theme';
   // Photo upload state: full = server ko bhejne wali photo, thumb = chat history mein save hone wali chhoti photo
@@ -6040,7 +6040,7 @@ function getRandomPrompts(count = 1) {
   if (navigator.getInstalledRelatedApps) navigator.getInstalledRelatedApps().then((a) => { if (a && a.length) { setInstalledFlag(true); renderInstall(); } }).catch(() => {});
   renderInstall();
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-    window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+    window.addEventListener('load', () => navigator.serviceWorker.register('sw.js?v=63').catch(() => {}));
   }
 
   function saveSettings() { try { localStorage.setItem(SET_KEY, JSON.stringify(S)); } catch (e) {} }
@@ -7728,7 +7728,7 @@ void main(){
       const title = (r.alarm ? '⏰ Alarm' : '🔔 Reminder') + (missed ? ' (missed)' : '');
       let reg = null; try { reg = 'serviceWorker' in navigator ? await navigator.serviceWorker.getRegistration() : null; } catch (e) {}
       if (reg && reg.showNotification) {
-        await reg.showNotification(title, { body: r.t, tag: 'jv-rm-' + r.id, renotify: true, requireInteraction: true, icon: 'icon-192.png', badge: 'icon-192.png', vibrate: [200, 100, 200, 100, 400], data: { id: r.id }, actions: [{ action: 'snooze', title: 'Snooze 5 min' }, { action: 'done', title: 'Done' }] });
+        await reg.showNotification(title, { body: r.t, tag: 'jv-rm-' + r.id, renotify: true, requireInteraction: true, icon: 'icon-192.png?v=2', badge: 'icon-192.png?v=2', vibrate: [200, 100, 200, 100, 400], data: { id: r.id }, actions: [{ action: 'snooze', title: 'Snooze 5 min' }, { action: 'done', title: 'Done' }] });
       } else new Notification(title, { body: r.t, tag: 'jv-rm-' + r.id });
     } catch (e) {}
   }
