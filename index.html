@@ -9295,6 +9295,13 @@ html[data-theme] body .splash>span{font-family:var(--display);font-weight:600;le
 html[data-theme] body .boot-bar{background:var(--lx-aurora)}
 
 @media(prefers-reduced-motion:reduce){html body .field:focus-within{animation:none!important}}
+
+/* ===== v18 · Apple-style wordmark: solid, tight, no rainbow ===== */
+html[data-theme] body nav.rail .rail-word{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display",Inter,system-ui,"Segoe UI",Roboto,sans-serif;font-weight:600;font-size:1.3rem;letter-spacing:.12em;line-height:1;color:var(--text);background:none;-webkit-background-clip:border-box;background-clip:border-box;text-shadow:none;-webkit-font-smoothing:antialiased}
+html[data-theme] body nav.rail .rail-word :is(b,span){font-weight:inherit;letter-spacing:inherit;color:inherit;-webkit-text-fill-color:currentColor;background:none;text-shadow:none}
+@media (min-width:900px) and (max-width:1499px){html[data-theme] body nav.rail .rail-word{font-size:1.6rem;letter-spacing:0}}
+/* boot splash wordmark: same clean treatment */
+html[data-theme] body #splash>span{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display",Inter,system-ui,sans-serif;font-weight:600;font-size:1.05rem;letter-spacing:.28em;padding-left:.28em;color:var(--text);background:none;-webkit-text-fill-color:currentColor;filter:none;text-shadow:none}
 </style>
 <script id="jv-v18">/* state engine + pointer parallax. Reads existing DOM only (#typing, #stop-pill, #voice, #field); never writes app state. */
 (function(){try{

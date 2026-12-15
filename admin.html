@@ -507,6 +507,49 @@ th{color:var(--mut)}th,td{border-bottom:1px solid rgba(255,255,255,.06)}tbody tr
  .hello h1{font-size:19px}.hello-r{width:100%}.hello-r .btn{flex:1;justify-content:center}
  .card{padding:14px}.toast{bottom:calc(100px + env(safe-area-inset-bottom))}
 }
+/* ===== v13 · mobile polish (Apple-style) ===== */
+.hello div.t,.pgh .t{border-left:0;padding-left:0}
+.search,.adm,.date,.bar{-webkit-backdrop-filter:none;backdrop-filter:none}
+.stat svg.sp path{vector-effect:non-scaling-stroke}
+.bar .brand b{font-weight:600;letter-spacing:.14em}
+@media(max-width:760px){
+ body{background:radial-gradient(520px 380px at 85% -4%,rgba(46,92,230,.3),transparent 65%),radial-gradient(460px 340px at 0 100%,rgba(70,60,200,.2),transparent 65%),var(--bg);background-attachment:fixed}
+ .app{padding-top:0}
+ .bar{position:sticky;top:0;z-index:35;margin:0 -12px 14px;padding:max(10px,env(safe-area-inset-top)) 16px 10px;gap:10px;flex-wrap:nowrap;border:0;border-bottom:1px solid rgba(255,255,255,.06);border-radius:0;background:rgba(5,7,13,.74);-webkit-backdrop-filter:blur(22px) saturate(140%);backdrop-filter:blur(22px) saturate(140%)}
+ .bar .brand .logo{display:none}.bar .brand b{font-size:16px}
+ .bar .search{display:none}
+ #dash[data-page="users"] .bar{flex-wrap:wrap}
+ #dash[data-page="users"] .bar .search{display:flex;order:9;flex:1 0 100%;width:auto;height:38px;background:rgba(255,255,255,.07);border:0}
+ .live{display:inline-flex;width:34px;height:34px;max-width:none;padding:0;justify-content:center;border-radius:50%}.live>span{display:none}
+ #refresh{width:34px;height:34px;font-size:15px;border-radius:50%}
+ .adm{padding:0;border:0;background:none}.av{width:34px;height:34px}
+ .hello{margin-bottom:16px;gap:14px}
+ .hello h1{font:700 27px/1.12 Inter,sans-serif;letter-spacing:-.025em}
+ .hello p{font-size:14px;margin-top:4px}
+ .hello-r{gap:8px}
+ .date{padding:0 14px;height:42px;display:flex;align-items:center;font-size:13px;border-radius:14px;background:rgba(255,255,255,.04)}
+ .hello-r .btn{height:42px;border-radius:14px;font-weight:600}
+ .card,.stat,#ana-stats .stat,#fb-stats .stat,#push-stats .stat{border-radius:20px}
+ .tabs{left:10px;right:10px;padding:5px;border-radius:24px;background:rgba(16,20,32,.88)}
+ .nav{font-size:10px;font-weight:500;padding:8px 0;border-radius:18px}
+ .nav .l[data-s]::after{font-size:10px}
+ .nav.on{background:rgba(255,255,255,.12)}
+ #metric{display:flex;width:100%}#metric button{flex:1}
+ .pgh{margin-bottom:14px}.pgh h1{font-size:24px}
+ /* users table -> cards */
+ #v-users .tw{overflow:visible}
+ #v-users table,#v-users tbody{display:block;min-width:0}
+ #v-users thead{display:none}
+ #v-users tr{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px 8px;padding:14px 2px;border-bottom:1px solid rgba(255,255,255,.07)}
+ #v-users td{display:block;padding:0;border:0;white-space:normal;font-size:13px;min-width:0}
+ #v-users td:nth-child(1){grid-column:1/4;font-size:15px;font-weight:600}
+ #v-users td:nth-child(7){grid-column:4;grid-row:1;justify-self:end}
+ #v-users td:nth-child(2){grid-column:1/-1;color:var(--mut)}
+ #v-users td:nth-child(n+3):nth-child(-n+6)::before{display:block;font-size:10.5px;color:var(--mut);margin-bottom:1px}
+ #v-users td:nth-child(3)::before{content:"Via"}#v-users td:nth-child(4)::before{content:"Msgs"}#v-users td:nth-child(5)::before{content:"Joined"}#v-users td:nth-child(6)::before{content:"Last seen"}
+ #v-users td:nth-child(8){grid-column:1/-1;margin-top:6px}
+ #v-users td.empty{grid-column:1/-1;text-align:center}
+}
 </style>
 </head>
 <body>
@@ -532,7 +575,7 @@ th{color:var(--mut)}th,td{border-bottom:1px solid rgba(255,255,255,.06)}tbody tr
   <header class="bar">
     <div class="brand"><div class="logo" data-logo>J</div><b>JARVIS</b></div>
     <nav class="tabs" id="side" aria-label="Main">
-      <button class="nav on" data-view="dash"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span class="l">Dashboard</span></button>
+      <button class="nav on" data-view="dash"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span class="l" data-s="Home">Dashboard</span></button>
       <button class="nav" data-view="users"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.8c2 .6 3.2 2.3 3.5 5.2"/></svg><span class="l">Users</span></button>
       <button class="nav" data-view="ana"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span class="l">Analytics</span></button>
       <button class="nav" data-view="fb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 11v9H4a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1zM7 11l4-8a2.5 2.5 0 0 1 2.5 2.7L13 9h5.5a2 2 0 0 1 2 2.3l-1.2 7A2 2 0 0 1 17.3 20H7"/></svg><span class="l">Feedback</span></button>
@@ -730,7 +773,9 @@ th{color:var(--mut)}th,td{border-bottom:1px solid rgba(255,255,255,.06)}tbody tr
     svg.replaceChildren();
     const w = 200, h = 50, max = Math.max(1, ...vals), n = vals.length;
     const pts = vals.map((v, i) => [n > 1 ? i * w / (n - 1) : w / 2, h - 6 - (v / max) * (h - 16)]);
-    const d = pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('');
+    const f = (n) => n.toFixed(1); let d = 'M' + f(pts[0][0]) + ' ' + f(pts[0][1]);
+    for (let i = 0; i < pts.length - 1; i++) { const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2, cl = (y) => Math.min(h, Math.max(0, y));
+      d += 'C' + f(p1[0] + (p2[0] - p0[0]) / 6) + ' ' + f(cl(p1[1] + (p2[1] - p0[1]) / 6)) + ' ' + f(p2[0] - (p3[0] - p1[0]) / 6) + ' ' + f(cl(p2[1] - (p3[1] - p1[1]) / 6)) + ' ' + f(p2[0]) + ' ' + f(p2[1]); }
     const id = 'g' + Math.random().toString(36).slice(2, 7);
     const defs = sv('defs', {}), g = sv('linearGradient', { id, x1: 0, y1: 0, x2: 0, y2: 1 });
     g.append(sv('stop', { offset: 0, 'stop-color': color, 'stop-opacity': .35 }), sv('stop', { offset: 1, 'stop-color': color, 'stop-opacity': 0 }));
@@ -1166,7 +1211,7 @@ th{color:var(--mut)}th,td{border-bottom:1px solid rgba(255,255,255,.06)}tbody tr
   });
 
   function go(v) {
-    view = v;
+    view = v; $('dash').dataset.page = v;
     ['dash', 'users', 'ana', 'fb', 'push', 'set'].forEach((k) => { $('v-' + k).hidden = k !== v; });
     document.querySelectorAll('.nav').forEach((n) => n.classList.toggle('on', n.dataset.view === v));
     $('dash').classList.remove('open'); scrollTo(0, 0);
