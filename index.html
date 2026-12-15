@@ -6044,7 +6044,7 @@ function getRandomPrompts(count = 1) {
   if (navigator.getInstalledRelatedApps) navigator.getInstalledRelatedApps().then((a) => { if (a && a.length) { setInstalledFlag(true); renderInstall(); } }).catch(() => {});
   renderInstall();
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-    window.addEventListener('load', () => navigator.serviceWorker.register('sw.js?v=65').catch(() => {}));
+    window.addEventListener('load', () => navigator.serviceWorker.register('sw.js?v=66').catch(() => {}));
   }
 
   function saveSettings() { try { localStorage.setItem(SET_KEY, JSON.stringify(S)); } catch (e) {} }
@@ -7732,7 +7732,7 @@ void main(){
       const title = (r.alarm ? '⏰ Alarm' : '🔔 Reminder') + (missed ? ' (missed)' : '');
       let reg = null; try { reg = 'serviceWorker' in navigator ? await navigator.serviceWorker.getRegistration() : null; } catch (e) {}
       if (reg && reg.showNotification) {
-        await reg.showNotification(title, { body: r.t, tag: 'jv-rm-' + r.id, renotify: true, requireInteraction: true, icon: 'icon-192.png?v=3', badge: 'badge-96.png?v=3', vibrate: [200, 100, 200, 100, 400], data: { id: r.id }, actions: [{ action: 'snooze', title: 'Snooze 5 min' }, { action: 'done', title: 'Done' }] });
+        await reg.showNotification(title, { body: r.t, tag: 'jv-rm-' + r.id, renotify: true, requireInteraction: true, icon: 'icon-192.png?v=3', vibrate: [200, 100, 200, 100, 400], data: { id: r.id }, actions: [{ action: 'snooze', title: 'Snooze 5 min' }, { action: 'done', title: 'Done' }] });
       } else new Notification(title, { body: r.t, tag: 'jv-rm-' + r.id });
     } catch (e) {}
   }
