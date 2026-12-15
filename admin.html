@@ -2,11 +2,11 @@
 <html lang="hi">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src https://website-1wy5.onrender.com http://localhost:* http://127.0.0.1:*; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#dde1ea">
+<meta name="theme-color" content="#05070d">
 <title>JARVIS Admin Panel</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Sora:wght@600;700;800&display=swap" rel="stylesheet">
@@ -394,6 +394,119 @@ td .id{color:var(--mut)}
 #login .foot svg{flex:none;width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){#login .gl{background:linear-gradient(150deg,rgba(70,58,128,.72),rgba(14,10,30,.88))}}
 @media (prefers-reduced-motion:reduce){#login .gl{animation:none}}
+/* ===== v12 Dark Glass (reference UI) ===== */
+:root{--bg:#05070d;--tx:#e9edf7;--mut:#7e889e;--ink2:#a9b3c9;--line:rgba(255,255,255,.075);--blue:#6f8cf0;--purple:#8fa5ee;--r:16px;--glass:rgba(16,20,31,.72);--glass2:rgba(255,255,255,.06);--sh:0 12px 32px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.05);--acc:#9db4f5}
+html{background:var(--bg);color-scheme:dark}
+body{color:var(--tx);background:radial-gradient(900px 600px at 78% 6%,rgba(46,92,230,.4),transparent 62%),radial-gradient(700px 500px at 10% 95%,rgba(70,60,200,.24),transparent 65%),radial-gradient(600px 400px at 50% 100%,rgba(30,70,190,.18),transparent 70%),var(--bg);background-attachment:fixed}
+::selection{background:rgba(143,165,238,.3)}
+::-webkit-scrollbar-thumb{background:rgba(143,165,238,.3)}
+.app{display:block;width:calc(100% - 44px);max-width:1380px;margin:22px auto;padding:14px;border:1px solid rgba(255,255,255,.1);border-radius:24px;background:linear-gradient(160deg,rgba(14,18,29,.82),rgba(7,9,15,.9));box-shadow:0 40px 100px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.06);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
+.main{padding:0 0 4px}
+/* header */
+.bar{display:flex;align-items:center;gap:14px;padding:8px 12px;margin-bottom:14px;border:1px solid var(--line);border-radius:16px;background:rgba(255,255,255,.025)}
+.bar .brand{display:flex;align-items:center;gap:10px;margin:0}
+.bar .brand b{font:700 14px Inter,sans-serif;letter-spacing:.16em;color:var(--tx);align-self:auto}
+.bar .brand .logo{width:34px;height:34px;box-shadow:0 0 0 1px rgba(255,255,255,.14),0 6px 18px rgba(60,100,240,.4)!important;border:0!important;background:linear-gradient(135deg,#8fa5ee,#4d5fd8)}
+.bar .brand .logo.img{background:#02050d}
+.tabs{display:flex;gap:4px;margin:0 auto}
+.nav{width:auto;display:flex;align-items:center;gap:8px;padding:9px 15px;border-radius:12px;color:var(--mut);font-size:13.5px;font-weight:500;border:1px solid transparent;white-space:nowrap;transition:background .2s,color .2s}
+.nav svg{width:17px;height:17px;color:inherit;flex:none}
+.nav:hover{background:rgba(255,255,255,.05);color:var(--tx)}
+.nav.on{background:rgba(255,255,255,.09);color:#fff;border-color:rgba(255,255,255,.1);box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 6px 18px rgba(0,0,0,.35)}
+.nav.on svg{color:var(--acc)}
+.bar-r{display:flex;align-items:center;gap:10px}
+.search{flex:none;width:190px;max-width:none;height:40px;margin:0;border-radius:12px;background:rgba(255,255,255,.04);box-shadow:none;border:1px solid var(--line)}
+.search input{color:var(--tx);font-size:13px}.search kbd{display:none}.search svg{color:var(--mut)}
+.live{margin:0;padding:6px 11px;font-size:12px;border-radius:12px;background:rgba(74,222,128,.1);border-color:rgba(74,222,128,.25);color:#4ade80}
+.live.off{color:#f87171;background:rgba(248,113,113,.1);border-color:rgba(248,113,113,.3)}
+#refresh,#logout{width:40px;height:40px;padding:0;justify-content:center;font-size:16px;border-radius:12px}
+.adm{background:rgba(255,255,255,.04);border:1px solid var(--line);box-shadow:none;padding:3px 12px 3px 3px}
+.adm span{color:var(--ink2)}
+.av{background:linear-gradient(135deg,#6f8cf0,#5a49d6)}
+/* buttons */
+.btn{background:rgba(255,255,255,.05);border:1px solid var(--line);color:var(--tx);box-shadow:none;border-radius:12px}
+.btn:hover{background:rgba(255,255,255,.1);box-shadow:none}
+.btn.pri,.btn.pri:hover{background:linear-gradient(135deg,#6f8cf0,#5a6fe0);border-color:transparent;color:#fff;box-shadow:0 8px 22px rgba(80,120,240,.32)}
+.btn.pri:hover{filter:brightness(1.1)}
+.btn.danger{color:#f87171;background:rgba(248,113,113,.1);border-color:rgba(248,113,113,.25)}
+.btn.send{background:linear-gradient(120deg,#6f8cf0,#8a6cf0);box-shadow:0 10px 26px rgba(100,110,240,.4)}
+/* cards */
+.card{background:linear-gradient(165deg,rgba(255,255,255,.045),rgba(255,255,255,.012)),rgba(12,15,24,.8);border:1px solid var(--line);border-radius:16px;padding:16px 18px;box-shadow:var(--sh)}
+.card h3{font-size:14px;font-weight:600}
+.hello h1,.pgh h1{font:600 22px Inter,sans-serif;letter-spacing:-.01em}
+.hello{align-items:center;margin-bottom:14px}
+.hello-r{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.date{background:none;border:1px solid var(--line);box-shadow:none;color:var(--ink2);font-size:13px}
+.banner{background:rgba(251,191,36,.1);border-color:rgba(251,191,36,.3);color:#fbbf24}
+.dgrid{display:grid;grid-template-columns:292px minmax(0,1fr);gap:14px;align-items:start}
+.dleft{order:-1;display:grid;gap:14px}.dmain{min-width:0}
+/* stats */
+.stats{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:12px}
+.stat,#ana-stats .stat,#fb-stats .stat,#push-stats .stat{min-height:132px;padding:14px 16px 52px}
+.stat .l{color:var(--mut);font-size:12.5px;font-weight:500;padding-right:36px}
+.stat .n{font-size:26px;font-weight:600;margin-top:2px}
+.stat .d{font-size:11.5px;color:#6ee7a0;padding-top:3px}
+.stat svg.sp{display:block;position:absolute;left:0;right:0;bottom:0;width:100%;height:46px;opacity:1}
+.stat .ic{width:30px;height:30px;top:12px;right:12px;border-radius:10px;font-size:14px;background:color-mix(in srgb,var(--c) 16%,transparent);border:1px solid color-mix(in srgb,var(--c) 30%,transparent);box-shadow:none}
+.c1{--c:#9db4f5}.c2{--c:#6ee7b7}.c3{--c:#7cc4ff}.c4{--c:#c4a1ff}
+/* growth + floating glass card */
+.row2{grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:0;margin-bottom:12px;align-items:start}
+.row2>.card:first-child{padding-right:44px}
+.row2>.float{margin:64px 0 0 -34px;position:relative;z-index:2;background:rgba(32,38,58,.55);-webkit-backdrop-filter:blur(22px) saturate(150%);backdrop-filter:blur(22px) saturate(150%);border-color:rgba(255,255,255,.13);box-shadow:0 24px 60px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.1)}
+.seg{background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:10px}
+.seg button{color:var(--mut)}.seg button.on{background:rgba(255,255,255,.11);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
+.chart line{stroke:rgba(255,255,255,.06)}.chart text{fill:#6f7a90}
+.tip{background:rgba(20,26,42,.94);color:#fff;border:1px solid rgba(255,255,255,.12)}
+.donut circle:first-child{stroke:rgba(255,255,255,.07)}
+.bt{background:rgba(255,255,255,.07);height:8px}
+.br small,.lgd{color:var(--mut)}.br .dl{color:#4ade80}.br .dl.neg{color:#f87171}
+.plat-big .pb{background:rgba(255,255,255,.035);border:1px solid var(--line);box-shadow:none;border-radius:14px}
+/* left panel */
+.srv{background:radial-gradient(300px 170px at 100% 100%,rgba(70,110,255,.3),transparent 70%),rgba(12,15,24,.8);gap:12px}
+.srv h2{font:600 17px Inter,sans-serif}.srv p{color:var(--ink2)}
+.act .ai{background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:11px}
+.qa{grid-template-columns:repeat(3,1fr);gap:8px}
+.qa .btn{flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:14px 4px;font-size:12px;font-weight:500;color:var(--ink2);background:rgba(255,255,255,.04);border-radius:14px;text-align:center}
+.qa .btn b{font-size:20px;line-height:1;filter:grayscale(1) brightness(1.6)}
+.qa .btn:hover{background:rgba(255,255,255,.09);transform:translateY(-1px)}
+/* tables, pills, forms */
+.pill,.fbi{background:rgba(255,255,255,.07);color:var(--ink2)}
+.pill.on{background:rgba(74,222,128,.12);color:#4ade80}.pill.blk{background:rgba(248,113,113,.12);color:#f87171}
+th{color:var(--mut)}th,td{border-bottom:1px solid rgba(255,255,255,.06)}tbody tr:hover{background:rgba(255,255,255,.03)}
+.field textarea,.composer input[type=text],.composer input[type=url],.composer textarea,.composer select{background:rgba(255,255,255,.04);border:1px solid var(--line);color:var(--tx)}
+.composer input:focus,.composer textarea:focus,.composer select:focus{border-color:var(--acc);box-shadow:0 0 0 3px rgba(143,165,238,.18)}
+.composer .fld>label{color:var(--ink2)}.composer select option{background:#10141f;color:var(--tx)}
+.tpl button{background:rgba(255,255,255,.05);border:1px solid var(--line);color:var(--ink2)}
+.tpl button:hover{background:rgba(255,255,255,.1);border-color:rgba(143,165,238,.5)}
+.sw input{accent-color:#8fa5ee}
+.reachbar,.pres{background:rgba(74,222,128,.08);border:1px solid rgba(74,222,128,.25);color:#4ade80}
+.reachbar.zero{background:rgba(248,113,113,.08);border-color:rgba(248,113,113,.3);color:#f87171}
+.hi{background:rgba(255,255,255,.035);border:1px solid var(--line)}.hi-b{color:var(--ink2)}
+.toast{background:rgba(24,30,46,.95);border:1px solid var(--line);color:var(--tx)}
+.phone{border:1px solid rgba(255,255,255,.1);background:radial-gradient(240px 200px at 85% 0,rgba(111,140,240,.4),transparent 70%),radial-gradient(240px 220px at 8% 100%,rgba(138,108,240,.3),transparent 70%),linear-gradient(170deg,#101830,#06080f);box-shadow:0 14px 36px rgba(0,0,0,.5),inset 0 0 0 6px rgba(0,0,0,.4)}
+.lock .clk{color:#fff}.lock .dt{color:var(--ink2)}
+.npv{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.14)}.npv .nt{color:#fff}.npv .nb{color:#cfd7ea}.npv .tp{color:#9aa6c0}
+/* laptop / tablet */
+@media(max-width:1280px){.dgrid{grid-template-columns:262px minmax(0,1fr)}.bar .adm span{display:none!important}.search{width:150px}.nav{padding:9px 12px}}
+@media(max-width:1180px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:1100px){.dgrid{grid-template-columns:1fr}.dleft{order:1;grid-template-columns:repeat(2,minmax(0,1fr))}.dleft>.srv{grid-column:1/-1}.nav .l{display:none}.nav.on .l{display:inline}}
+@media(max-width:900px){.search{width:120px}.bar .brand b{display:none}.row2{grid-template-columns:1fr}.row2>.card:first-child{padding-right:18px}.row2>.float{margin:12px 0 0}.row2{gap:0}}
+/* mobile: full-bleed + floating glass bottom tabs */
+@media(max-width:760px){
+ .app{width:100%;max-width:none;margin:0;padding:max(10px,env(safe-area-inset-top)) 12px calc(96px + env(safe-area-inset-bottom));border:0;border-radius:0;background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+ .bar{flex-wrap:wrap;gap:10px;padding:8px 10px}.bar .brand{flex:1}.bar .brand b{display:inline}
+ .bar-r{display:contents}.bar .search{order:9;flex:1 0 100%;width:auto}
+ #logout{display:none}.live{max-width:110px;overflow:hidden;white-space:nowrap}
+ .tabs{position:fixed;left:12px;right:12px;bottom:max(10px,env(safe-area-inset-bottom));z-index:40;margin:0;padding:6px;gap:2px;border:1px solid rgba(255,255,255,.12);border-radius:22px;background:rgba(14,18,30,.78);-webkit-backdrop-filter:blur(24px) saturate(160%);backdrop-filter:blur(24px) saturate(160%);box-shadow:0 18px 40px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.08)}
+ .nav{flex:1;min-width:0;flex-direction:column;gap:3px;padding:8px 2px;font-size:10.5px;border-radius:16px}
+ .tabs .nav .l{display:inline}.nav svg{width:21px;height:21px}
+ .nav .l[data-s]{font-size:0}.nav .l[data-s]::after{content:attr(data-s);font-size:10.5px}
+ .dgrid{gap:12px}.dleft{grid-template-columns:1fr;gap:12px}
+ .stats{gap:10px}.stat,#ana-stats .stat,#fb-stats .stat,#push-stats .stat{min-height:122px;padding:12px 12px 50px}
+ .stat .n{font-size:22px}.stat .ic{width:28px;height:28px;font-size:13px;top:10px;right:10px}.stat .l{padding-right:30px}
+ .hello h1{font-size:19px}.hello-r{width:100%}.hello-r .btn{flex:1;justify-content:center}
+ .card{padding:14px}.toast{bottom:calc(100px + env(safe-area-inset-bottom))}
+}
 </style>
 </head>
 <body>
@@ -416,54 +529,58 @@ td .id{color:var(--mut)}
 
 <div class="app" id="dash" hidden>
   <div class="ov" id="ov"></div>
-  <aside class="side" id="side">
-    <div class="brand"><div class="logo" data-logo>J</div><b>JARVIS</b><span>Admin Panel</span></div>
-    <button class="nav on" data-view="dash"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Dashboard</button>
-    <button class="nav" data-view="users"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.8c2 .6 3.2 2.3 3.5 5.2"/></svg>Users</button>
-    <button class="nav" data-view="ana"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Analytics</button>
-    <button class="nav" data-view="fb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 11v9H4a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1zM7 11l4-8a2.5 2.5 0 0 1 2.5 2.7L13 9h5.5a2 2 0 0 1 2 2.3l-1.2 7A2 2 0 0 1 17.3 20H7"/></svg>Feedback</button>
-    <button class="nav" data-view="push"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>Notifications</button>
-    <button class="nav" data-view="set"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</button>
-    <div class="sstat"><b>JARVIS</b><small id="s-state">All Systems Online</small><svg id="s-spark" viewBox="0 0 200 50" width="100%" height="50" preserveAspectRatio="none"></svg></div>
-  </aside>
-
-  <main class="main">
-    <div class="top">
-      <button class="btn burger" id="burger" aria-label="Menu">☰</button>
+  <header class="bar">
+    <div class="brand"><div class="logo" data-logo>J</div><b>JARVIS</b></div>
+    <nav class="tabs" id="side" aria-label="Main">
+      <button class="nav on" data-view="dash"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span class="l">Dashboard</span></button>
+      <button class="nav" data-view="users"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.8c2 .6 3.2 2.3 3.5 5.2"/></svg><span class="l">Users</span></button>
+      <button class="nav" data-view="ana"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span class="l">Analytics</span></button>
+      <button class="nav" data-view="fb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 11v9H4a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1zM7 11l4-8a2.5 2.5 0 0 1 2.5 2.7L13 9h5.5a2 2 0 0 1 2 2.3l-1.2 7A2 2 0 0 1 17.3 20H7"/></svg><span class="l">Feedback</span></button>
+      <button class="nav" data-view="push"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span class="l" data-s="Alerts">Notifications</span></button>
+      <button class="nav" data-view="set"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span class="l">Settings</span></button>
+      </nav>
+    <div class="bar-r">
+      <button class="btn burger" id="burger" aria-label="Menu" hidden>☰</button>
       <label class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="q" placeholder="Search users…"><kbd>Ctrl K</kbd></label>
       <span class="live" id="live"><i></i><span id="live-t">Live</span></span>
-      <button class="btn" id="refresh" title="Refresh">⟳</button>
+      <button class="btn" id="refresh" title="Refresh" aria-label="Refresh">⟳</button>
       <div class="adm"><div class="av" data-logo>O</div><span>OWNER</span></div>
-      <button class="btn sm" id="logout">Logout</button>
+      <button class="btn" id="logout" title="Logout" aria-label="Logout">⎋</button>
     </div>
+  </header>
+  <main class="main">
     <div class="banner" id="maint-banner" hidden>Maintenance mode is ON. Users cannot chat right now.</div>
 
     <section id="v-dash">
-      <div class="hello"><div class="t"><h1>Welcome back, OWNER! 👋</h1><p>Here is what is happening with JARVIS today.</p></div><div class="date" id="date"></div></div>
-      <div class="stats" id="stats"></div>
-      <div class="card" id="plat-card" style="margin-bottom:14px">
-        <div class="hd"><h3>Web vs App Users</h3><span id="plat-sum" style="color:var(--mut);font-size:.85rem"></span></div>
-        <div class="plat-big" id="plat-big"></div>
-        <div id="plat-bars"></div>
-        <div class="note" id="plat-note"></div>
-      </div>
-      <div class="row2">
-        <div class="card"><div class="hd"><h3>Growth Overview</h3><div class="seg" id="range"><button data-d="7">7D</button><button data-d="30" class="on">30D</button><button data-d="60">60D</button></div></div>
-          <div class="seg" id="metric" style="margin-bottom:6px"><button data-m="messages" class="on">Messages</button><button data-m="users">Users</button><button data-m="visits">Visits</button></div>
-          <div class="chart" id="chart"></div></div>
-        <div class="card"><h3>Feature Usage</h3><div class="donutw"><div class="donut" id="donut"></div><div class="leg" id="leg"></div></div></div>
-      </div>
-      <div class="row3">
-        <div class="card"><div class="hd"><h3>Recent Activity</h3><button class="btn sm" data-go="users">View All</button></div><ul class="act" id="act"></ul></div>
-        <div class="card"><h3>Quick Actions</h3><div class="qa">
-          <button class="btn pri" data-go="push" style="grid-column:1/-1">🔔 Send Notification</button>
-          <button class="btn" data-go="users">👥 Manage Users</button>
-          <button class="btn" data-go="ana">📊 Analytics</button>
-          <button class="btn" data-go="fb">👍 Feedback</button>
-          <button class="btn" data-go="set">🛠 Maintenance</button>
-          <button class="btn" id="qa-ref">⟳ Refresh Data</button>
-          <button class="btn" id="qa-out">⎋ Logout</button></div></div>
-        <div class="card srv"><div><h2>JARVIS</h2><p id="srv-t">Server is running.</p></div><button class="btn pri" id="srv-btn" style="justify-self:start"></button></div>
+      <div class="dgrid">
+        <div class="dmain">
+          <div class="hello"><div class="t"><h1>Welcome back, OWNER 👋</h1><p>Here is what is happening with JARVIS today.</p></div><div class="hello-r"><div class="date" id="date"></div><button class="btn" data-go="push">＋ New notification</button></div></div>
+          <div class="stats" id="stats"></div>
+          <div class="row2">
+            <div class="card"><div class="hd"><h3>Growth Overview</h3><div class="seg" id="range"><button data-d="7">7D</button><button data-d="30" class="on">30D</button><button data-d="60">60D</button></div></div>
+              <div class="seg" id="metric" style="margin-bottom:6px"><button data-m="messages" class="on">Messages</button><button data-m="users">Users</button><button data-m="visits">Visits</button></div>
+              <div class="chart" id="chart"></div></div>
+            <div class="card float"><h3>Feature Usage</h3><div class="donutw"><div class="donut" id="donut"></div><div class="leg" id="leg"></div></div></div>
+          </div>
+          <div class="card" id="plat-card">
+            <div class="hd"><h3>Web vs App Users</h3><span id="plat-sum" style="color:var(--mut);font-size:.85rem"></span></div>
+            <div class="plat-big" id="plat-big"></div>
+            <div id="plat-bars"></div>
+            <div class="note" id="plat-note"></div>
+          </div>
+        </div>
+        <aside class="dleft">
+          <div class="card srv"><div><h2>JARVIS</h2><p id="srv-t">Server is running.</p></div><button class="btn pri" id="srv-btn" style="justify-self:start"></button></div>
+          <div class="card"><div class="hd"><h3>Recent Activity</h3><button class="btn sm" data-go="users">View all</button></div><ul class="act" id="act"></ul></div>
+          <div class="card"><h3>Quick Access</h3><div class="qa">
+            <button class="btn" data-go="users"><b>👥</b>Users</button>
+            <button class="btn" data-go="ana"><b>📊</b>Analytics</button>
+            <button class="btn" data-go="fb"><b>👍</b>Feedback</button>
+            <button class="btn" data-go="set"><b>🛠</b>Maintenance</button>
+            <button class="btn" id="qa-ref"><b>⟳</b>Refresh</button>
+            <button class="btn" id="qa-out"><b>⎋</b>Logout</button></div></div>
+          <div class="sstat" hidden><b>JARVIS</b><small id="s-state">All Systems Online</small><svg id="s-spark" viewBox="0 0 200 50" width="100%" height="50" preserveAspectRatio="none"></svg></div>
+        </aside>
       </div>
     </section>
 
@@ -692,7 +809,7 @@ td .id{color:var(--mut)}
     const pts = S.map((d, i) => [X(i), Y(d[key] || 0)]);
     let p = pts.length ? 'M' + pts[0][0] + ' ' + pts[0][1] : '';
     for (let i = 1; i < pts.length; i++) { const mx = (pts[i - 1][0] + pts[i][0]) / 2; p += `C${mx} ${pts[i - 1][1]} ${mx} ${pts[i][1]} ${pts[i][0]} ${pts[i][1]}`; }
-    const col = key === 'users' ? '#3b82f6' : key === 'visits' ? '#22c55e' : '#7c6cf0';
+    const col = key === 'users' ? '#3b82f6' : key === 'visits' ? '#22c55e' : '#9db4f5';
     const defs = sv('defs', {}), g = sv('linearGradient', { id: 'ga', x1: 0, y1: 0, x2: 0, y2: 1 });
     g.append(sv('stop', { offset: 0, 'stop-color': col, 'stop-opacity': .4 }), sv('stop', { offset: 1, 'stop-color': col, 'stop-opacity': 0 })); defs.appendChild(g);
     svg.append(defs);
