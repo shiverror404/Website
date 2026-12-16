@@ -9747,6 +9747,159 @@ html[data-theme] body #splash>span{font-family:-apple-system,BlinkMacSystemFont,
   html[data-perf="lite"][data-theme="light"] body .app > .rail#rail .rail-bottom .rail-btn:not(.rail-pro){background:rgba(255,255,255,.5);box-shadow:inset 0 0 0 1px rgba(255,255,255,.8)}
 }
 </style>
+<style id="jv-rail-apple">
+/* ===== Drawer v24 · Quiet Apple sidebar =====
+   Monochrome icons, one hairline-gold Premium card, big "Jarvis" title, solid New chat pill.
+   Sirf visuals: swipe/transform/JS same. Lite devices par solid rehta hai. */
+@media (max-width:899px){
+  html body .app > .rail#rail{
+    --ap-font:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","Inter",system-ui,sans-serif;
+    --ap-fill:rgba(118,118,128,.22);--ap-sel:rgba(255,255,255,.1);--ap-sep:rgba(255,255,255,.09);--ap-gold:#e9bd5c;--ap-dim:color-mix(in srgb,var(--text) 62%,transparent);
+    --ap-bg:color-mix(in srgb,var(--bg) 66%,transparent);
+    width:min(288px,82vw);padding:calc(22px + env(safe-area-inset-top)) 14px calc(14px + env(safe-area-inset-bottom));
+    border-radius:0 30px 30px 0;font-family:var(--ap-font);-webkit-font-smoothing:antialiased;
+    background:var(--ap-bg)!important;border-right:.5px solid rgba(255,255,255,.16);
+    box-shadow:24px 0 70px -24px rgba(0,0,0,.7)!important}
+  html[data-theme="light"] body .app > .rail#rail{
+    --ap-fill:rgba(118,118,128,.13);--ap-sel:rgba(20,30,50,.07);--ap-sep:rgba(20,30,50,.08);--ap-gold:#a9731a;
+    --ap-bg:color-mix(in srgb,var(--surface) 72%,transparent);border-right-color:rgba(20,30,50,.08);
+    box-shadow:24px 0 70px -28px rgba(30,45,80,.35)!important}
+  html:not([data-perf="lite"]) body .app > .rail#rail{-webkit-backdrop-filter:blur(34px) saturate(165%)!important;backdrop-filter:blur(34px) saturate(165%)!important}
+
+  /* title: big iOS-style "Jarvis" */
+  html body .app > .rail#rail .rail-head{min-height:44px;padding:0 6px;margin:0 0 26px;justify-content:flex-start}
+  html body .app > .rail#rail .rail-head .rail-word{display:inline-flex;align-items:baseline;font:650 1.35rem/1 var(--ap-font);letter-spacing:.16em;color:var(--text)}
+
+  /* search field */
+  html body .app > .rail#rail .rail-search{position:absolute;top:calc(15px + env(safe-area-inset-top));right:12px;width:38px;height:38px;margin:0;padding:0;gap:0;justify-content:center;border-radius:50%;background:none;color:var(--ap-dim)}
+  html body .app > .rail#rail .rail-search span{display:none}
+  html body .app > .rail#rail .rail-search .ic{width:21px;height:21px}
+
+  /* nav: plain icons, soft selection */
+  html body .app > .rail#rail .rail-group:not(.rail-bottom){gap:4px}
+  html body .app > .rail#rail .rail-group:not(.rail-bottom) .rail-btn{height:48px;min-height:48px;padding:0 12px;gap:14px;border-radius:12px;font:500 1rem var(--ap-font);letter-spacing:-.01em;color:var(--ap-dim);transition:background .2s,color .2s,transform .2s}
+  html body .app > .rail#rail .rail-group:not(.rail-bottom) .rail-btn .ic{width:22px;height:22px;stroke-width:1.6;color:inherit}
+  html body .app > .rail#rail .rail-group:not(.rail-bottom) .rail-btn:active{transform:scale(.98);background:var(--ap-sel)}
+  html body .app > .rail#rail .rail-group:not(.rail-bottom) .rail-btn.active,
+  html:not([data-perf="lite"]) body .app > .rail#rail .rail-group:not(.rail-bottom) .rail-btn.active,
+  html[data-theme="light"]:not([data-perf="lite"]) body .app > .rail#rail .rail-group:not(.rail-bottom) .rail-btn.active{background:var(--ap-sel)!important;box-shadow:none!important;color:var(--text);font-weight:600}
+  html body .app > .rail#rail .rail-group:not(.rail-bottom) .rail-btn.active .ic{color:var(--accent-2)}
+  html[data-theme="light"] body .app > .rail#rail .rail-group:not(.rail-bottom) .rail-btn.active .ic{color:var(--accent)}
+
+  /* recents */
+  html body .app > .rail#rail .rail-hist,
+  html:not([data-perf="lite"]) body .app > .rail#rail .rail-hist{margin-top:16px;border-top:0}
+  .rh-head em{display:none}
+  .rh-head{padding:12px 12px 8px;font:600 .8rem var(--ap-font);letter-spacing:0;color:var(--ap-dim)}
+  .rh-group{padding:14px 10px 4px;font:600 .74rem var(--ap-font);color:var(--ap-dim);opacity:.8}
+  .rh-main{min-height:44px;border-radius:12px}
+  .rh-open{height:44px;font:400 .95rem var(--ap-font);letter-spacing:-.01em}
+  .rh-row.active .rh-open{font-weight:600}
+  .rh-row.active .rh-main,.rh-row.menu .rh-main,
+  html:not([data-perf="lite"]) .rh-row.active .rh-main,html:not([data-perf="lite"]) .rh-row.menu .rh-main,
+  html[data-theme="light"]:not([data-perf="lite"]) .rh-row.active .rh-main,html[data-theme="light"]:not([data-perf="lite"]) .rh-row.menu .rh-main{background:var(--ap-sel)!important;box-shadow:none!important}
+  .rh-a{background:var(--ap-fill)!important;box-shadow:none!important}
+
+  /* bottom: Premium = hairline-gold card, Get the App = quiet row */
+  html body .app > .rail#rail .rail-bottom{flex-direction:column;gap:4px;margin:10px 0 16px}
+  html body .app > .rail#rail .rail-bottom .rail-btn[data-view="app"]{display:none}
+  html body .app > .rail#rail .rail-bottom .rail-btn{width:100%;height:44px;min-height:44px;padding:0 12px;gap:12px;justify-content:flex-start;border-radius:12px;font:500 .96rem var(--ap-font);letter-spacing:-.01em;color:var(--ap-dim);transition:transform .2s,background .2s}
+  html body .app > .rail#rail .rail-bottom .rail-btn:active{transform:scale(.98)}
+  html body .app > .rail#rail .rail-bottom .rail-btn .ic{width:21px;height:21px;stroke-width:1.6}
+  html body .app > .rail#rail .rail-bottom .rail-btn:not(.rail-pro),
+  html:not([data-perf="lite"]) body .app > .rail#rail .rail-bottom .rail-btn:not(.rail-pro),
+  html[data-theme="light"]:not([data-perf="lite"]) body .app > .rail#rail .rail-bottom .rail-btn:not(.rail-pro){background:none!important;box-shadow:none!important}
+  html body .app > .rail#rail .rail-bottom .rail-btn.rail-pro{height:48px;min-height:48px;margin:0;color:var(--text);font-weight:600;border-radius:14px;
+    background:color-mix(in srgb,var(--ap-gold) 9%,transparent)!important;box-shadow:inset 0 0 0 .5px color-mix(in srgb,var(--ap-gold) 55%,transparent)!important}
+  html body .app > .rail#rail .rail-bottom .rail-btn.rail-pro .ic{color:var(--ap-gold)}
+  html body .app > .rail#rail .rail-bottom .rail-arrow{display:none}
+
+  /* bottom bar: flat avatar + solid New chat pill (the one strong element) */
+  html body .app > .rail#rail .rail-bar{gap:0;padding:0}
+  .rail-avatar{display:none}
+  .rail-new{flex:1 1 auto;height:46px;margin-left:0;border-radius:23px;font:600 .95rem var(--ap-font);letter-spacing:-.01em;box-shadow:none}
+  html body .app > .rail#rail :is(.rail-btn,.rail-search):focus-visible{outline:2px solid var(--accent-2);outline-offset:2px}
+}
+/* ---- Liquid Glass layer: floating panel, specular edges, glass capsules, smaller nav ---- */
+@media (max-width:899px){
+  html body .app > .rail#rail{
+    top:calc(10px + env(safe-area-inset-top));bottom:calc(10px + env(safe-area-inset-bottom));left:10px;
+    padding:20px 12px 12px;border:0;border-radius:36px;
+    --ap-bg:linear-gradient(145deg,rgba(255,255,255,.2),rgba(255,255,255,.05) 38%,rgba(255,255,255,.1)),color-mix(in srgb,var(--bg) 26%,transparent);
+    --ap-sel:rgba(255,255,255,.15);
+    --ap-selsh:inset 0 1px 0 rgba(255,255,255,.4),inset 0 0 0 .5px rgba(255,255,255,.22),0 6px 16px -8px rgba(0,0,0,.45);
+    --ap-chip:rgba(255,255,255,.12);--ap-chipsh:inset 0 1px 0 rgba(255,255,255,.4),inset 0 0 0 .5px rgba(255,255,255,.2);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.5),inset 0 -1px 0 rgba(255,255,255,.1),inset 1px 0 0 rgba(255,255,255,.22),inset -1px 0 0 rgba(255,255,255,.08),inset 0 0 38px rgba(255,255,255,.06),0 30px 70px -12px rgba(0,0,0,.6)!important}
+  html[data-theme="light"] body .app > .rail#rail{
+    --ap-bg:linear-gradient(145deg,rgba(255,255,255,.78),rgba(255,255,255,.34) 45%,rgba(255,255,255,.56)),color-mix(in srgb,var(--surface) 18%,transparent);
+    --ap-sel:rgba(255,255,255,.9);
+    --ap-selsh:0 1px 0 #fff inset,0 0 0 .5px rgba(255,255,255,.9) inset,0 8px 18px -10px rgba(30,45,80,.3);
+    --ap-chip:rgba(255,255,255,.7);--ap-chipsh:inset 0 1px 0 #fff,0 4px 12px -6px rgba(30,45,80,.25);
+    box-shadow:inset 0 1px 0 #fff,inset 1px 0 0 rgba(255,255,255,.9),inset -1px 0 0 rgba(255,255,255,.6),inset 0 -1px 0 rgba(255,255,255,.6),inset 0 0 34px rgba(255,255,255,.5),0 30px 70px -16px rgba(30,45,80,.38)!important}
+  html:not([data-perf="lite"]) body .app > .rail#rail{-webkit-backdrop-filter:blur(32px) saturate(210%)!important;backdrop-filter:blur(32px) saturate(210%)!important}
+  /* specular sheen */
+  html:not([data-perf="lite"]) body .app > .rail#rail::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+    background:radial-gradient(130% 42% at 16% 0,rgba(255,255,255,.24),transparent 62%),linear-gradient(115deg,transparent 55%,rgba(255,255,255,.07) 72%,transparent 90%)}
+  html[data-theme="light"]:not([data-perf="lite"]) body .app > .rail#rail::before{background:radial-gradient(130% 40% at 16% 0,rgba(255,255,255,.7),transparent 62%)}
+  /* search = round glass button */
+  html body .app > .rail#rail .rail-search{top:14px;right:12px;background:var(--ap-chip);box-shadow:var(--ap-chipsh);color:var(--text)}
+  /* nav: smaller */
+  html body .app > .rail#rail .rail-group:not(.rail-bottom){gap:2px}
+  html body .app > .rail#rail .rail-group:not(.rail-bottom) .rail-btn{height:42px;min-height:42px;padding:0 12px;gap:11px;border-radius:15px;font:500 .9rem var(--ap-font)}
+  html body .app > .rail#rail .rail-group:not(.rail-bottom) .rail-btn .ic{width:19px;height:19px}
+  /* glass capsule selection */
+  html body .app > .rail#rail .rail-group:not(.rail-bottom) .rail-btn.active,
+  html:not([data-perf="lite"]) body .app > .rail#rail .rail-group:not(.rail-bottom) .rail-btn.active,
+  html[data-theme="light"]:not([data-perf="lite"]) body .app > .rail#rail .rail-group:not(.rail-bottom) .rail-btn.active{box-shadow:var(--ap-selsh)!important}
+  .rh-main{border-radius:15px}
+  .rh-row.active .rh-main,.rh-row.menu .rh-main,
+  html:not([data-perf="lite"]) .rh-row.active .rh-main,html:not([data-perf="lite"]) .rh-row.menu .rh-main,
+  html[data-theme="light"]:not([data-perf="lite"]) .rh-row.active .rh-main,html[data-theme="light"]:not([data-perf="lite"]) .rh-row.menu .rh-main{box-shadow:var(--ap-selsh)!important}
+  /* Premium = gold-tinted glass */
+  html body .app > .rail#rail .rail-bottom .rail-btn.rail-pro{height:46px;min-height:46px;border-radius:18px;background:color-mix(in srgb,var(--ap-gold) 14%,transparent)!important;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 0 0 .5px color-mix(in srgb,var(--ap-gold) 60%,transparent)!important}
+  /* New chat = accent glass pill */
+  html body .app > .rail#rail .rail-new{background:linear-gradient(180deg,rgba(255,255,255,.34),rgba(255,255,255,.06)),color-mix(in srgb,var(--accent) 84%,transparent);color:var(--on-accent);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.65),inset 0 0 0 .5px rgba(255,255,255,.3),0 10px 24px -8px var(--glow-strong)}
+}
+</style>
+<style id="jv-liquid-chat">
+/* ===== Liquid Glass · chat screen =====
+   Neon border/glow hata ke: clear glass fill + strong blur + specular rim (white inset edges) + soft neutral shadow.
+   Sirf visuals. Mid/Lite devices par blur band, halka solid fill. Settings ka flat topbar waisa hi rehta hai. */
+:root[data-theme]{
+  --lg-fill:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,.04) 48%,rgba(255,255,255,.09)),color-mix(in srgb,var(--bg) 34%,transparent);
+  --lg-fill-2:linear-gradient(180deg,rgba(255,255,255,.19),rgba(255,255,255,.05) 50%,rgba(255,255,255,.1)),color-mix(in srgb,var(--bg) 40%,transparent);
+  --lg-rim:inset 0 1px 0 rgba(255,255,255,.5),inset 0 -1px 0 rgba(255,255,255,.08),inset 1px 0 0 rgba(255,255,255,.18),inset -1px 0 0 rgba(255,255,255,.07),inset 0 0 28px rgba(255,255,255,.05);
+  --lg-drop:rgba(0,0,0,.55);--lg-blur:blur(28px) saturate(190%)}
+:root[data-theme="light"]{
+  --lg-fill:linear-gradient(180deg,rgba(255,255,255,.84),rgba(255,255,255,.42) 50%,rgba(255,255,255,.62)),color-mix(in srgb,var(--surface) 20%,transparent);
+  --lg-fill-2:linear-gradient(180deg,rgba(255,255,255,.9),rgba(255,255,255,.52) 50%,rgba(255,255,255,.72)),color-mix(in srgb,var(--surface) 24%,transparent);
+  --lg-rim:inset 0 1px 0 #fff,inset 0 -1px 0 rgba(255,255,255,.7),inset 1px 0 0 rgba(255,255,255,.9),inset -1px 0 0 rgba(255,255,255,.6),inset 0 0 26px rgba(255,255,255,.45);
+  --lg-drop:rgba(30,45,80,.34)}
+:root[data-perf="mid"],:root[data-perf="lite"],:root[data-theme][data-perf="mid"],:root[data-theme][data-perf="lite"]{--lg-fill:color-mix(in srgb,var(--surface) 90%,transparent);--lg-fill-2:color-mix(in srgb,var(--surface) 94%,transparent)}
+@media (prefers-reduced-transparency:reduce){:root[data-theme]{--lg-fill:color-mix(in srgb,var(--surface) 94%,transparent);--lg-fill-2:var(--lg-fill);--lg-blur:none}}
+
+/* top bar = floating glass pill */
+html body .app .topbar{min-height:52px;border-color:transparent;border-radius:26px;background:var(--lg-fill);-webkit-backdrop-filter:var(--lg-blur);backdrop-filter:var(--lg-blur);box-shadow:var(--lg-rim),0 16px 40px -16px var(--lg-drop)}
+html body .app .topbar::before,html body .app .topbar::after{display:none}
+@media (max-width:899px){html body .app .topbar{margin:calc(8px + env(safe-area-inset-top)) 12px 0}}
+
+/* message box */
+html body .app .field{border-color:transparent;border-radius:30px;background:var(--lg-fill-2);-webkit-backdrop-filter:var(--lg-blur);backdrop-filter:var(--lg-blur);box-shadow:var(--lg-rim),0 18px 46px -16px var(--lg-drop)}
+html body .app .field::after{display:none}
+html body .app .field:focus-within{box-shadow:var(--lg-rim),0 0 0 3px color-mix(in srgb,var(--accent) 24%,transparent),0 18px 46px -14px var(--lg-drop)}
+
+/* quick-action cards */
+html body .app :is(.qs,.prompts) .prompt{border-color:transparent;border-radius:24px;background:var(--lg-fill);-webkit-backdrop-filter:var(--lg-blur);backdrop-filter:var(--lg-blur);box-shadow:var(--lg-rim),0 12px 30px -14px var(--lg-drop)}
+
+/* floating pills */
+html body .app :is(.jump,.stop-pill){border-color:transparent;background:var(--lg-fill-2);-webkit-backdrop-filter:var(--lg-blur);backdrop-filter:var(--lg-blur);box-shadow:var(--lg-rim),0 10px 26px -10px var(--lg-drop)}
+
+/* your message = tinted glass (user-bg keeps white text readable on every accent) */
+html body .app .bubble{background:linear-gradient(180deg,rgba(255,255,255,.26),rgba(255,255,255,0) 58%),color-mix(in srgb,var(--user-bg) 84%,transparent);-webkit-backdrop-filter:blur(18px) saturate(180%);backdrop-filter:blur(18px) saturate(180%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.6),inset 0 0 0 .5px rgba(255,255,255,.28),0 12px 26px -12px color-mix(in srgb,var(--accent) 75%,transparent)}
+</style>
 <style id="jv-perf-tiers">
 /* ===== PERF TIERS v2 (high | mid | lite) - sabse last me, isliye sab pe jeet-ta hai ===== */
 html[data-perf="lite"] .orb::before,
