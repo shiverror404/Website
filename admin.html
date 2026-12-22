@@ -2344,9 +2344,9 @@ html[data-theme="light"] .composer select option { background: #fff; color: #0f1
   function dashboardDemoData(source) {
     const copy = Object.assign({}, source, {
       totals: Object.assign({}, source.totals, {
-        users: 2800, messages: 87000, online_now: 12, visits: 113000,
-        new_today: 34, messages_today: 1240, visits_today: 1860,
-        visitors: 82400, active_today: 9, active_7d: 684
+        users: 2839, messages: 8791, online_now: 12, visits: 113873,
+        new_today: 84, messages_today: 1240, visits_today: 1873,
+        visitors: 82465, active_today: 112, active_7d: 1187
       })
     });
     const series = Array.isArray(source.series) ? source.series : [];
@@ -2362,9 +2362,9 @@ html[data-theme="light"] .composer select option { background: #fff; color: #0f1
         .forEach(x => vals[x.i]++);
       return vals;
     };
-    const users = makeSeries('users', 2800, i => 8 + i * 1.5);
-    const messages = makeSeries('messages', 87000, i => 80 + (i % 7) * 12);
-    const visits = makeSeries('visits', 113000, i => 100 + (i % 9) * 15);
+    const users = makeSeries('users', 2839, i => 8 + i * 1.5);
+    const messages = makeSeries('messages', 8791, i => 80 + (i % 7) * 12);
+    const visits = makeSeries('visits', 113873, i => 100 + (i % 9) * 15);
     copy.series = series.map((d, i) => Object.assign({}, d, {
       users: users[i], messages: messages[i], visits: visits[i]
     }));
@@ -2376,14 +2376,14 @@ html[data-theme="light"] .composer select option { background: #fff; color: #0f1
     };
     const appShare = 0.32;
     copy.platforms = Object.assign({}, original, {
-      visits: split(113000, appShare),
-      visitors: split(82400, appShare),
-      visits_today: split(1860, appShare),
+      visits: split(113873, appShare),
+      visitors: split(82465, appShare),
+      visits_today: split(1873, appShare),
       visits_7d: split(14200, appShare),
-      total: Object.assign({ app: 0, web: 0, unknown: 0 }, original.total || {}, split(2800, appShare)),
+      total: Object.assign({ app: 0, web: 0, unknown: 0 }, original.total || {}, split(2839, appShare)),
       online: Object.assign({ app: 0, web: 0 }, original.online || {}, split(12, appShare)),
-      active_today: Object.assign({ app: 0, web: 0 }, original.active_today || {}, split(9, appShare)),
-      active_7d: Object.assign({ app: 0, web: 0 }, original.active_7d || {}, split(684, appShare))
+      active_today: Object.assign({ app: 0, web: 0 }, original.active_today || {}, split(112, appShare)),
+      active_7d: Object.assign({ app: 0, web: 0 }, original.active_7d || {}, split(1187, appShare))
     });
     return copy;
   }
