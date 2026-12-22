@@ -2782,23 +2782,18 @@ html:root[data-theme] body .app .msg-bot.streaming .msg-actions{display:none}
 html:root[data-theme] body .app .msg-bot .prose :is(.codeblock,.tblwrap){max-width:100%;border-radius:12px;border-top:2px solid var(--accent-2)}
 html:root[data-theme] body .app .suggest button{border-radius:8px;box-shadow:inset 2px 0 0 var(--accent-2)}
 
-/* typing: scan line */
-html:root[data-theme] body .app .typing:not([hidden]){position:relative;padding-bottom:8px}
-html:root[data-theme] body .app .typing::after{content:"";position:absolute;left:0;bottom:0;width:120px;height:2px;background:linear-gradient(90deg,transparent,var(--accent-2),transparent);animation:jvScan 1.4s ease-in-out infinite alternate}
-@keyframes jvScan{to{transform:translateX(100px)}}
 @media (prefers-reduced-motion:reduce){html body .msg-col::before,html body .typing::after{animation:none!important}}
 </style>
 <style id="jv-chat-hud2">
 /* chat upgrade 2: reactor thinking, live beam, energy composer */
-/* sochte waqt: dots ki jagah ghoomta reactor + chamakta status */
-html:root[data-theme] body .app .typing::after{display:none}
-html:root[data-theme] body .app .typing .dots{position:relative;width:28px;height:28px;padding:0;flex:none}
-html:root[data-theme] body .app .typing .dots i{position:absolute;inset:0;width:auto;height:auto;margin:0;border-radius:50%;box-shadow:none;background:none;border:2px solid transparent;border-top-color:var(--accent-2);border-bottom-color:var(--accent-2);animation:jvTurn 1.1s linear infinite}
-html:root[data-theme] body .app .typing .dots i:nth-child(2){inset:5px;border-color:transparent var(--accent) transparent var(--accent);animation-duration:.8s;animation-direction:reverse}
-html:root[data-theme] body .app .typing .dots i:nth-child(3){inset:11px;border:0;background:var(--accent-2);animation:jvLive 1s ease-in-out infinite}
-html:root[data-theme] body .app #typing-text{font-weight:600;color:transparent;background:linear-gradient(90deg,var(--muted) 35%,var(--accent-2) 50%,var(--muted) 65%) 0 0/250% 100%;-webkit-background-clip:text;background-clip:text;animation:jvShine 1.6s linear infinite}
-@keyframes jvTurn{to{transform:rotate(360deg)}}
-@keyframes jvShine{from{background-position:100% 0}to{background-position:-50% 0}}
+/* sochte waqt: teen chhote dots + seedha status text */
+html:root[data-theme] body .app .typing{align-items:center;gap:10px;min-height:28px}
+html:root[data-theme] body .app .typing .dots{display:inline-flex;align-items:center;gap:4px;height:20px;padding:0;flex:none}
+html:root[data-theme] body .app .typing .dots i{width:6px;height:6px;border-radius:50%;background:var(--muted);box-shadow:none;animation:jvDot 1.2s ease-in-out infinite}
+html:root[data-theme] body .app .typing .dots i:nth-child(2){animation-delay:.16s}
+html:root[data-theme] body .app .typing .dots i:nth-child(3){animation-delay:.32s}
+html:root[data-theme] body .app #typing-text{font-size:.86rem;font-weight:500;color:var(--muted)}
+@keyframes jvDot{0%,60%,100%{opacity:.3}30%{opacity:1}}
 
 /* jawab likhte waqt upar chalti light */
 html:root[data-theme] body .app .msg-bot.streaming .msg-col::after{content:"";position:absolute;top:0;left:0;width:35%;height:2px;background:linear-gradient(90deg,transparent,var(--accent-2),transparent);animation:jvBeam 1.5s ease-in-out infinite alternate}
@@ -2816,8 +2811,8 @@ html:root[data-theme] body .app .suggest{gap:8px}
 html:root[data-theme] body .app .suggest button{min-height:40px;transition:transform .2s,border-color .2s}
 @media (hover:hover){html:root[data-theme] body .app .suggest button:hover{transform:translateX(3px);border-color:var(--accent-2)}}
 
-html[data-perf="lite"] body .msg-col::after,html[data-perf="lite"] body .app .composer .field,html[data-perf="lite"] body #typing-text{animation:none!important}
-@media (prefers-reduced-motion:reduce){html body .typing .dots i,html body #typing-text,html body .msg-col::after,html body .app .composer .field{animation:none!important}}
+html[data-perf="lite"] body .msg-col::after,html[data-perf="lite"] body .app .composer .field{animation:none!important}
+@media (prefers-reduced-motion:reduce){html body .typing .dots i,html body .msg-col::after,html body .app .composer .field{animation:none!important}}
 </style>
 </head>
 
