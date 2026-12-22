@@ -2760,17 +2760,6 @@ html.jv-vt *,html.jv-vt *::before,html.jv-vt *::after{transition:none!important}
 html:root[data-theme] body .app .thread{gap:22px}
 html:root[data-theme] body .app .msg,html:root[data-theme] body .app .msg-col{min-width:0;max-width:100%}
 
-/* Jarvis ka jawab: upar naam, kono par HUD bracket */
-html:root[data-theme] body .app .msg-bot:not(.typing) .msg-col{position:relative;padding:12px 14px 8px;--c:color-mix(in srgb,var(--accent-2) 70%,transparent);
-  background:linear-gradient(var(--c),var(--c)) 0 0/22px 1px,linear-gradient(var(--c),var(--c)) 0 0/1px 22px,
-  linear-gradient(var(--c),var(--c)) 100% 100%/22px 1px,linear-gradient(var(--c),var(--c)) 100% 100%/1px 22px,
-  linear-gradient(160deg,color-mix(in srgb,var(--accent) 7%,transparent),transparent 45%);background-repeat:no-repeat}
-html:root[data-theme] body .app .msg-bot:not(.typing) .msg-col::before{content:"JARVIS";display:flex;align-items:center;position:static;width:auto;height:auto;margin:0 0 8px;padding-left:15px;opacity:1;box-shadow:none;
-  font:700 .66rem/1 var(--font);letter-spacing:.24em;color:var(--accent-2);
-  background:radial-gradient(circle,var(--accent-2) 0 3px,transparent 4px) left center/8px 8px no-repeat}
-html:root[data-theme] body .app .msg-bot.streaming .msg-col::before{animation:jvLive 1s ease-in-out infinite}
-@keyframes jvLive{50%{opacity:.4}}
-
 /* user bubble: patla glowing edge */
 html:root[data-theme] body .app .msg-user .bubble{border-radius:18px 4px 18px 18px;border:1px solid color-mix(in srgb,var(--accent-2) 45%,transparent);box-shadow:inset -3px 0 0 var(--accent-2),0 8px 22px -12px var(--accent);padding:10px 16px;overflow-wrap:anywhere}
 
