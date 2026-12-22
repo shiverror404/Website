@@ -586,101 +586,259 @@ th{color:var(--mut)}th,td{border-bottom:1px solid rgba(255,255,255,.06)}tbody tr
 @media(max-width:380px){#login .gl{padding:42px 22px 26px}#login .gl h1{font-size:30px}}
 </style>
 <style id="v15">
-body:has(#dash:not([hidden])){background:#f5f5f7!important;color:#1d1d1f;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display",Inter,system-ui,sans-serif}
-html:has(#dash:not([hidden])){background:#f5f5f7;color-scheme:light}
-#dash{--tx:#1d1d1f;--mut:#6e6e73;--ink2:#424245;--line:rgba(0,0,0,.07);--blue:#e0294a;--acc:#e0294a;--sh:0 1px 2px rgba(0,0,0,.04),0 12px 32px -12px rgba(0,0,0,.1);color:var(--tx)}
-#dash.app{width:auto;max-width:1440px;margin:0 auto;padding:18px 24px 32px;border:0;border-radius:0;background:none;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
-#dash .card{background:#fff;border:1px solid var(--line);border-radius:28px;padding:22px;box-shadow:var(--sh)}
-#dash .card h3{font-size:17px;font-weight:650;letter-spacing:-.015em}
-#dash .bar{background:none;border:0;padding:0;margin-bottom:18px}
-#dash .bar .brand b{color:var(--tx)}
+/* ===== v15 · Apple Dark Liquid Glass (Matches Login Screen) ===== */
+html:has(#dash:not([hidden])){background:#02040a;color-scheme:dark}
+body:has(#dash:not([hidden])){
+  background:
+    radial-gradient(900px 600px at 12% -6%,rgba(16,56,220,.42),transparent 62%),
+    radial-gradient(760px 540px at 92% 8%,rgba(30,100,255,.32),transparent 60%),
+    radial-gradient(680px 520px at 50% 105%,rgba(14,48,180,.28),transparent 65%),
+    #02040a!important;
+  background-attachment:fixed!important;
+  color:#f5f7ff;
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text",Inter,system-ui,sans-serif;
+}
+
+#dash{
+  --tx:#f5f7ff;
+  --mut:rgba(210,222,255,.55);
+  --ink2:rgba(226,234,255,.8);
+  --line:rgba(255,255,255,.11);
+  --blue:#3b82f6;
+  --acc:#60a5fa;
+  --glass:linear-gradient(155deg,rgba(255,255,255,.10),rgba(255,255,255,.03) 45%,rgba(255,255,255,.05));
+  --sh:inset 0 1px 0 rgba(255,255,255,.22),inset 0 -1px 0 rgba(255,255,255,.05),0 24px 60px rgba(0,0,0,.55);
+  color:var(--tx);
+}
+
+#dash.app{
+  width:auto;max-width:1440px;margin:0 auto;padding:18px 24px 36px;
+  border:0;border-radius:0;background:none;box-shadow:none;
+  backdrop-filter:none;-webkit-backdrop-filter:none;
+}
+
+/* Frosted Liquid Glass Cards */
+#dash .card{
+  background:var(--glass);
+  border:1px solid var(--line);
+  border-radius:26px;
+  padding:20px;
+  -webkit-backdrop-filter:blur(28px) saturate(180%);
+  backdrop-filter:blur(28px) saturate(180%);
+  box-shadow:var(--sh);
+}
+#dash .card h3{font-size:15.5px;font-weight:650;letter-spacing:-.015em;color:#fff}
+
+/* Top Bar */
+#dash .bar{background:none;border:0;padding:0;margin-bottom:20px}
+#dash .bar .brand b{color:#fff;font-weight:650;letter-spacing:.14em}
 #dash .bar-r{margin-left:auto}
-#dash .search{background:#e9e9ed;border:0;border-radius:99px;width:260px;height:44px}
-#dash .search input{color:var(--tx)}
-#dash .adm{background:#fff;border-color:var(--line);border-radius:99px}
-#dash .av{background:#1d1d1f;color:#fff}
-#dash .btn{background:#e9e9ed;border:0;border-radius:99px;color:var(--tx);box-shadow:none;font-weight:600}
-#dash .btn:hover{background:#dedee3;filter:none}
-#dash .btn.pri,#dash .btn.send{background:#e0294a;color:#fff}
-#dash .btn.pri:hover,#dash .btn.send:hover{background:#c41f3d}
-#dash .btn.danger{background:#fdecef;color:#c41f3d}
-#dash .hello{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;position:relative;overflow:hidden;min-height:250px;padding:30px 30px 34px;border-radius:32px;color:#fff;background:radial-gradient(60% 90% at 88% 8%,#ffb36b,transparent 70%),radial-gradient(60% 90% at 65% 110%,#7a4dff,transparent 70%),linear-gradient(125deg,#c4123f,#f2557a);box-shadow:0 26px 50px -24px rgba(196,18,63,.55)}
-#dash .hello h1{font:750 clamp(34px,5vw,60px)/1.02 inherit;font-family:inherit;letter-spacing:-.04em}
-#dash .hello h1 small{display:block;font-size:17px;font-weight:500;letter-spacing:0;margin-bottom:6px}
-#dash .hello p{color:#fff}
+#dash .search{
+  background:rgba(255,255,255,.07);
+  border:1px solid rgba(255,255,255,.14);
+  border-radius:99px;width:240px;height:42px;
+  -webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);
+}
+#dash .search input{color:#fff}
+#dash .search input::placeholder{color:rgba(210,222,255,.45)}
+#dash .adm{
+  background:rgba(255,255,255,.07);
+  border:1px solid rgba(255,255,255,.14);
+  border-radius:99px;
+  -webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);
+}
+#dash .adm span{color:#fff}
+#dash .av{background:linear-gradient(135deg,#3b82f6,#1d4ed8);color:#fff}
+
+/* Buttons (Apple Pill Style) */
+#dash .btn{
+  background:rgba(255,255,255,.08);
+  border:1px solid rgba(255,255,255,.14);
+  border-radius:99px;color:#fff;box-shadow:none;font-weight:600;
+  -webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);
+  transition:background .2s,transform .15s,box-shadow .2s;
+}
+#dash .btn:hover{background:rgba(255,255,255,.16)}
+#dash .btn:active{transform:scale(.97)}
+#dash .btn.pri,#dash .btn.send{
+  background:linear-gradient(180deg,#5aaeff,#1d68f0);
+  border:1px solid rgba(140,205,255,.45);
+  color:#fff;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 8px 26px rgba(30,110,255,.45);
+}
+#dash .btn.pri:hover,#dash .btn.send:hover{filter:brightness(1.1)}
+#dash .btn.danger{
+  background:rgba(239,68,68,.14);
+  border:1px solid rgba(239,68,68,.35);
+  color:#ff8a8a;
+}
+
+/* Hero Banner (Matching Login Blue Glass Card) */
+#dash .hello{
+  display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;
+  position:relative;overflow:hidden;min-height:230px;padding:28px 30px 30px;
+  border-radius:30px;color:#fff;
+  border:1px solid rgba(120,185,255,.32);
+  background:
+    radial-gradient(110% 60% at 85% 0%,rgba(70,175,255,.55),rgba(24,70,235,.32) 40%,transparent 75%),
+    radial-gradient(80% 50% at 15% 100%,rgba(30,95,255,.35),transparent 70%),
+    linear-gradient(160deg,rgba(12,38,118,.82),rgba(4,10,34,.92));
+  -webkit-backdrop-filter:blur(30px) saturate(190%);
+  backdrop-filter:blur(30px) saturate(190%);
+  box-shadow:inset 0 1px 0 rgba(160,215,255,.5),0 28px 70px rgba(0,10,60,.65);
+}
+#dash .hello h1{font:700 clamp(32px,4.8vw,54px)/1.03 inherit;letter-spacing:-.04em;color:#fff}
+#dash .hello h1 small{display:block;font-size:16px;font-weight:500;letter-spacing:0;margin-bottom:6px;color:rgba(220,235,255,.78)}
+#dash .hello p{color:rgba(215,230,255,.72)}
 #dash .hello-r{margin-top:18px;position:relative;z-index:1}
-#dash .hello .date,#dash .hello .btn{background:#fff;color:#1d1d1f;border:0;border-radius:99px}
-#dash .ref-time{position:absolute;top:20px;right:22px;padding:7px 14px;border-radius:99px;background:rgba(255,255,255,.22);font-weight:650}
-#dash #s-spark{position:absolute;right:20px;bottom:20px;width:36%;height:90px;pointer-events:none}
-#s-spark path[stroke]:not([stroke="none"]){stroke:#fff}
-#s-spark stop{stop-color:#fff}
-#dash .dgrid{grid-template-columns:minmax(0,1fr) 320px;gap:18px}
-#dash .dleft{order:1;gap:18px}
-#dash .stats{gap:14px;margin-bottom:18px}
-#dash .stat{border:0;box-shadow:none;border-radius:28px;min-height:160px;background:var(--bgc)}
-#dash .c1{--c:#d62b55;--bgc:#ffe3e8}#dash .c2{--c:#0f8a5f;--bgc:#dcf5e8}#dash .c3{--c:#1668d9;--bgc:#dfecff}#dash .c4{--c:#7a45d1;--bgc:#eee4ff}
-#dash .stat .n{font-size:36px;font-weight:750;letter-spacing:-.04em}
-#dash .stat .l{color:var(--ink2);font-size:13px}
+#dash .hello .date{
+  background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.18);
+  color:#fff;border-radius:99px;
+}
+#dash .hello .btn{
+  background:linear-gradient(180deg,#fff,#dce6ff);
+  color:#050b24;border:0;border-radius:99px;
+  box-shadow:0 6px 20px rgba(90,150,255,.35);
+}
+#dash .ref-time{
+  position:absolute;top:20px;right:22px;padding:7px 14px;border-radius:99px;
+  background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);
+  font-weight:600;font-size:13px;
+  -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
+}
+#dash #s-spark{position:absolute;right:22px;bottom:18px;width:36%;height:88px;pointer-events:none;opacity:.85}
+#s-spark path[stroke]:not([stroke="none"]){stroke:#7cc4ff}
+#s-spark stop{stop-color:#60a5fa}
+
+/* Layout */
+#dash .dgrid{grid-template-columns:minmax(0,1fr) 316px;gap:16px}
+#dash .dleft{order:1;gap:16px}
+
+/* Stat Cards (Dark Frosted Glass + Soft Glow Accents) */
+#dash .stats{gap:14px;margin-bottom:16px}
+#dash .stat{
+  border:1px solid rgba(255,255,255,.12);
+  border-radius:26px;min-height:152px;
+  background:
+    radial-gradient(120% 80% at 100% 0%,color-mix(in srgb,var(--c) 24%,transparent),transparent 70%),
+    var(--glass);
+  box-shadow:var(--sh);
+}
+#dash .c1{--c:#60a5fa}#dash .c2{--c:#34d399}#dash .c3{--c:#818cf8}#dash .c4{--c:#a78bfa}
+#dash .stat .n{font-size:32px;font-weight:700;letter-spacing:-.03em;color:#fff}
+#dash .stat .l{color:var(--mut);font-size:12.5px}
 #dash .stat .d{color:var(--c)}
-#dash .stat .ic{background:#fff;border:0}
-#dash .row2{gap:18px;margin-bottom:18px;align-items:stretch}
-#dash .row2>.card:first-child{padding-right:22px}
-#dash .row2>.float{margin:0;background:#fff;border-color:var(--line);box-shadow:var(--sh);backdrop-filter:none;-webkit-backdrop-filter:none}
-#dash .seg{background:#ececf0;border:0;border-radius:99px}
+#dash .stat .ic{
+  background:color-mix(in srgb,var(--c) 20%,transparent);
+  border:1px solid color-mix(in srgb,var(--c) 40%,transparent);
+  color:#fff;
+}
+
+/* Charts & Floating Glass */
+#dash .row2{gap:16px;margin-bottom:16px;align-items:stretch}
+#dash .row2>.card:first-child{padding-right:20px}
+#dash .row2>.float{
+  margin:0;background:var(--glass);border-color:var(--line);
+  box-shadow:var(--sh);
+  -webkit-backdrop-filter:blur(28px) saturate(180%);
+  backdrop-filter:blur(28px) saturate(180%);
+}
+#dash .seg{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:99px}
 #dash .seg button{color:var(--mut);border-radius:99px}
-#dash .seg button.on{background:#fff;color:var(--tx);box-shadow:0 2px 8px rgba(0,0,0,.12)}
-#dash .chart line{stroke:rgba(0,0,0,.07)}#dash .chart text{fill:#86868b}
-#dash .donut circle:first-child,#dash .bt{stroke:#ededf0}#dash .bt{background:#ededf0}
-#dash .br .dl,#dash .pill.on{color:#0f7a4f}
-#dash .br .dl.neg,#dash .pill.blk{color:#c41f3d}
-#dash .plat-big .pb{background:#f5f5f7;border:0!important;border-radius:22px}
-#dash .srv{background:#1d1d1f;color:#fff}
-#dash .srv p{color:#c7c7cc}
-#dash .act .ai{background:#f5f5f7;border:0;border-radius:50%;width:36px;height:36px}
-#dash .qa .btn{border-radius:22px;background:#f5f5f7;color:var(--ink2)}
-#dash .qa .btn:hover{background:#ffe3e8;color:#c41f3d}
-#dash .qa svg{width:22px;height:22px}
-#dash th,#dash td{border-bottom-color:var(--line)}
-#dash tbody tr:hover{background:#f9f9fb}
-#dash .pill,#dash .fbi{background:#efeff2}
-#dash .pill.on{background:#dcf5e8}#dash .pill.blk{background:#fde5e9}
-#dash .field textarea,#dash .composer input,#dash .composer textarea,#dash .composer select{background-color:#f5f5f7;border:1px solid transparent;color:var(--tx)}
-#dash .composer select option{background:#fff;color:#1d1d1f}
-#dash .composer input:focus,#dash .composer textarea:focus,#dash .composer select:focus{background-color:#fff;border-color:#e0294a;box-shadow:0 0 0 4px rgba(224,41,74,.12)}
+#dash .seg button.on{background:rgba(255,255,255,.18);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.2)}
+#dash .chart line{stroke:rgba(255,255,255,.07)}
+#dash .chart text{fill:rgba(210,222,255,.5)}
+#dash .donut circle:first-child{stroke:rgba(255,255,255,.08)}
+#dash .bt{background:rgba(255,255,255,.08)}
+#dash .plat-big .pb{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1)!important;border-radius:20px}
+
+/* Right Column Cards */
+#dash .srv{
+  background:
+    radial-gradient(120% 80% at 100% 100%,rgba(40,120,255,.35),transparent 70%),
+    var(--glass);
+  color:#fff;
+}
+#dash .srv p{color:var(--ink2)}
+#dash .act .ai{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);border-radius:50%;width:36px;height:36px}
+#dash .qa .btn{border-radius:20px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);color:var(--ink2)}
+#dash .qa .btn:hover{background:rgba(59,130,246,.2);border-color:rgba(96,165,250,.45);color:#fff}
+#dash .qa svg{width:20px;height:20px}
+
+/* Tables, Pills, Forms */
+#dash th,#dash td{border-bottom-color:rgba(255,255,255,.08)}
+#dash tbody tr:hover{background:rgba(255,255,255,.05)}
+#dash .pill,#dash .fbi{background:rgba(255,255,255,.09);color:var(--ink2)}
+#dash .pill.on{background:rgba(52,211,153,.16);color:#6ee7b7}
+#dash .pill.blk{background:rgba(239,68,68,.16);color:#ff8a8a}
+#dash .field textarea,#dash .composer input,#dash .composer textarea,#dash .composer select{
+  background-color:rgba(255,255,255,.06);
+  border:1px solid rgba(255,255,255,.14);color:#fff;border-radius:16px;
+}
+#dash .composer select option{background:#0b1224;color:#fff}
+#dash .composer input:focus,#dash .composer textarea:focus,#dash .composer select:focus{
+  background-color:rgba(255,255,255,.1);border-color:#60a5fa;
+  box-shadow:0 0 0 4px rgba(59,130,246,.22);
+}
 #dash .composer .fld>label{color:var(--ink2)}
-#dash .tpl button{background:#f5f5f7;border:0;color:var(--ink2)}
-#dash .reachbar,#dash .pres{color:#0f7a4f}#dash .reachbar.zero{color:#c41f3d}
-#dash .hi{background:#f9f9fb;border-color:var(--line);border-radius:20px}
-#dash .banner{color:#8a5300;background:#fff1d6;border:0}
-#dash .pgh h1{font:750 34px/1.1 inherit;font-family:inherit;letter-spacing:-.035em}
-#dash input[type=checkbox]{accent-color:#e0294a}
+#dash .tpl button{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);color:var(--ink2)}
+#dash .tpl button:hover{background:rgba(255,255,255,.14);color:#fff}
+#dash .hi{background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.1);border-radius:20px}
+#dash .banner{color:#fde68a;background:rgba(245,158,11,.14);border:1px solid rgba(245,158,11,.35)}
+#dash .pgh h1{font:700 32px/1.1 inherit;letter-spacing:-.035em;color:#fff}
+#dash input[type=checkbox]{accent-color:#3b82f6}
 #dash .uhead .seg{margin-left:auto}
-#dash .nav{color:#6e6e73}
-#dash .nav:hover{background:#f0f0f3;color:#1d1d1f}
-#dash .nav.on{background:#1d1d1f;color:#fff;border-color:transparent;box-shadow:none}
+
+/* Side Floating Glass Rail (Desktop) */
+#dash .nav{color:rgba(215,228,255,.6)}
+#dash .nav:hover{background:rgba(255,255,255,.09);color:#fff}
+#dash .nav.on{
+  background:linear-gradient(180deg,rgba(80,150,255,.35),rgba(30,85,220,.28));
+  color:#fff;
+  border:1px solid rgba(120,185,255,.45);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 8px 22px rgba(20,70,220,.35);
+}
 #dash .nav.on svg{color:#fff}
+
 @media(min-width:761px){
-#dash.app{padding-left:128px}
-#dash .tabs{position:fixed;left:18px;top:18px;bottom:18px;width:88px;z-index:50;flex-direction:column;align-items:center;gap:6px;margin:0;padding:18px 0;background:#fff;border:1px solid var(--line);border-radius:30px;box-shadow:var(--sh);overflow:auto}
-#dash .nav{width:72px;flex:none;flex-direction:column;gap:5px;padding:11px 0;border-radius:20px;font-size:10.5px}
-#dash .nav svg{width:22px;height:22px}
-#dash .nav .l{display:block}
-#dash .nav .l[data-s]{font-size:0}#dash .nav .l[data-s]::after{content:attr(data-s);font-size:10.5px}
+  #dash.app{padding-left:126px}
+  #dash .tabs{
+    position:fixed;left:18px;top:18px;bottom:18px;width:86px;z-index:50;
+    flex-direction:column;align-items:center;gap:6px;margin:0;padding:16px 0;
+    background:rgba(10,16,36,.58);
+    border:1px solid rgba(255,255,255,.14);
+    border-radius:30px;
+    -webkit-backdrop-filter:blur(30px) saturate(180%);
+    backdrop-filter:blur(30px) saturate(180%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 24px 60px rgba(0,0,0,.55);
+    overflow:auto;
+  }
+  #dash .nav{width:70px;flex:none;flex-direction:column;gap:5px;padding:11px 0;border-radius:20px;font-size:10.5px}
+  #dash .nav svg{width:21px;height:21px}
+  #dash .nav .l{display:block}
+  #dash .nav .l[data-s]{font-size:0}#dash .nav .l[data-s]::after{content:attr(data-s);font-size:10.5px}
 }
 @media(max-width:1100px){#dash .dgrid{grid-template-columns:minmax(0,1fr)}#dash .row2{grid-template-columns:1fr}}
 @media(max-width:760px){
-#dash.app{padding:0 12px calc(100px + env(safe-area-inset-bottom))}
-#dash .bar{padding:max(10px,env(safe-area-inset-top)) 16px 10px;margin-bottom:12px}
-#dash .bar::before{background:rgba(245,245,247,.82)}
-#dash .tabs{background:rgba(255,255,255,.88);border-color:var(--line);box-shadow:0 14px 36px rgba(0,0,0,.16)}
-#dash[data-page="users"] .bar .search{background:#e9e9ed}
-#dash .card{padding:16px;border-radius:24px}
-#dash .stat{min-height:136px;border-radius:24px}#dash .stat .n{font-size:27px}
-#dash .hello{min-height:230px;padding:22px}
-#dash #s-spark{opacity:.45;width:55%}
+  #dash.app{padding:0 12px calc(100px + env(safe-area-inset-bottom))}
+  #dash .bar{padding:max(10px,env(safe-area-inset-top)) 16px 10px;margin-bottom:12px}
+  #dash .bar::before{background:rgba(4,8,20,.72);-webkit-backdrop-filter:blur(26px) saturate(180%);backdrop-filter:blur(26px) saturate(180%)}
+  #dash .tabs{
+    background:rgba(10,16,36,.72);
+    border:1px solid rgba(255,255,255,.15);
+    -webkit-backdrop-filter:blur(28px) saturate(180%);
+    backdrop-filter:blur(28px) saturate(180%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 18px 40px rgba(0,0,0,.6);
+  }
+  #dash[data-page="users"] .bar .search{background:rgba(255,255,255,.09)}
+  #dash .card{padding:16px;border-radius:22px}
+  #dash .stat{min-height:132px;border-radius:22px}#dash .stat .n{font-size:26px}
+  #dash .hello{min-height:215px;padding:22px}
+  #dash #s-spark{opacity:.5;width:54%}
 }
 @media(prefers-reduced-motion:reduce){#dash *{animation:none!important;transition:none!important}}
 </style>
+
 </head>
 <body>
 <div id="login" hidden>
@@ -982,7 +1140,8 @@ html:has(#dash:not([hidden])){background:#f5f5f7;color-scheme:light}
     const pts = S.map((d, i) => [X(i), Y(d[key] || 0)]);
     let p = pts.length ? 'M' + pts[0][0] + ' ' + pts[0][1] : '';
     for (let i = 1; i < pts.length; i++) { const mx = (pts[i - 1][0] + pts[i][0]) / 2; p += `C${mx} ${pts[i - 1][1]} ${mx} ${pts[i][1]} ${pts[i][0]} ${pts[i][1]}`; }
-    const col = key === 'users' ? '#3b82f6' : key === 'visits' ? '#22c55e' : '#e0294a';
+    const col = key === 'users' ? '#60a5fa' : key === 'visits' ? '#34d399' : '#3b82f6';
+
     const defs = sv('defs', {}), g = sv('linearGradient', { id: 'ga', x1: 0, y1: 0, x2: 0, y2: 1 });
     g.append(sv('stop', { offset: 0, 'stop-color': col, 'stop-opacity': .4 }), sv('stop', { offset: 1, 'stop-color': col, 'stop-opacity': 0 })); defs.appendChild(g);
     svg.append(defs);
