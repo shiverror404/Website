@@ -2735,6 +2735,59 @@ html .field .field-row #voice-btn,html .field .field-row #send-btn{grid-area:act
 html body .pm-crown{width:112px!important;height:112px!important;border-radius:50%!important;padding:0!important;overflow:hidden!important;background:#000!important;border:0!important;box-shadow:0 0 0 2px color-mix(in srgb,var(--accent-2) 70%,transparent),0 0 34px var(--glow-strong)!important}
 html body .pm-crown img{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
 </style>
+<style id="jv-reactor-v19">
+/* v19: sirf shape aur typography. Colours aur background purane wale. */
+html body .app .empty h2{font-family:"Sora",var(--display);font-weight:600;font-size:clamp(1.85rem,7.4vw,3rem);letter-spacing:-.04em;line-height:1.14;text-wrap:balance}
+html body .app .empty p{font-size:1rem;max-width:40ch}
+html body .app .empty .hero-status{letter-spacing:.02em;text-transform:none;font-size:.8rem}
+html body .app .qs .prompt{border-radius:20px}
+html body .app .qs .prompt .p-ic{border-radius:50%}
+html body .app .main .topbar{border-radius:999px;padding-inline:8px}
+html body .app .chat-title{font-family:"Sora",var(--display);text-transform:none;letter-spacing:-.02em;font-size:.98rem}
+html body .app .composer .field{border-radius:28px}
+html body .app .msg-user .bubble{border-radius:22px 22px 6px 22px}
+html body .app .msg-bot .msg-col{padding-left:0}
+html body .app .msg-bot .msg-col::before{display:none}
+html body .app .msg-bot .prose{font-size:1rem;line-height:1.72}
+@media (max-width:899px) and (max-height:760px){html body .app .empty h2{font-size:1.6rem}}
+</style>
+<style id="jv-theme-reveal">
+::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
+html.jv-vt *,html.jv-vt *::before,html.jv-vt *::after{transition:none!important}
+</style>
+<style id="jv-chat-hud">
+/* chat screen: futuristic HUD. Sirf theme ke colours; is block ko hatao to purana chat UI wapas. */
+html:root[data-theme] body .app .thread{gap:22px}
+html:root[data-theme] body .app .msg,html:root[data-theme] body .app .msg-col{min-width:0;max-width:100%}
+
+/* Jarvis ka jawab: upar naam, kono par HUD bracket */
+html:root[data-theme] body .app .msg-bot:not(.typing) .msg-col{position:relative;padding:12px 14px 8px;--c:color-mix(in srgb,var(--accent-2) 70%,transparent);
+  background:linear-gradient(var(--c),var(--c)) 0 0/22px 1px,linear-gradient(var(--c),var(--c)) 0 0/1px 22px,
+  linear-gradient(var(--c),var(--c)) 100% 100%/22px 1px,linear-gradient(var(--c),var(--c)) 100% 100%/1px 22px,
+  linear-gradient(160deg,color-mix(in srgb,var(--accent) 7%,transparent),transparent 45%);background-repeat:no-repeat}
+html:root[data-theme] body .app .msg-bot:not(.typing) .msg-col::before{content:"JARVIS";display:flex;align-items:center;position:static;width:auto;height:auto;margin:0 0 8px;padding-left:15px;opacity:1;box-shadow:none;
+  font:700 .66rem/1 var(--font);letter-spacing:.24em;color:var(--accent-2);
+  background:radial-gradient(circle,var(--accent-2) 0 3px,transparent 4px) left center/8px 8px no-repeat}
+html:root[data-theme] body .app .msg-bot.streaming .msg-col::before{animation:jvLive 1s ease-in-out infinite}
+@keyframes jvLive{50%{opacity:.4}}
+
+/* user bubble: patla glowing edge */
+html:root[data-theme] body .app .msg-user .bubble{border-radius:18px 4px 18px 18px;border:1px solid color-mix(in srgb,var(--accent-2) 45%,transparent);box-shadow:inset -3px 0 0 var(--accent-2),0 8px 22px -12px var(--accent);padding:10px 16px;overflow-wrap:anywhere}
+
+/* action buttons: chhota capsule */
+html:root[data-theme] body .app .msg-bot .msg-actions{display:inline-flex;max-width:100%;margin-top:10px;padding:2px 5px;border-radius:999px;border:1px solid color-mix(in srgb,var(--accent) 24%,transparent);opacity:.9}
+html:root[data-theme] body .app .msg-bot.streaming .msg-actions{display:none}
+
+/* code, table, suggestions */
+html:root[data-theme] body .app .msg-bot .prose :is(.codeblock,.tblwrap){max-width:100%;border-radius:12px;border-top:2px solid var(--accent-2)}
+html:root[data-theme] body .app .suggest button{border-radius:8px;box-shadow:inset 2px 0 0 var(--accent-2)}
+
+/* typing: scan line */
+html:root[data-theme] body .app .typing:not([hidden]){position:relative;padding-bottom:8px}
+html:root[data-theme] body .app .typing::after{content:"";position:absolute;left:0;bottom:0;width:120px;height:2px;background:linear-gradient(90deg,transparent,var(--accent-2),transparent);animation:jvScan 1.4s ease-in-out infinite alternate}
+@keyframes jvScan{to{transform:translateX(100px)}}
+@media (prefers-reduced-motion:reduce){html body .msg-col::before,html body .typing::after{animation:none!important}}
+</style>
 </head>
 
 <body>
@@ -5882,12 +5935,33 @@ function getRandomPrompts(count = 1) {
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && app.classList.contains('rail-open')) { setRail(false); return; }
     if (e.key === 'Escape' && app.dataset.view !== 'home' && !document.querySelector('dialog[open]')) showView('home'); });
 
-  function applyTheme(t) {
-    if (document.documentElement.getAttribute('data-theme') !== t) themeFade();
+  // theme switch: dabaye gaye button se gola phailta hai (View Transitions API)
+  let tapAt = null, themeVT = null;
+  addEventListener('pointerdown', (e) => { tapAt = { x: e.clientX, y: e.clientY, t: Date.now() }; }, true);
+  addEventListener('keydown', () => { tapAt = null; }, true);
+  function paintTheme(t) {
     document.documentElement.setAttribute('data-theme', t);
     $('meta-theme').setAttribute('content', t === 'light' ? '#f2f6fb' : (document.documentElement.dataset.accent === 'ironman' ? '#080204' : '#020711'));
     themeIcon.innerHTML = `<use href="#i-${t === 'light' ? 'moon' : 'sun'}"/>`;
     themeBtn.setAttribute('aria-label', t === 'light' ? 'Switch to dark theme' : 'Switch to light theme');
+  }
+  function applyTheme(t) {
+    const r = document.documentElement;
+    if (r.getAttribute('data-theme') === t || !jvReady || reduceMotion || !document.startViewTransition) { paintTheme(t); return; }
+    let x = innerWidth - 36, y = 36;
+    const box = themeBtn.getBoundingClientRect();
+    if (tapAt && Date.now() - tapAt.t < 1000) { x = tapAt.x; y = tapAt.y; }
+    else if (box.width) { x = box.left + box.width / 2; y = box.top + box.height / 2; }
+    const end = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+    clearTimeout(themeFadeT);
+    r.classList.remove('theme-anim');
+    r.classList.add('jv-vt');
+    const vt = themeVT = document.startViewTransition(() => paintTheme(t));
+    vt.ready.then(() => {
+      r.animate({ clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${end}px at ${x}px ${y}px)`] },
+        { duration: 650, easing: 'cubic-bezier(.4, 0, .2, 1)', fill: 'both', pseudoElement: '::view-transition-new(root)' });
+    }).catch(() => {});
+    vt.finished.finally(() => { if (themeVT === vt) r.classList.remove('jv-vt'); });
   }
   themeBtn.addEventListener('click', () => {
     const next = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
