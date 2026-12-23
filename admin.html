@@ -1489,6 +1489,24 @@ html[data-theme="light"] .composer select option { background: #fff; color: #0f1
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 </style>
+<style id="v16">
+.dm{margin-bottom:18px}
+.dm h3{display:flex;justify-content:space-between;align-items:center}
+.dm em,.dmtag{font:700 10.5px/1 Inter,sans-serif;letter-spacing:.1em;text-transform:uppercase;padding:7px 11px;border-radius:99px;background:rgba(255,196,80,.14);border:1px solid rgba(255,196,80,.4);color:#ffd27a}
+.dmtag{align-self:flex-start;margin-bottom:12px}
+.dm ul{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px}
+.dm li{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:18px;background:rgba(255,255,255,.05);border:1px solid rgba(160,195,255,.12);transition:transform .2s,background .2s}
+.dm li:hover{transform:translateY(-2px);background:rgba(90,150,255,.12)}
+.dm i{width:40px;height:40px;flex:none;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:700;color:#fff;background:linear-gradient(140deg,#5ab8ff,#1747d6);box-shadow:inset 0 1px 0 rgba(255,255,255,.4)}
+.dm li:nth-child(even) i{background:linear-gradient(140deg,#b79cff,#5a32c9)}
+.dm div{min-width:0;flex:1}.dm b{display:block;color:#f5f7ff}
+.dm span,.dm time{font-size:12px;color:#94a0c0}
+#dash .card{border-radius:26px;box-shadow:inset 0 1px 0 rgba(190,220,255,.16),0 28px 60px -30px rgba(0,0,0,.85)}
+#dash .stat{transition:transform .25s,border-color .25s}
+#dash .stat:hover{transform:translateY(-4px);border-color:rgba(140,200,255,.45)}
+#dash .stat .n{letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+@media(prefers-reduced-motion:reduce){.dm li,#dash .stat{transition:none}}
+</style>
 </head>
 <body>
 
@@ -1606,6 +1624,7 @@ html[data-theme="light"] .composer select option { background: #fff; color: #0f1
       <div class="dgrid">
         <div class="dmain">
           <div class="hello glint">
+            <em class="dmtag">Demo data</em>
             <span class="ref-time" id="ref-time">--:--</span>
             <div class="t">
               <h1><small id="greet">Good Morning,</small>BOSS</h1>
@@ -1624,7 +1643,8 @@ html[data-theme="light"] .composer select option { background: #fff; color: #0f1
             <svg class="hero-spark" id="s-spark" viewBox="0 0 240 80" preserveAspectRatio="none" aria-hidden="true"></svg>
           </div>
 
-          <div class="stats" id="stats"></div>
+          <div class="card dm"><h3>Recent activity <em>Demo data</em></h3><ul><li><i>A</i><div><b>Aarav Sharma</b><span>Android app · Voice chat</span></div><time>2m ago</time></li><li><i>P</i><div><b>Priya Verma</b><span>Web · Image maker</span></div><time>8m ago</time></li><li><i>R</i><div><b>Rohan Mehta</b><span>Android app · Coding help</span></div><time>14m ago</time></li><li><i>S</i><div><b>Sneha Iyer</b><span>Web · Study mode</span></div><time>26m ago</time></li><li><i>K</i><div><b>Kabir Khan</b><span>Android app · Voice chat</span></div><time>41m ago</time></li><li><i>A</i><div><b>Ananya Das</b><span>Web · Translation</span></div><time>1h ago</time></li></ul></div>
+<div class="stats" id="stats"></div>
 
           <div class="row2">
             <div class="card glint">
